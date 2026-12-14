@@ -11,6 +11,8 @@ import SavedSearchAlert from '@/components/SavedSearchAlert/SavedSearchAlert'
 import { useUiStore } from '@/store/uiStore'
 import { ApiError } from '@/services/apiClient'
 
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isLoading: false }) }))
+
 const {
   trackAdImpressionMock,
   submitAdRequestMock,
@@ -67,7 +69,14 @@ afterEach(() => {
 
 describe('useAdImpression', () => {
   function makeEntry(isIntersecting: boolean, intersectionRatio = 1): IntersectionObserverEntry {
-    return { isIntersecting, intersectionRatio } as IntersectionObserverEntry
+    const size = { width: 300, height: 100 }
+    return {
+      isIntersecting,
+      intersectionRatio,
+      boundingClientRect: size,
+      intersectionRect: { width: 300, height: 100 * intersectionRatio },
+      rootBounds: { width: 1000, height: 800 },
+    } as unknown as IntersectionObserverEntry
   }
 
   beforeEach(() => {

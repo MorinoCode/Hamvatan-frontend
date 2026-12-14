@@ -53,9 +53,11 @@ export default function App() {
             <Route path={ROUTE_PATTERNS.businessDetail} element={<BusinessDetailPage />} />
             <Route path={ROUTE_PATTERNS.postAd} element={<PostAdPage />} />
             <Route path={ROUTE_PATTERNS.listingStatus} element={<ListingStatusPage />} />
+            <Route path={ROUTE_PATTERNS.listingStatusScrubbed} element={<ListingStatusPage />} />
             <Route path={ROUTE_PATTERNS.alertManage} element={<AlertManagePage />} />
             <Route path={ROUTE_PATTERNS.advertise} element={<AdvertisePage />} />
             <Route path={ROUTE_PATTERNS.advertiseStatus} element={<AdRequestStatusPage />} />
+            <Route path={ROUTE_PATTERNS.advertiseStatusScrubbed} element={<AdRequestStatusPage />} />
             <Route
               path={ROUTE_PATTERNS.login}
               element={<RequireGuest><LoginPage /></RequireGuest>}

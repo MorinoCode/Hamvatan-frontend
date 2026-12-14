@@ -16,7 +16,7 @@ const mockedSubscribe = vi.mocked(subscribeSavedAlert)
 describe('هشدار جست‌وجوی ذخیره‌شده', () => {
   beforeEach(() => {
     mockedSubscribe.mockReset()
-    mockedSubscribe.mockResolvedValue({ created: true, message: 'ok' })
+    mockedSubscribe.mockResolvedValue({ message: 'ok' })
   })
 
   it('بدون دسته یا عبارت، دکمه را غیرفعال می‌کند و ایمیل نمی‌فرستد', () => {

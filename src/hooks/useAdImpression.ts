@@ -1,109 +1,88 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { trackAdImpression } from '@/services/adsService'
 import type { Ad } from '@/types'
 import type { AdPlacement } from '@/constants/adPlacements'
 
-// نمایش آگهی ثبت می‌شود زمانی که دست‌کم ۵۰٪ از آن در دید باشد (یا nearly-viewed
-// برای بنرهای بلند)، و هر آگهی در طول عمر صفحه فقط یک بار ثبت می‌شود.
-// خروجی یک «callback ref» است.
-// MRC-style criteria: ≥50% of ad area OR ≥50% of viewport height for oversized elements.
+// معیار دیده‌شدن (شبیه MRC): ≥۵۰٪ مساحت آگهی در دید، یا ≥۵۰٪ ارتفاع viewport برای
+// بنرهای بلند. عنصر با مساحت صفر هرگز دیده‌شده حساب نمی‌شود. هر آگهی در طول عمر
+// صفحه فقط یک بار ثبت می‌شود. خروجی یک «callback ref» است.
+const VISIBLE_RATIO = 0.5
+// آستانه‌های ریز تا بنر بلند هم هنگام رسیدن به ۵۰٪ ارتفاع viewport callback بگیرد.
+const THRESHOLDS = Array.from({ length: 21 }, (_, index) => index / 20)
+
+interface Size {
+  width: number
+  height: number
+}
+
+function isViewable(element: Size, visible: Size, viewportHeight: number): boolean {
+  const elementArea = element.width * element.height
+  if (elementArea <= 0 || viewportHeight <= 0) return false
+  const visibleArea = Math.max(0, visible.width) * Math.max(0, visible.height)
+  return visibleArea >= elementArea * VISIBLE_RATIO || visible.height >= viewportHeight * VISIBLE_RATIO
+}
+
+function isEntryViewable(entry: IntersectionObserverEntry): boolean {
+  if (!entry.isIntersecting) return false
+  const viewportHeight = entry.rootBounds?.height || window.innerHeight
+  return isViewable(entry.boundingClientRect, entry.intersectionRect, viewportHeight)
+}
+
+// مرورگر بدون IntersectionObserver: بررسی با getBoundingClientRect.
+function isElementViewable(element: HTMLElement): boolean {
+  const rect = element.getBoundingClientRect()
+  const viewHeight = window.innerHeight || document.documentElement.clientHeight
+  const viewWidth = window.innerWidth || document.documentElement.clientWidth
+  const visible = {
+    width: Math.min(rect.right, viewWidth) - Math.max(rect.left, 0),
+    height: Math.min(rect.bottom, viewHeight) - Math.max(rect.top, 0),
+  }
+  return isViewable(rect, visible, viewHeight)
+}
+
 export function useAdImpression(adId: Ad['id'], placement?: AdPlacement) {
-  const observerRef = useRef<IntersectionObserver | null>(null)
-  const firedRef = useRef(false)
-  const mountedRef = useRef(false)
-  const elementRef = useRef<HTMLElement | null>(null)
+  // ref در فاز commit وصل می‌شود، قبل از useEffect؛ پس المان در state می‌ماند و
+  // observer داخل effect ساخته می‌شود (با تغییر adId هم دوباره وصل می‌شود).
+  const [element, setElement] = useState<HTMLElement | null>(null)
+  const firedAdRef = useRef<Ad['id'] | null>(null)
 
-  // ریست firedRef وقتی adId تغییر می‌کند تا تکرار در همان صفحه برای آگهی جدید کار کند.
   useEffect(() => {
-    firedRef.current = false
-    mountedRef.current = true
-  }, [adId])
+    if (!element || !adId || firedAdRef.current === adId) return
 
-  const checkViewability = useCallback(
-    (element: HTMLElement): boolean => {
-      const rect = element.getBoundingClientRect()
-      const viewHeight = window.innerHeight || document.documentElement.clientHeight
-      const viewWidth = window.innerWidth || document.documentElement.clientWidth
-      const intersectWidth = Math.min(rect.right, viewWidth) - Math.max(rect.left, 0)
-      const intersectHeight = Math.min(rect.bottom, viewHeight) - Math.max(rect.top, 0)
-      const intersectArea = Math.max(0, intersectWidth) * Math.max(0, intersectHeight)
-      const elementArea = rect.width * rect.height
-      if (elementArea <= 0 || viewHeight <= 0 || viewWidth <= 0) return false
-      // MRC-style: ≥50% of ad area OR ≥50% of viewport height for oversized elements
-      return intersectArea >= elementArea * 0.5 || intersectHeight >= viewHeight * 0.5
-    },
-    []
-  )
+    const fire = () => {
+      if (firedAdRef.current === adId) return
+      firedAdRef.current = adId
+      if (placement) void trackAdImpression(adId, placement)
+      else void trackAdImpression(adId)
+    }
 
-  const tryFire = useCallback(
-    (element: HTMLElement) => {
-      if (firedRef.current || !mountedRef.current) return false
-      if (checkViewability(element)) {
-        firedRef.current = true
-        if (placement) void trackAdImpression(adId, placement)
-        else void trackAdImpression(adId)
-        return true
+    if (typeof IntersectionObserver === 'undefined') {
+      const check = () => {
+        if (!isElementViewable(element)) return
+        fire()
+        cleanup()
       }
-      return false
-    },
-    [adId, placement, checkViewability]
-  )
-
-  const attach = useCallback(
-    (element: HTMLElement | null) => {
-      observerRef.current?.disconnect()
-      observerRef.current = null
-      elementRef.current = element
-
-      if (!element || !adId || firedRef.current || !mountedRef.current) return
-
-      // Fallback for browsers without IntersectionObserver
-      if (typeof IntersectionObserver === 'undefined') {
-        mountedRef.current = false
-        // Check immediately and on scroll/resize
-        const checkAndFire = () => {
-          if (elementRef.current && tryFire(elementRef.current)) {
-            // Clean up event listeners after firing
-            window.removeEventListener('scroll', checkAndFire)
-            window.removeEventListener('resize', checkAndFire)
-          }
-        }
-        checkAndFire()
-        window.addEventListener('scroll', checkAndFire)
-        window.addEventListener('resize', checkAndFire)
-        return () => {
-          window.removeEventListener('scroll', checkAndFire)
-          window.removeEventListener('resize', checkAndFire)
-        }
+      const cleanup = () => {
+        window.removeEventListener('scroll', check)
+        window.removeEventListener('resize', check)
       }
+      window.addEventListener('scroll', check, { passive: true })
+      window.addEventListener('resize', check)
+      check()
+      return cleanup
+    }
 
-      const observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (!entry.isIntersecting || firedRef.current) continue
-            const ratio = entry.intersectionRatio
-            // ۵۰٪ از رویتributet عنصر
-            if (ratio >= 0.5) {
-              firedRef.current = true
-              if (placement) void trackAdImpression(adId, placement)
-              else void trackAdImpression(adId)
-              observer.disconnect()
-            }
-          }
-        },
-        { threshold: [0, 0.5] },
-      )
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some(isEntryViewable)) return
+        fire()
+        observer.disconnect()
+      },
+      { threshold: THRESHOLDS },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element, adId, placement])
 
-      observer.observe(element)
-      observerRef.current = observer
-
-      // Also check immediately in case element is already visible
-      tryFire(element)
-    },
-    [adId, placement, tryFire],
-  )
-
-  useEffect(() => () => observerRef.current?.disconnect(), [])
-
-  return attach
+  return setElement
 }

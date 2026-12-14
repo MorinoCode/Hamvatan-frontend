@@ -229,6 +229,35 @@ describe('news detail', () => {
   })
 })
 
+describe('private and auth routes', () => {
+  it('صفحه‌های خصوصی/وضعیت/احراز هویت noindex و بدون canonical‌اند', async () => {
+    const urls = [
+      '/post-ad',
+      '/post-ad/status/tok',
+      '/advertise/status/tok',
+      '/login',
+      '/signup',
+      '/forgot-password',
+      '/reset-password',
+      '/reset-password/tok',
+      '/verify-email',
+      '/verify-email/tok',
+      '/account',
+    ]
+    for (const url of urls) {
+      const result = await prefetchRoute(client, url)
+      expect(result.noindex, url).toBe(true)
+      expect(result.canonicalPath, url).toBeNull()
+    }
+  })
+
+  it('مسیر ناشناخته ۴۰۴ noindex است', async () => {
+    const result = await prefetchRoute(client, '/no/such/page/here')
+    expect(result.status).toBe(404)
+    expect(result.noindex).toBe(true)
+  })
+})
+
 describe('job and classified detail', () => {
   it('آگهی کاری موجود را می‌سازد', async () => {
     const result = await prefetchRoute(client, '/jobs/j1', 'https://example.se')
@@ -240,6 +269,21 @@ describe('job and classified detail', () => {
     vi.mocked(fetchJobItem).mockRejectedValue(new Error('x'))
     const result = await prefetchRoute(client, '/jobs/missing')
     expect(result.meta.title).toContain('آگهی کاری')
+  })
+
+  it('آگهی کاری با ۴۰۴ واقعی API ۴۰۴ noindex بدون canonical می‌شود', async () => {
+    vi.mocked(fetchJobItem).mockRejectedValue({ status: 404 })
+    const result = await prefetchRoute(client, '/jobs/missing')
+    expect(result.status).toBe(404)
+    expect(result.noindex).toBe(true)
+    expect(result.canonicalPath).toBeNull()
+  })
+
+  it('slug بدشکل (%zz) رندر را نمی‌شکند و ۴۰۴ می‌شود', async () => {
+    vi.mocked(fetchJobItem).mockRejectedValue({ status: 404 })
+    const result = await prefetchRoute(client, '/jobs/bad%zz')
+    expect(result.status).toBe(404)
+    expect(fetchJobItem).toHaveBeenCalledWith('bad%zz')
   })
 
   it('آگهی ۴۱۰ را با مشابه‌ها و کش expired برمی‌گرداند', async () => {
@@ -257,6 +301,14 @@ describe('job and classified detail', () => {
     const expired = await prefetchRoute(client, '/classifieds/c1')
     expect(expired.status).toBe(410)
     expect(fetchSimilarClassifieds).toHaveBeenCalledWith('c1')
+  })
+
+  it('آگهی متفرقه با ۴۰۴ واقعی API ۴۰۴ noindex می‌شود', async () => {
+    vi.mocked(fetchClassifiedItem).mockRejectedValueOnce({ status: 404 })
+    const result = await prefetchRoute(client, '/classifieds/missing')
+    expect(result.status).toBe(404)
+    expect(result.noindex).toBe(true)
+    expect(result.canonicalPath).toBeNull()
   })
 
   it('آگهی متفرقه ناموجود را با متای عمومی برمی‌گرداند', async () => {
@@ -279,6 +331,11 @@ describe('business detail', () => {
     expect((await prefetchRoute(client, '/businesses/old')).redirect).toBe('/businesses/new')
     vi.mocked(fetchBusinessItem).mockRejectedValueOnce(new Error('x'))
     expect((await prefetchRoute(client, '/businesses/missing')).meta.title).toBeTruthy()
+    vi.mocked(fetchBusinessItem).mockRejectedValueOnce({ status: 404 })
+    const gone = await prefetchRoute(client, '/businesses/gone')
+    expect(gone.status).toBe(404)
+    expect(gone.noindex).toBe(true)
+    expect(gone.canonicalPath).toBeNull()
   })
 })
 

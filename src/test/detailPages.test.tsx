@@ -118,6 +118,20 @@ describe('JobDetailPage', () => {
     expect(screen.getAllByText('40000 kr').length).toBeGreaterThan(0)
   })
 
+  it('applyUrl با پروتکل ناامن href نمی‌شود و به ایمیل برمی‌گردد', async () => {
+    fetchJobItemMock.mockResolvedValue({
+      ...job,
+      // eslint-disable-next-line no-script-url
+      applyUrl: 'javascript:alert(1)',
+      contactEmail: 'hr@example.se',
+    })
+    fetchSimilarJobsMock.mockResolvedValue([])
+    renderJob()
+    const link = await screen.findByRole('link', { name: 'ارسال درخواست با ایمیل' })
+    expect(link).toHaveAttribute('href', 'mailto:hr%40example.se')
+    expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
+  })
+
   it('بدون حقوق، زبان و درخواست، به ایمیل و مقادیر جایگزین برمی‌گردد', async () => {
     fetchJobItemMock.mockResolvedValue({
       ...job,

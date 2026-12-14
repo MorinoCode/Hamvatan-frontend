@@ -80,7 +80,7 @@ const ROUTE_LOADERS: Array<[RegExp, PageEntry]> = [
   [/^\/post-ad\/status\//, PAGES.listingStatus],
   [/^\/post-ad\/?$/, PAGES.postAd],
   [/^\/alerts\/[^/]+\/?$/, PAGES.alertManage],
-  [/^\/advertise\/status\//, PAGES.advertiseStatus],
+  [/^\/advertise\/status(\/|$)/, PAGES.advertiseStatus],
   [/^\/advertise\/?$/, PAGES.advertise],
   [/^\/login\/?$/, PAGES.login],
   [/^\/signup\/?$/, PAGES.signup],

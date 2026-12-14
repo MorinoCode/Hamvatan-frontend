@@ -21,10 +21,17 @@ function createMessageId() {
 
 const MAX_MESSAGE_LENGTH = 500
 
-/** لینک‌های پاسخ فقط مسیر داخلی سایت‌اند؛ همین قاعده یک بار دیگر در کلاینت. */
+/**
+ * لینک‌های پاسخ فقط مسیر داخلی سایت‌اند؛ همین قاعده یک بار دیگر در کلاینت.
+ * `/\host` در مرورگرها مثل `//host` (آدرس خارجی) تفسیر می‌شود، پس بک‌اسلش هم رد می‌شود.
+ */
 function safeLinks(links: ChatLink[]): ChatLink[] {
   return (Array.isArray(links) ? links : []).filter(
-    (link) => typeof link.to === 'string' && link.to.startsWith('/') && !link.to.startsWith('//'),
+    (link) =>
+      typeof link.to === 'string' &&
+      link.to.startsWith('/') &&
+      !link.to.startsWith('//') &&
+      !link.to.includes('\\'),
   )
 }
 

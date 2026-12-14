@@ -80,6 +80,14 @@ describe('originFromRequest', () => {
     expect(originFromRequest({})).toBe('')
     expect(originFromRequest({ host: '' })).toBe('')
   })
+
+  it('هاست مخرب یا بدشکل را رد می‌کند (تزریق به canonical/Location)', () => {
+    for (const host of ['evil.com/x', 'a.com"><script>', 'a b.com', 'evil.com@x.se', ':8080', 'a.com:99999999']) {
+      expect(originFromRequest({ host }), host).toBe('')
+    }
+    expect(originFromRequest({ host: 'internal', 'x-forwarded-host': 'a.com\\evil' })).toBe('')
+    expect(originFromRequest({ host: '[::1]:5180' })).toBe('http://[::1]:5180')
+  })
 })
 
 describe('siteOriginFor', () => {

@@ -41,7 +41,7 @@ export default function AdRequestStatusPage() {
       } catch {}
       if (typeof window !== 'undefined' && window.history.replaceState) {
         const cleanPath = window.location.pathname.replace(/\/[^/]+$/, '')
-        window.history.replaceState({}, '', cleanPath)
+        window.history.replaceState(window.history.state, '', cleanPath)
       }
       return urlToken
     }
@@ -120,7 +120,10 @@ export default function AdRequestStatusPage() {
       )}
 
       {data.status === 'approved' && (
-        <p>درخواست شما تأیید شد و آگهی در جایگاه توافق‌شده نمایش داده می‌شود.</p>
+        <p>
+          درخواست شما{data.reviewedAt ? ` در ${new Date(data.reviewedAt).toLocaleDateString('fa-IR')}` : ''} تأیید شد
+          و آگهی در جایگاه توافق‌شده نمایش داده می‌شود.
+        </p>
       )}
 
         {data.status === 'pending' && <p>درخواست شما در صف بازبینی است. پس از بررسی، وضعیت همین صفحه به‌روز می‌شود.</p>}

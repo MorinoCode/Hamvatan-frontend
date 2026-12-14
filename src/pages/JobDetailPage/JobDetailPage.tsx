@@ -15,6 +15,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { expiredListingDetails } from '@/lib/listingExpiry'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
+import { safeTargetUrl } from '@/lib/url'
 import { jobKeys, useJobItem, useSimilarJobs } from '@/hooks/useJobs'
 import type { ExpiredListingContext, Job } from '@/types'
 import { formatDate } from '@/utils/format'
@@ -82,6 +83,8 @@ export default function JobDetailPage() {
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
+  // فقط http(s)؛ `javascript:` و `data:` هرگز href نمی‌شوند.
+  const applyHref = safeTargetUrl(job.applyUrl)
 
   return (
     <div className="container page job-detail">
@@ -134,10 +137,10 @@ export default function JobDetailPage() {
       )}
 
       <div className="job-detail__actions">
-        {job.applyUrl ? (
+        {applyHref ? (
           <a
             className="btn btn--primary"
-            href={job.applyUrl}
+            href={applyHref}
             target="_blank"
             rel="noopener noreferrer"
           >

@@ -8,6 +8,8 @@ import Layout from '@/components/Layout/Layout'
 vi.mock('@/components/ChatWidget/ChatWidget', () => ({ default: () => null }))
 // فوتر دسته‌های خبر را با React Query می‌گیرد؛ به موضوع این تست ربطی ندارد.
 vi.mock('@/components/Footer/Footer', () => ({ default: () => null }))
+// هدر وضعیت ورود را با React Query می‌گیرد؛ این تست بدون QueryClient فقط ساختار را می‌سنجد.
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isLoading: false }) }))
 
 // بدون skip-link، کاربر کیبورد/صفحه‌خوان در هر صفحه باید از میان همهٔ لینک‌های
 // هدر رد شود. این تست قفل می‌کند که لینک پرش اولین عنصر قابل فوکوس است، به

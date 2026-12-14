@@ -17,9 +17,13 @@ export const ROUTE_PATTERNS = {
   businessDetail: '/businesses/:slug',
   postAd: '/post-ad',
   listingStatus: '/post-ad/status/:kind/:token',
+  // بعد از پاک‌سازی توکن از URL (history.replaceState) رفرش صفحه به همین مسیر می‌رسد؛ توکن از sessionStorage خوانده می‌شود.
+  listingStatusScrubbed: '/post-ad/status/:kind',
   alertManage: '/alerts/:token',
   advertise: '/advertise',
   advertiseStatus: '/advertise/status/:token',
+  // بعد از پاک‌سازی توکن از URL رفرش به همین مسیر می‌رسد؛ توکن از sessionStorage خوانده می‌شود.
+  advertiseStatusScrubbed: '/advertise/status',
   login: '/login',
   signup: '/signup',
   forgotPassword: '/forgot-password',

@@ -64,6 +64,9 @@ const CACHE_MAX_BYTES = Number(process.env.CACHE_MAX_BYTES ?? 96 * 1024 * 1024)
 const HTML_FRESH_MS = Number(process.env.HTML_FRESH_MS ?? 30_000)
 const HTML_STALE_MS = Number(process.env.HTML_STALE_MS ?? 300_000)
 const COMPRESS_MIN_BYTES = 1024
+// هر URL یکتا (حتی ۴۰۴ با query تصادفی) یک ورودی کش HTML می‌سازد؛ بدون سقف،
+// خزندهٔ بدخواه حافظهٔ فرایند را پر می‌کرد. قدیمی‌ترین ورودی بیرون می‌رود.
+const HTML_CACHE_MAX_ENTRIES = Number(process.env.HTML_CACHE_MAX_ENTRIES ?? 2000)
 // برای نقشهٔ سایت/robots/canonical باید نشانی مطلق و **یکی** باشد. در تولید
 // SITE_ORIGIN را صریح بدهید؛ اگر ندهید، مبدأ از درخواست ساخته می‌شود ولی
 // نرمال‌شده (www حذف، https) تا www/بدون-www دو نسخهٔ سایت نشوند.
@@ -184,7 +187,14 @@ function sendBuffer(req, res, { status = 200, headers = {}, body, etag, compress
 }
 
 async function serveStatic(req, res, pathname) {
-  const relative = decodeURIComponent(pathname).replace(/^\/+/, '')
+  let relative
+  try {
+    relative = decodeURIComponent(pathname).replace(/^\/+/, '')
+  } catch {
+    // `%zz` بدشکل خطای کلاینت است، نه ۵۰۰ سرور.
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end('bad request')
+    return true
+  }
   const filePath = path.resolve(distDir, relative)
   if (!filePath.startsWith(distDir + path.sep) && filePath !== distDir) {
     res.writeHead(403).end('forbidden')
@@ -259,8 +269,23 @@ async function loadSsr() {
 const htmlCache = new Map() // url -> { result, at }
 const renderInflight = new Map()
 
+// مبدأ در JSON-LD/canonical نتیجه جاسازی می‌شود؛ بدون SITE_ORIGIN، هاست‌های
+// مختلف باید ورودی کش جدا بگیرند تا یک هاست دلخواه کش دیگران را آلوده نکند.
+function htmlCacheKey(url, origin) {
+  return `${origin ?? ''}|${url}`
+}
+
+function rememberHtml(key, result) {
+  htmlCache.delete(key) // ترتیب درج = تازگی؛ مدخل تازه‌شده آخر می‌ایستد
+  htmlCache.set(key, { result, at: Date.now() })
+  while (htmlCache.size > HTML_CACHE_MAX_ENTRIES) {
+    htmlCache.delete(htmlCache.keys().next().value)
+  }
+}
+
 async function renderFresh(url, origin) {
-  const pending = renderInflight.get(url)
+  const key = htmlCacheKey(url, origin)
+  const pending = renderInflight.get(key)
   if (pending) return pending
 
   const promise = (async () => {
@@ -268,23 +293,23 @@ async function renderFresh(url, origin) {
       // مبدأ در URLهای JSON-LD هم می‌آید؛ پس اولین رندر تعیین می‌کند کش HTML
       // با کدام مبدأ ساخته شود. در تولید SITE_ORIGIN را صریح تنظیم کنید.
       const result = await ssrRender(url, `${API_ORIGIN}/api`, origin ?? '')
-      htmlCache.set(url, { result, at: Date.now() })
+      rememberHtml(key, result)
       return { ...result, cache: 'miss' }
     } catch (error) {
       logLine({ msg: 'ssr render failed; falling back to shell', url, error: String(error?.message ?? error) })
       return null
     } finally {
-      renderInflight.delete(url)
+      renderInflight.delete(key)
     }
   })()
 
-  renderInflight.set(url, promise)
+  renderInflight.set(key, promise)
   return promise
 }
 
 async function renderCached(url, origin) {
   if (!ssrRender) return null
-  const cached = htmlCache.get(url)
+  const cached = htmlCache.get(htmlCacheKey(url, origin))
   const age = cached ? Date.now() - cached.at : Infinity
 
   if (cached && age < HTML_FRESH_MS) return { ...cached.result, cache: 'hit' }
@@ -951,7 +976,12 @@ const server = http.createServer(async (req, res) => {
         renderMode = await serveFeed(req, res)
       } else if (pathname.startsWith('/assets/') || path.extname(pathname)) {
         const served = await serveStatic(req, res, pathname)
-        if (!served) serveSpaShell(req, res)
+        if (!served) {
+          // مسیر نقطه‌دار که فایل نیست (`/wp-login.php`, `/news/a.b`) هم باید
+          // از SSR بگذرد تا ۴۰۴ واقعی بگیرد، نه پوستهٔ ۲۰۰ (soft-404).
+          if (wantsHtml(req)) renderMode = await servePage(req, res, pathname, parsed.search)
+          else serveSpaShell(req, res)
+        }
       } else if (wantsHtml(req)) {
         renderMode = await servePage(req, res, pathname, parsed.search)
       } else {

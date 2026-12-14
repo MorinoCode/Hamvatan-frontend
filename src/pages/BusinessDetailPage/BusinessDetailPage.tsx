@@ -12,6 +12,7 @@ import { useBusinessItem } from '@/hooks/useBusinesses'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
+import { safeTargetUrl } from '@/lib/url'
 import { businessInitials } from '@/utils/business'
 import { formatDate } from '@/utils/format'
 import { ApiError } from '@/services/apiClient'
@@ -74,7 +75,8 @@ export default function BusinessDetailPage() {
     )
   }
 
-  const hasContact = Boolean(business.websiteUrl || business.contactEmail || business.contactPhone)
+  const websiteHref = safeTargetUrl(business.websiteUrl)
+  const hasContact = Boolean(websiteHref || business.contactEmail || business.contactPhone)
 
   return (
     <article className="container page business-detail">
@@ -142,13 +144,13 @@ export default function BusinessDetailPage() {
         <aside className="business-detail__aside card">
           <h2 className="business-detail__aside-title">ارتباط با این کسب‌وکار</h2>
 
-          {business.websiteUrl && (
+          {websiteHref && (
             <>
               <a
                 className="btn btn--primary business-detail__website"
-                href={business.websiteUrl}
+                href={websiteHref}
                 target="_blank"
-                rel="noopener"
+                rel="noopener noreferrer"
               >
                 وب‌سایت کسب‌وکار
                 <span aria-hidden="true">↗</span>

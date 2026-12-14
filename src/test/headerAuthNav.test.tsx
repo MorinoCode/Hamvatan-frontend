@@ -1,0 +1,79 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Header from '@/components/Header/Header'
+import { useUiStore } from '@/store/uiStore'
+
+const authState = vi.hoisted(() => ({ user: null as { id: string } | null }))
+
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({ user: authState.user, isLoading: false }),
+}))
+
+function renderHeader() {
+  return render(
+    <MemoryRouter>
+      <Header />
+    </MemoryRouter>,
+  )
+}
+
+describe('Header: احراز هویت و دکمه‌های اصلی', () => {
+  beforeEach(() => {
+    authState.user = null
+  })
+  afterEach(() => useUiStore.setState({ isMobileMenuOpen: false }))
+
+  it('مهمان: لینک «ورود» به /login می‌رود', () => {
+    renderHeader()
+    expect(screen.getByRole('link', { name: 'ورود' })).toHaveAttribute('href', '/login')
+    expect(screen.queryByRole('link', { name: 'حساب من' })).not.toBeInTheDocument()
+  })
+
+  it('کاربر واردشده: «حساب من» به /account می‌رود', () => {
+    authState.user = { id: 'u1' }
+    renderHeader()
+    expect(screen.getByRole('link', { name: 'حساب من' })).toHaveAttribute('href', '/account')
+    expect(screen.queryByRole('link', { name: 'ورود' })).not.toBeInTheDocument()
+  })
+
+  it('«ثبت آگهی» به /post-ad و «تبلیغات» به /advertise می‌رود', () => {
+    renderHeader()
+    expect(screen.getByRole('link', { name: 'ثبت آگهی' })).toHaveAttribute('href', '/post-ad')
+    expect(screen.getByRole('link', { name: 'تبلیغات' })).toHaveAttribute('href', '/advertise')
+  })
+
+  it('Escape وقتی منوی موبایل باز است آن را می‌بندد و فوکوس را به دکمهٔ منو می‌دهد', () => {
+    renderHeader()
+    const burger = screen.getByRole('button', { name: 'باز و بسته کردن منو' })
+    fireEvent.click(burger)
+    expect(screen.getByRole('navigation', { name: 'ناوبری موبایل' })).toBeInTheDocument()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(screen.queryByRole('navigation', { name: 'ناوبری موبایل' })).not.toBeInTheDocument()
+    expect(burger).toHaveFocus()
+  })
+
+  it('Escape وقتی منو بسته است فوکوس فعلی را جابه‌جا نمی‌کند', () => {
+    renderHeader()
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+
+    expect(outside).toHaveFocus()
+    outside.remove()
+  })
+
+  it('کشوی موبایل: لینک احراز هویت و کلیک روی لینک، کشو را می‌بندد', () => {
+    renderHeader()
+    fireEvent.click(screen.getByRole('button', { name: 'باز و بسته کردن منو' }))
+    const drawer = screen.getByRole('navigation', { name: 'ناوبری موبایل' })
+
+    expect(within(drawer).getByRole('link', { name: 'ورود' })).toHaveAttribute('href', '/login')
+    fireEvent.click(within(drawer).getByRole('link', { name: 'ثبت آگهی' }))
+    expect(screen.queryByRole('navigation', { name: 'ناوبری موبایل' })).not.toBeInTheDocument()
+  })
+})

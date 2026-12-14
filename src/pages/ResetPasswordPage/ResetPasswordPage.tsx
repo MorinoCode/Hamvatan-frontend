@@ -2,6 +2,8 @@ import './ResetPasswordPage.css'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
+import { getFieldErrors } from '@/hooks/useAuth'
 import { ROUTES } from '@/config/routes'
 import { resetPassword } from '@/services/authService'
 import FormAlert from '@/components/FormAlert/FormAlert'
@@ -9,6 +11,8 @@ import PasswordField from '@/components/PasswordField/PasswordField'
 
 export default function ResetPasswordPage() {
   useDocumentTitle('بازیابی رمز عبور')
+  // توکن داخل URL است: noindex و no-referrer جلوی ایندکس و نشت آن در Referer را می‌گیرد.
+  usePageHead({ title: 'بازیابی رمز عبور', description: 'تعیین رمز عبور تازه برای حساب Hamvatan.se', noindex: true, referrerPolicy: 'no-referrer', type: 'website' })
 
   const { token: pathToken = '' } = useParams<{ token?: string }>()
   const [searchParams] = useSearchParams()
@@ -39,7 +43,8 @@ export default function ResetPasswordPage() {
       })
       .catch((error) => {
         setSubmitting(false)
-        setErrors({ password: error.message || 'لینک بازیابی نامعتبر است' })
+        // خطای ۴۲۲ سیاست رمز (مثلاً «رمز رایج») در fields.password است، نه در message.
+        setErrors({ password: getFieldErrors(error).password || error.message || 'لینک بازیابی نامعتبر است' })
       })
   }
 

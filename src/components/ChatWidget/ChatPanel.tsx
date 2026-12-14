@@ -5,7 +5,11 @@ import { CHAT_COPY } from './chatCopy'
 import RobotAvatar from './RobotAvatar'
 import './ChatPanel.css'
 
+const MIN_MESSAGE_LENGTH = 2
 const MAX_MESSAGE_LENGTH = 500
+
+// همان قاعدهٔ سرور (`2..500` نویسه پس از trim) تا پیام نامعتبر اصلاً فرستاده نشود.
+const isSendable = (value: string) => value.trim().length >= MIN_MESSAGE_LENGTH
 
 interface ChatPanelProps {
   /** باز بودن پنل؛ در حالت بسته در DOM می‌ماند تا پیام‌ها از دست نروند. */
@@ -45,7 +49,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault()
-    if (!draft.trim() || pending) return
+    if (!isSendable(draft) || pending) return
     void send(draft)
     setDraft('')
   }
@@ -58,7 +62,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
     // مقدار مستقیم از خود textarea خوانده می‌شود؛ state ممکن است در همان تیک
     // هنوز به‌روز نشده باشد (تایپ سریع یا ورودی خودکار).
     const value = event.currentTarget.value
-    if (!value.trim() || pending) return
+    if (!isSendable(value) || pending) return
     void send(value)
     setDraft('')
   }
@@ -172,7 +176,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
           dir="auto"
           autoComplete="off"
         />
-        <button type="submit" className="chat__send" disabled={!draft.trim() || pending}>
+        <button type="submit" className="chat__send" disabled={!isSendable(draft) || pending}>
           {copy.send}
         </button>
       </form>

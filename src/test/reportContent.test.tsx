@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ReportContent from '@/components/ReportContent/ReportContent'
 import { submitContentReport } from '@/services/reportsService'
+import { ApiError } from '@/services/apiClient'
 
 vi.mock('@/services/reportsService', () => ({
   submitContentReport: vi.fn(),
@@ -53,5 +54,26 @@ describe('فرم گزارش تخلف', () => {
     })
     expect(await screen.findByText('گزارش شما ثبت شد و در صف بررسی قرار گرفت.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'گزارش این محتوا' })).not.toBeInTheDocument()
+  })
+
+  it('خطای ۴۲۲ سرور را کنار همان فیلد نشان می‌دهد', async () => {
+    mockedSubmit.mockRejectedValue(
+      new ApiError('اطلاعات ارسالی معتبر نیست', {
+        status: 422,
+        fields: { reporterEmail: 'ایمیل معتبر نیست' },
+      }),
+    )
+
+    render(<ReportContent targetType="job" targetId="9" targetTitle="آگهی کاری آزمون" />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'گزارش این محتوا' }))
+    fireEvent.change(screen.getByLabelText(/ایمیل برای پیگیری/), {
+      target: { value: 'ok@example.se' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'ارسال گزارش' }))
+
+    expect(await screen.findByText('ایمیل معتبر نیست')).toBeInTheDocument()
+    expect(screen.getByLabelText(/ایمیل برای پیگیری/)).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText('اطلاعات ارسالی معتبر نیست')).toBeInTheDocument()
   })
 })

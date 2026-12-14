@@ -35,7 +35,7 @@ export default function SignupPage() {
       { displayName: displayName.trim(), email: email.trim(), password },
       {
         onSuccess: () => {
-          navigate(ROUTES.home, { replace: true })
+          navigate(ROUTES.account, { replace: true })
         },
         onError: (error) => {
           const fieldErrors = getFieldErrors(error)

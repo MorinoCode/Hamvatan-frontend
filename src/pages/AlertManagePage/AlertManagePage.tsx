@@ -4,7 +4,7 @@ import AdSlot from '@/components/AdSlot/AdSlot'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import { PLACEMENT } from '@/constants/adPlacements'
 import { ROUTE_PATTERNS } from '@/config/routes'
-import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 import { fetchSavedAlert, unsubscribeSavedAlert } from '@/services/alertsService'
 import { isCanceledError } from '@/services/apiClient'
 import type { SavedAlertInfo } from '@/types'
@@ -20,7 +20,14 @@ const KIND_LABELS = {
  * نمایش داده نمی‌شود؛ ایمیل صاحب هشدار دوباره نشان داده نمی‌شود.
  */
 export default function AlertManagePage() {
-  useDocumentTitle('مدیریت هشدار جست‌وجو')
+  // توکن داخل URL است: noindex و Referrer-Policy جلوی نشت آن به Referer و ایندکس را می‌گیرد.
+  usePageHead({
+    title: 'مدیریت هشدار جست‌وجو',
+    description: 'مدیریت یا لغو هشدار جست‌وجوی ذخیره‌شده در Hamvatan.se.',
+    noindex: true,
+    referrerPolicy: 'no-referrer',
+    type: 'website',
+  })
   const { token = '' } = useParams()
   const [alert, setAlert] = useState<SavedAlertInfo | null>(null)
   const [error, setError] = useState('')

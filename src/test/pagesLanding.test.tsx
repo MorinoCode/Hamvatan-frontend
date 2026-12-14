@@ -282,6 +282,15 @@ describe('BusinessDetailPage', () => {
     )
   })
 
+  it('websiteUrl با پروتکل ناامن لینک نمی‌شود', async () => {
+    // eslint-disable-next-line no-script-url
+    fetchBusinessItemMock.mockResolvedValue({ ...business, websiteUrl: 'javascript:alert(1)' })
+    renderAt(route, element)
+    expect(await screen.findByRole('heading', { name: 'کسب‌وکار نمونه' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /وب‌سایت کسب‌وکار/ })).not.toBeInTheDocument()
+    expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
+  })
+
   it('پروفایل بدون لوگو/تماس/متن، حالت‌های جایگزین را نشان می‌دهد', async () => {
     fetchBusinessItemMock.mockResolvedValue({
       id: 'b2',

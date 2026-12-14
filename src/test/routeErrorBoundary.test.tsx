@@ -7,6 +7,7 @@ import Layout from '@/components/Layout/Layout'
 // (هدر + main + مرز خطای مسیر) سنجیده می‌شود.
 vi.mock('@/components/ChatWidget/ChatWidget', () => ({ default: () => null }))
 vi.mock('@/components/Footer/Footer', () => ({ default: () => null }))
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isLoading: false }) }))
 
 function Boom(): never {
   throw new Error('کارت جزئیات نتوانست رندر شود')

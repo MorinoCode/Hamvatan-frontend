@@ -4,17 +4,13 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/config/routes'
 import { useAuth, useLogin, useVerifyTwoFactor, getFieldErrors } from '@/hooks/useAuth'
+import { safeRedirectTarget } from '@/lib/safeRedirect'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
 import PasswordField from '@/components/PasswordField/PasswordField'
 
 interface LocationState {
   from?: string
-}
-
-function readRedirectTarget(value: unknown): string | null {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null
-  return value
 }
 
 export default function LoginPage() {
@@ -25,7 +21,7 @@ export default function LoginPage() {
   const verify = useVerifyTwoFactor()
   const navigate = useNavigate()
   const location = useLocation()
-  const redirectTo = readRedirectTarget((location.state as LocationState | null)?.from) ?? ROUTES.home
+  const redirectTo = safeRedirectTarget((location.state as LocationState | null)?.from)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

@@ -1,5 +1,6 @@
 import { APP_NAME } from '@/config/brand'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
+import { safeTargetUrl } from '@/lib/url'
 import type { Business, Job, NewsItem } from '@/types'
 
 /**
@@ -371,7 +372,7 @@ export function localBusinessNode(business: Business, target: PageTarget): JsonL
     },
     email: business.contactEmail,
     telephone: business.contactPhone,
-    sameAs: business.websiteUrl ? [business.websiteUrl] : undefined,
+    sameAs: safeTargetUrl(business.websiteUrl) ? [business.websiteUrl as string] : undefined,
   }
   return compact(node)
 }

@@ -8,8 +8,10 @@ import {
   closeListing,
   fetchListingStatus,
   renewListing,
+  rotateListingToken,
   updateListing,
 } from '@/services/listingsService'
+import { ApiError } from '@/services/apiClient'
 import type { ListingStatusResponse } from '@/types'
 
 vi.mock('@/services/adsService', () => ({
@@ -23,6 +25,7 @@ vi.mock('@/services/listingsService', () => ({
   updateListing: vi.fn(),
   renewListing: vi.fn(),
   closeListing: vi.fn(),
+  rotateListingToken: vi.fn(),
   createJobAd: vi.fn(),
   createClassifiedAd: vi.fn(),
 }))
@@ -31,6 +34,7 @@ const mockedFetch = vi.mocked(fetchListingStatus)
 const mockedUpdate = vi.mocked(updateListing)
 const mockedRenew = vi.mocked(renewListing)
 const mockedClose = vi.mocked(closeListing)
+const mockedRotate = vi.mocked(rotateListingToken)
 
 const TOKEN = '11111111-1111-1111-1111-111111111111'
 
@@ -66,12 +70,13 @@ function jobStatus(overrides: Partial<ListingStatusResponse> = {}): ListingStatu
   }
 }
 
-function renderPage(kind = 'job') {
+function renderPage(kind = 'job', path = `/post-ad/status/${kind}/${TOKEN}`) {
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter initialEntries={[`/post-ad/status/${kind}/${TOKEN}`]}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/post-ad/status/:kind/:token" element={<ListingStatusPage />} />
+          <Route path="/post-ad/status/:kind" element={<ListingStatusPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -83,6 +88,8 @@ beforeEach(() => {
   mockedUpdate.mockReset()
   mockedRenew.mockReset()
   mockedClose.mockReset()
+  mockedRotate.mockReset()
+  sessionStorage.clear()
 })
 
 afterEach(() => {
@@ -165,5 +172,42 @@ describe('مدیریت آگهی مهمان با توکن پیگیری', () => {
     expect(await screen.findByText('این آگهی تأیید نشد.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'ویرایش آگهی' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'تمدید ۳۰ روزه' })).not.toBeInTheDocument()
+  })
+
+  it('توکن را در sessionStorage نگه می‌دارد و از نوار آدرس پاک می‌کند؛ رفرش با مسیر بی‌توکن هم کار می‌کند', async () => {
+    mockedFetch.mockResolvedValue(jobStatus())
+
+    // MemoryRouter آدرس jsdom را عوض نمی‌کند؛ آدرس واقعی مرورگر را شبیه‌سازی می‌کنیم.
+    window.history.replaceState({}, '', `/post-ad/status/job/${TOKEN}`)
+    renderPage()
+    await screen.findByRole('button', { name: 'تمدید ۳۰ روزه' })
+    expect(mockedFetch.mock.calls[0][1]).toBe(TOKEN)
+    expect(sessionStorage.getItem('listing_token_job')).toBe(TOKEN)
+    expect(window.location.pathname).toBe('/post-ad/status/job')
+    expect(window.location.href).not.toContain(TOKEN)
+
+    // رفرش: آدرس بی‌توکن، توکن از sessionStorage.
+    document.body.innerHTML = ''
+    mockedFetch.mockClear()
+    renderPage('job', '/post-ad/status/job')
+    await screen.findByRole('button', { name: 'تمدید ۳۰ روزه' })
+    expect(mockedFetch.mock.calls[0][1]).toBe(TOKEN)
+  })
+
+  it('در ۴۱۰ توکن منقضی، دکمهٔ صدور لینک جدید توکن تازه را ذخیره و دوباره بارگذاری می‌کند', async () => {
+    const NEW_TOKEN = '22222222-2222-2222-2222-222222222222'
+    mockedFetch.mockRejectedValueOnce(
+      new ApiError('لینک مدیریت منقضی شده است.', { status: 410, code: 'manage_token_expired' }),
+    )
+    mockedFetch.mockResolvedValue(jobStatus())
+    mockedRotate.mockResolvedValue({ token: NEW_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z' })
+
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'صدور لینک مدیریت جدید' }))
+
+    await waitFor(() => expect(mockedRotate).toHaveBeenCalledWith('job', TOKEN))
+    await screen.findByRole('button', { name: 'تمدید ۳۰ روزه' })
+    expect(mockedFetch).toHaveBeenLastCalledWith('job', NEW_TOKEN, expect.anything())
+    expect(sessionStorage.getItem('listing_token_job')).toBe(NEW_TOKEN)
   })
 })

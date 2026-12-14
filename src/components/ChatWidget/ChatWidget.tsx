@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import RobotAvatar from './RobotAvatar'
 import { CHAT_COPY } from './chatCopy'
 import './ChatWidget.css'
@@ -25,7 +25,14 @@ export default function ChatWidget() {
   const [open, setOpen] = useState(false)
   // تا اولین باز شدن، پنل اصلاً mount نمی‌شود (و چانکش دانلود نمی‌شود).
   const [mounted, setMounted] = useState(false)
+  const launcherRef = useRef<HTMLButtonElement>(null)
   const copy = CHAT_COPY.fa
+
+  // پنل بسته‌شده پنهان می‌شود و فوکوس، که داخل پنل بود، به body می‌رود؛
+  // پس بعد از بسته شدن (Escape یا ×) فوکوس را به دکمهٔ شناور برمی‌گردانیم.
+  useEffect(() => {
+    if (mounted && !open) launcherRef.current?.focus()
+  }, [open, mounted])
 
   const openPanel = () => {
     setMounted(true)
@@ -37,6 +44,7 @@ export default function ChatWidget() {
     <div className="chat" lang="fa" dir="rtl">
       {!open && (
         <button
+          ref={launcherRef}
           type="button"
           className="chat__launcher"
           aria-label={copy.open}

@@ -175,7 +175,8 @@
 }
 
 @media (max-width: 860px) {
-  .header__nav {
+  .header__nav,
+  .header__cta {
     display: none;
   }
 

@@ -312,7 +312,6 @@ export interface SavedAlertPayload {
 }
 
 export interface SavedAlertReceipt {
-  created: boolean
   message: string
 }
 

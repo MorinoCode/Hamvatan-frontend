@@ -21,6 +21,9 @@
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 const PORT_SUFFIX = /:\d{1,5}$/
+// هدر Host/X-Forwarded-Host ورودی بیرونی است و در canonical/JSON-LD/Location
+// می‌نشیند؛ هر چیزی جز hostname (یا IPv6 براکتی) + پورت اختیاری رد می‌شود.
+const SAFE_HOST = /^(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*|\[[0-9a-f:.]+\])(?::\d{1,5})?$/
 
 function stripWww(host) {
   return host.replace(/^www\./, '')
@@ -78,10 +81,9 @@ export function normalizeSiteOrigin(value) {
 export function originFromRequest(headers = {}) {
   const forwardedHost = String(headers['x-forwarded-host'] ?? '').split(',')[0].trim()
   const rawHost = (forwardedHost || String(headers.host ?? '')).trim().toLowerCase()
-  if (!rawHost) return ''
+  if (!SAFE_HOST.test(rawHost)) return ''
 
   const hostname = rawHost.replace(PORT_SUFFIX, '')
-  if (!hostname) return ''
 
   const forwardedProto = String(headers['x-forwarded-proto'] ?? '')
     .split(',')[0]

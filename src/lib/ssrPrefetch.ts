@@ -471,7 +471,12 @@ export async function prefetchRoute(
   // صفحهٔ مدیریت هشدار توکن‌دار است و داده‌اش سمت کلاینت با خود توکن می‌آید؛
   // SSR فقط پوسته/عنوان را می‌سازد و هیچ داده‌ای از هشدارها را کش نمی‌کند.
   if (pathname.startsWith('/alerts/')) {
-    return { meta: genericMeta('مدیریت هشدار جست‌وجو'), jsonLd: [] }
+    return {
+      meta: genericMeta('مدیریت هشدار جست‌وجو'),
+      noindex: true,
+      canonicalPath: null,
+      jsonLd: [],
+    }
   }
 
   if (pathname === '/advertise') {
@@ -503,7 +508,7 @@ export async function prefetchRoute(
     }
   }
 
-  if (pathname.startsWith('/advertise/status/')) {
+  if (pathname === '/advertise/status' || pathname.startsWith('/advertise/status/')) {
     return {
       meta: genericMeta('وضعیت درخواست تبلیغ', 'پیگیری وضعیت درخواست تبلیغ در Hamvatan.se'),
       noindex: true,
@@ -554,7 +559,8 @@ export async function prefetchRoute(
     return prefetchDetail(
       queryClient,
       detail[1] as DetailKind,
-      decodeURIComponent(detail[2]),
+      // نشانی بدشکل (`%zz`) نباید رندر را بشکند و به پوستهٔ ۲۰۰ برسد.
+      decodeSegment(detail[2]),
       url.pathname,
       origin,
     )
@@ -572,6 +578,22 @@ export async function prefetchRoute(
     canonicalPath: null,
     noindex: true,
     jsonLd: [],
+  }
+}
+
+/** پاسخ ۴۰۴ واقعی API (نه timeout/خطای شبکه) — فقط آن «ناموجود» است. */
+function isApiNotFound(error: unknown): boolean {
+  return Boolean(error) && typeof error === 'object' && (error as { status?: unknown }).status === 404
+}
+
+/** صفحهٔ ۴۰۴ آگهی/پروفایل ناموجود: noindex و بدون canonical، مثل خبر ناموجود. */
+function missingDetailResult(title: string): SsrResult {
+  return {
+    meta: genericMeta(title),
+    jsonLd: [],
+    status: 404,
+    canonicalPath: null,
+    noindex: true,
   }
 }
 
@@ -779,7 +801,10 @@ async function prefetchDetail(
     }
 
     const job = queryClient.getQueryData<Job>(jobKeys.item(slug))
-    if (!job) return { meta: genericMeta('آگهی کاری'), jsonLd: [] }
+    if (!job) {
+      const notFound = isApiNotFound(queryClient.getQueryState(jobKeys.item(slug))?.error)
+      return notFound ? missingDetailResult('آگهی کاری') : { meta: genericMeta('آگهی کاری'), jsonLd: [] }
+    }
     return {
       meta: {
         title: `${job.title} — ${job.company}`,
@@ -826,7 +851,12 @@ async function prefetchDetail(
     }
 
     const item = queryClient.getQueryData<Classified>(classifiedKeys.item(slug))
-    if (!item) return { meta: genericMeta('آگهی متفرقه'), jsonLd: [] }
+    if (!item) {
+      const notFound = isApiNotFound(queryClient.getQueryState(classifiedKeys.item(slug))?.error)
+      return notFound
+        ? missingDetailResult('آگهی متفرقه')
+        : { meta: genericMeta('آگهی متفرقه'), jsonLd: [] }
+    }
     return {
       meta: {
         title: item.title,
@@ -859,7 +889,8 @@ async function prefetchDetail(
         redirectStatus: 301,
       }
     }
-    return { meta: genericMeta('کسب‌وکار'), jsonLd: [] }
+    const notFound = isApiNotFound(queryClient.getQueryState(businessKeys.item(slug))?.error)
+    return notFound ? missingDetailResult('کسب‌وکار') : { meta: genericMeta('کسب‌وکار'), jsonLd: [] }
   }
   return {
     meta: {

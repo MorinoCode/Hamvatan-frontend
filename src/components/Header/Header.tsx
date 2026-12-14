@@ -1,8 +1,9 @@
 import { Link, NavLink, type NavLinkRenderProps, useLocation } from 'react-router-dom'
 import { ROUTE_PATTERNS } from '@/config/routes'
 import { env } from '@/config/env'
+import { useAuth } from '@/hooks/useAuth'
 import { useUiStore } from '@/store/uiStore'
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import './Header.css'
 
 interface NavItem {
@@ -15,7 +16,6 @@ const NAV_ITEMS: NavItem[] = [
   { to: ROUTE_PATTERNS.jobs, label: 'کاریابی' },
   { to: ROUTE_PATTERNS.classifieds, label: 'آگهی‌ها' },
   { to: ROUTE_PATTERNS.businesses, label: 'کسب‌وکارها' },
-  { to: ROUTE_PATTERNS.advertise, label: 'تبلیغات' },
 ]
 
 export default function Header() {
@@ -23,24 +23,35 @@ export default function Header() {
   const toggleMobileMenu = useUiStore((state) => state.toggleMobileMenu)
   const closeMobileMenu = useUiStore((state) => state.closeMobileMenu)
   const { pathname } = useLocation()
+  const { user } = useAuth()
   const gradientId = useId()
+  const burgerRef = useRef<HTMLButtonElement>(null)
 
   const navClassName = ({ isActive }: NavLinkRenderProps) =>
     isActive ? 'header__link header__link--active' : 'header__link'
+
+  // حساب کاربری برای کاربر واردشده و ورود برای مهمان.
+  const authLink = user
+    ? { to: ROUTE_PATTERNS.account, label: 'حساب من' }
+    : { to: ROUTE_PATTERNS.login, label: 'ورود' }
 
   // بستن منو موبایل در تغییر مسیر (POP/PUSH).
   useEffect(() => {
     closeMobileMenu()
   }, [pathname, closeMobileMenu])
 
-  // بستن منو در دکمهٔ Escape.
+  // Escape فقط وقتی منو باز است منو را می‌بندد و فوکوس را به دکمهٔ منو برمی‌گرداند
+  // تا کاربر کیبورد/صفحه‌خوان گم نشود. وقت بسته بودن، کلید Escape به پنل چت می‌رسد.
   useEffect(() => {
+    if (!isMobileMenuOpen) return
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeMobileMenu()
+      if (event.key !== 'Escape') return
+      closeMobileMenu()
+      burgerRef.current?.focus()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [closeMobileMenu])
+  }, [isMobileMenuOpen, closeMobileMenu])
 
   // بستن منو در ریزرز به دسکتاپ.
   useEffect(() => {
@@ -96,7 +107,19 @@ export default function Header() {
         </nav>
 
         <div className="header__actions">
+          <div className="header__cta">
+            <Link to={authLink.to} className="btn btn--ghost">
+              {authLink.label}
+            </Link>
+            <Link to={ROUTE_PATTERNS.postAd} className="btn btn--secondary">
+              ثبت آگهی
+            </Link>
+            <Link to={ROUTE_PATTERNS.advertise} className="btn btn--primary">
+              تبلیغات
+            </Link>
+          </div>
           <button
+            ref={burgerRef}
             type="button"
             className="header__burger"
             aria-label="باز و بسته کردن منو"
@@ -124,11 +147,14 @@ export default function Header() {
             </NavLink>
           ))}
           <div className="mobile-nav__auth">
-            <Link to={ROUTE_PATTERNS.login} className="btn btn--ghost btn--block" onClick={closeMobileMenu}>
-              ورود
+            <Link to={authLink.to} className="btn btn--ghost btn--block" onClick={closeMobileMenu}>
+              {authLink.label}
             </Link>
-            <Link to={ROUTE_PATTERNS.signup} className="btn btn--primary btn--block" onClick={closeMobileMenu}>
-              ثبت‌نام
+            <Link to={ROUTE_PATTERNS.postAd} className="btn btn--secondary btn--block" onClick={closeMobileMenu}>
+              ثبت آگهی
+            </Link>
+            <Link to={ROUTE_PATTERNS.advertise} className="btn btn--primary btn--block" onClick={closeMobileMenu}>
+              تبلیغات
             </Link>
           </div>
         </nav>

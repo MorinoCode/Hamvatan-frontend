@@ -1,19 +1,24 @@
 import './VerifyEmailPage.css'
 import { useState, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
-import { useAuth } from '@/hooks/useAuth'
+import { authKeys, useAuth } from '@/hooks/useAuth'
 import { verifyEmail, resendVerification } from '@/services/authService'
 
 export default function VerifyEmailPage() {
   useDocumentTitle('تأیید ایمیل')
+  // توکن داخل URL است: noindex و no-referrer جلوی ایندکس و نشت آن در Referer را می‌گیرد.
+  usePageHead({ title: 'تأیید ایمیل', description: 'تأیید ایمیل حساب کاربری Hamvatan.se', noindex: true, referrerPolicy: 'no-referrer', type: 'website' })
 
   const { token: pathToken = '' } = useParams<{ token?: string }>()
   const [searchParams] = useSearchParams()
   const token = pathToken || searchParams.get('token') || ''
   const navigate = useNavigate()
   const { user } = useAuth()
+  const queryClient = useQueryClient()
 
   const [verified, setVerified] = useState(false)
   const [verifying, setVerifying] = useState(false)
@@ -32,12 +37,14 @@ export default function VerifyEmailPage() {
       .then(() => {
         setVerifying(false)
         setVerified(true)
+        // emailVerified کاربر واردشده در کش /me کهنه است.
+        void queryClient.invalidateQueries({ queryKey: authKeys.me })
       })
       .catch((err) => {
         setVerifying(false)
         setError(err.message || 'تأیید ایمیل با خطا مواجه شد')
       })
-  }, [token])
+  }, [token, queryClient])
 
   const handleResend = () => {
     setResending(true)
