@@ -1,21 +1,33 @@
 import './AccountPage.css'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
-import { useCurrentUser, useLogout } from '@/hooks/useAuth'
-import { setupTwoFactor, enableTwoFactor, disableTwoFactor } from '@/services/authService'
+import { useAuth, useLogout } from '@/hooks/useAuth'
+import {
+  disableTwoFactor,
+  enableTwoFactor,
+  fetchTwoFactorStatus,
+  resendVerification,
+  setupTwoFactor,
+} from '@/services/authService'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
+import PasswordField from '@/components/PasswordField/PasswordField'
 
 export default function AccountPage() {
   useDocumentTitle('حساب کاربری')
+  usePageHead({
+    title: 'حساب کاربری',
+    description: 'مدیریت حساب کاربری و ورود دومرحله‌ای در Hamvatan.se',
+    noindex: true,
+    type: 'website',
+  })
 
-  const { data, isLoading, isError } = useCurrentUser()
+  const { user, isLoading, isError } = useAuth()
   const logout = useLogout()
   const navigate = useNavigate()
-
-  const user = (data as { user: { displayName: string; email: string; role?: string; emailVerified: boolean } | null } | undefined)?.user ?? null
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean | undefined>(undefined)
   const [setupLoading, setSetupLoading] = useState(false)
@@ -25,7 +37,26 @@ export default function AccountPage() {
   const [enableLoading, setEnableLoading] = useState(false)
   const [enableCode, setEnableCode] = useState('')
   const [disableLoading, setDisableLoading] = useState(false)
+  const [disablePassword, setDisablePassword] = useState('')
+  const [disableCode, setDisableCode] = useState('')
   const [actionError, setActionError] = useState<string | null>(null)
+  const [resendingVerification, setResendingVerification] = useState(false)
+  const [verificationMessage, setVerificationMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    fetchTwoFactorStatus()
+      .then((res) => {
+        if (active) setTwoFactorEnabled(res.enabled)
+      })
+      .catch(() => {
+        if (active) setTwoFactorEnabled(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [user])
 
   if (isLoading) {
     return (
@@ -56,7 +87,7 @@ export default function AccountPage() {
             </div>
           </div>
           <div className="account-card__intro">
-            <h1>ورود_required</h1>
+            <h1>ورود به حساب کاربری</h1>
             <p>برای دسترسی به حساب کاربری باید وارد شوید.</p>
           </div>
           <div className="account-card__actions">
@@ -89,7 +120,7 @@ export default function AccountPage() {
               logout.mutate(undefined, { onSuccess: () => navigate(ROUTES.home, { replace: true }) })
             }}
           >
-            خروج از همه نشست‌ها
+            خروج از حساب
           </button>
         </div>
 
@@ -100,6 +131,33 @@ export default function AccountPage() {
             نقش: {user.role ?? 'کاربر'} •
             تایید ایمیل: {user.emailVerified ? 'بله' : 'خیر'}
           </p>
+          {!user.emailVerified && (
+            <div className="account-card__verify">
+              <button
+                type="button"
+                className="btn btn--ghost"
+                disabled={resendingVerification}
+                onClick={() => {
+                  setResendingVerification(true)
+                  setVerificationMessage(null)
+                  resendVerification()
+                    .then((res) => {
+                      setResendingVerification(false)
+                      setVerificationMessage(
+                        res.alreadyVerified ? 'ایمیل شما قبلاً تأیید شده است.' : 'لینک تأیید ایمیل ارسال شد.',
+                      )
+                    })
+                    .catch((err) => {
+                      setResendingVerification(false)
+                      setVerificationMessage(err?.message || 'ارسال لینک تأیید ممکن نشد.')
+                    })
+                }}
+              >
+                {resendingVerification ? 'در حال ارسال…' : 'ارسال لینک تأیید ایمیل'}
+              </button>
+              {verificationMessage && <p className="muted">{verificationMessage}</p>}
+            </div>
+          )}
         </div>
 
         <div className="account-section">
@@ -109,37 +167,47 @@ export default function AccountPage() {
           </p>
 
           {twoFactorEnabled === undefined ? (
-            <button
-              type="button"
-              className="btn btn--primary btn--block"
-              onClick={() => {
-                setSetupLoading(true)
-                setupTwoFactor()
-                    .then((data) => {
-                      setQrDataUrl(data.qrDataUrl)
-                      setRecoveryCodes(data.recoveryCodes)
-                      setSetupError(null)
-                    })
-                  .catch((err) => setSetupError(err.message || 'خطا در تنظیم ۲FA'))
-                  .finally(() => setSetupLoading(false))
-              }}
-              disabled={setupLoading}
-            >
-              {setupLoading ? 'در حال تنظیم…' : 'تنظیم ورود دومرحله‌ای'}
-            </button>
+            <div className="account-card__loading">در حال بررسی وضعیت ۲FA…</div>
           ) : twoFactorEnabled ? (
             <>
               <div className="account-card__success">
-                ✅ ورود دومرحله‌ای فعال است
+                ورود دومرحله‌ای فعال است
               </div>
+              <PasswordField
+                id="2fa-disable-password"
+                label="رمز عبور فعلی"
+                value={disablePassword}
+                onChange={(event) => setDisablePassword(event.target.value)}
+                autoComplete="current-password"
+                required
+              />
+              <FormField
+                id="2fa-disable-code"
+                label="کد ۶ رقمی یا کد بازیابی"
+                value={disableCode}
+                onChange={(event) => setDisableCode(event.target.value)}
+                autoComplete="one-time-code"
+                dir="ltr"
+                required
+              />
+              {actionError && <FormAlert>{actionError}</FormAlert>}
               <button
                 type="button"
                 className="btn btn--ghost btn--block"
                 onClick={() => {
+                  setActionError(null)
+                  if (!disablePassword || disableCode.trim().length < 6) {
+                    setActionError('رمز عبور و کد تأیید را وارد کنید')
+                    return
+                  }
                   setDisableLoading(true)
-                  disableTwoFactor({ password: '', code: '' })
+                  disableTwoFactor({ password: disablePassword, code: disableCode.trim() })
                     .then(() => {
                       setTwoFactorEnabled(false)
+                      setDisablePassword('')
+                      setDisableCode('')
+                      setQrDataUrl(null)
+                      setRecoveryCodes(null)
                       setDisableLoading(false)
                     })
                     .catch((err) => {
@@ -158,20 +226,34 @@ export default function AccountPage() {
                 <div className="account-card__setup">
                   <h3>اسکن QR Code</h3>
                   <img src={qrDataUrl} alt="QR Code برای برنامه احراز هویت" className="qr-code" loading="eager" decoding="async" width="200" height="200" />
-                  <p className="qr-code__hint">کدها بازیابی را در مكان security نگه دارید:</p>
+                  <p className="qr-code__hint">کدهای بازیابی را در جای امن نگه دارید:</p>
                   <ul className="recovery-codes">
                     {recoveryCodes?.map((code, i) => (
                       <li key={i}>{code}</li>
                     ))}
                   </ul>
+                  <FormField
+                    id="2fa-enable-code"
+                    label="کد ۶ رقمی از برنامه احراز هویت"
+                    value={enableCode}
+                    onChange={(event) => setEnableCode(event.target.value)}
+                    error={actionError ?? undefined}
+                    autoComplete="one-time-code"
+                    dir="ltr"
+                    required
+                  />
                   <button
                     type="button"
                     className="btn btn--primary btn--block"
                     onClick={() => {
+                      setActionError(null)
                       setEnableLoading(true)
-                      enableTwoFactor(enableCode)
+                      enableTwoFactor(enableCode.trim())
                         .then(() => {
                           setTwoFactorEnabled(true)
+                          setEnableCode('')
+                          setQrDataUrl(null)
+                          setRecoveryCodes(null)
                           setEnableLoading(false)
                         })
                         .catch((err) => {
@@ -183,16 +265,6 @@ export default function AccountPage() {
                   >
                     {enableLoading ? 'در حال تأیید…' : 'تأیید و فعال‌سازی'}
                   </button>
-                  <FormField
-                    id="2fa-enable-code"
-                    label="کد ۶ رقمی از برنامه احراز هویت"
-                    value={enableCode}
-                    onChange={(event) => setEnableCode(event.target.value)}
-                    error={actionError ?? undefined}
-                    autoComplete="one-time-code"
-                    dir="ltr"
-                    required
-                  />
                 </div>
               )}
               {!qrDataUrl && (
@@ -201,6 +273,7 @@ export default function AccountPage() {
                   className="btn btn--primary btn--block"
                   onClick={() => {
                     setSetupLoading(true)
+                    setSetupError(null)
                     setupTwoFactor()
                       .then((data) => {
                         setQrDataUrl(data.qrDataUrl)
@@ -216,7 +289,7 @@ export default function AccountPage() {
                 </button>
               )}
               {setupError && <FormAlert>{setupError}</FormAlert>}
-              {actionError && <FormAlert>{actionError}</FormAlert>}
+              {!qrDataUrl && actionError && <FormAlert>{actionError}</FormAlert>}
             </>
           )}
         </div>

@@ -1,6 +1,6 @@
 import './ResetPasswordPage.css'
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/config/routes'
 import { resetPassword } from '@/services/authService'
@@ -8,10 +8,11 @@ import FormAlert from '@/components/FormAlert/FormAlert'
 import PasswordField from '@/components/PasswordField/PasswordField'
 
 export default function ResetPasswordPage() {
-  useDocumentTitle('بازبینی رمز عبور')
+  useDocumentTitle('بازیابی رمز عبور')
 
+  const { token: pathToken = '' } = useParams<{ token?: string }>()
   const [searchParams] = useSearchParams()
-  const token = searchParams.get('token') ?? ''
+  const token = pathToken || searchParams.get('token') || ''
   const navigate = useNavigate()
 
   const [password, setPassword] = useState('')
@@ -23,8 +24,9 @@ export default function ResetPasswordPage() {
     event.preventDefault()
 
     const nextErrors: Record<string, string> = {}
+    if (!token) nextErrors.password = 'لینک بازیابی نامعتبر است'
     if (!password) nextErrors.password = 'رمز عبور را وارد کنید'
-    if (password.length < 10) nextErrors.password = 'رمز عبور باید حداقل ۱۰ نویسه باشد'
+    else if (password.length < 10) nextErrors.password = 'رمز عبور باید حداقل ۱۰ نویسه باشد'
     if (password !== confirmPassword) nextErrors.confirmPassword = 'رمزها مطابقت ندارند'
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
@@ -48,11 +50,11 @@ export default function ResetPasswordPage() {
           <span className="auth-card__logo" aria-hidden="true">T</span>
           <div>
             <strong>Hamvatan.se</strong>
-            <span>بازبینی رمز عبور</span>
+            <span>بازیابی رمز عبور</span>
           </div>
         </div>
         <div className="auth-card__intro">
-          <h1>بازبینی رمز عبور</h1>
+          <h1>بازیابی رمز عبور</h1>
           <p>رمز عبور جدید را وارد کنید.</p>
         </div>
         <form className="auth-card__form" onSubmit={handleSubmit} noValidate>
@@ -86,7 +88,7 @@ export default function ResetPasswordPage() {
         <div className="auth-card__footer">
           <p className="auth-card__note">
             {'دارید رمز؟ '}
-            <a href={ROUTES.login} className="link">ورود به سایت</a>
+            <Link to={ROUTES.login} className="link">ورود به سایت</Link>
           </p>
         </div>
       </div>

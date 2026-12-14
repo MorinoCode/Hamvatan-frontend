@@ -1,28 +1,33 @@
 import './VerifyEmailPage.css'
 import { useState, useEffect } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/config/routes'
+import { useAuth } from '@/hooks/useAuth'
 import { verifyEmail, resendVerification } from '@/services/authService'
 
 export default function VerifyEmailPage() {
   useDocumentTitle('تأیید ایمیل')
 
+  const { token: pathToken = '' } = useParams<{ token?: string }>()
   const [searchParams] = useSearchParams()
-  const token = searchParams.get('token') ?? ''
+  const token = pathToken || searchParams.get('token') || ''
   const navigate = useNavigate()
+  const { user } = useAuth()
 
   const [verified, setVerified] = useState(false)
   const [verifying, setVerifying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [resending, setResending] = useState(false)
+  const [resendMessage, setResendMessage] = useState<string | null>(null)
 
   useEffect(() => {
     if (!token) {
-      setError('تو تأیید نامعتبر است')
+      setError('توکن تأیید نامعتبر است')
       return
     }
     setVerifying(true)
+    setError(null)
     verifyEmail({ token })
       .then(() => {
         setVerifying(false)
@@ -36,9 +41,18 @@ export default function VerifyEmailPage() {
 
   const handleResend = () => {
     setResending(true)
+    setResendMessage(null)
     resendVerification()
-      .then(() => setResending(false))
-      .catch(() => setResending(false))
+      .then((res) => {
+        setResending(false)
+        setResendMessage(
+          res.alreadyVerified ? 'ایمیل شما قبلاً تأیید شده است.' : 'لینک تأیید دوباره ارسال شد.',
+        )
+      })
+      .catch((err) => {
+        setResending(false)
+        setResendMessage(err?.message || 'برای ارسال دوباره باید وارد حساب کاربری شده باشید.')
+      })
   }
 
   if (verified) {
@@ -60,9 +74,9 @@ export default function VerifyEmailPage() {
             <button
               type="button"
               className="btn btn--primary btn--block"
-              onClick={() => navigate(ROUTES.login, { replace: true })}
+              onClick={() => navigate(user ? ROUTES.account : ROUTES.login, { replace: true })}
             >
-              ورود به سایت
+              {user ? 'رفتن به حساب کاربری' : 'ورود به سایت'}
             </button>
           </div>
         </div>
@@ -82,19 +96,22 @@ export default function VerifyEmailPage() {
         </div>
         <div className="auth-card__intro">
           <h1>تأیید ایمیل</h1>
-          <p>{verifying ? 'در حال تأیید…' : 'لطفاً منتظر بمانید…'}</p>
+          <p>{verifying ? 'در حال تأیید…' : error ? 'نتیجهٔ تأیید ایمیل' : 'لطفاً منتظر بمانید…'}</p>
         </div>
         {error && (
           <div className="auth-card__error" role="alert">
-            {error}
-            <button
-              type="button"
-              className="btn btn--ghost btn--block"
-              onClick={handleResend}
-              disabled={resending}
-            >
-              {resending ? 'در حال ارسال…' : 'ارسال دوباره لینک تأیید'}
-            </button>
+            <p>{error}</p>
+            {user && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--block"
+                onClick={handleResend}
+                disabled={resending}
+              >
+                {resending ? 'در حال ارسال…' : 'ارسال دوباره لینک تأیید'}
+              </button>
+            )}
+            {resendMessage && <p className="muted">{resendMessage}</p>}
           </div>
         )}
       </div>

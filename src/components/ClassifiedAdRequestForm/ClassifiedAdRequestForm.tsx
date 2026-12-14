@@ -80,7 +80,7 @@ function ClassifiedAdRequestDialog({ onClose }: { onClose: () => void }) {
       if (result.width) setValue('imageWidth', String(result.width))
       if (result.height) setValue('imageHeight', String(result.height))
     } catch {
-      setFormError('Image upload failed; please try again.')
+      setFormError('آپلود تصویر انجام نشد؛ لطفاً دوباره تلاش کنید.')
     } finally {
       setImageUploading(false)
     }
@@ -92,11 +92,11 @@ function ClassifiedAdRequestDialog({ onClose }: { onClose: () => void }) {
 
     // Client-side validation
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setFieldErrors((prev) => ({ ...prev, imageUrl: 'Image format must be JPEG, PNG, or WebP' }))
+      setFieldErrors((prev) => ({ ...prev, imageUrl: 'فرمت تصویر باید JPEG، PNG یا WebP باشد.' }))
       return
     }
     if (file.size > 2 * 1024 * 1024) {
-      setFieldErrors((prev) => ({ ...prev, imageUrl: 'Image size must not exceed 2 MB' }))
+      setFieldErrors((prev) => ({ ...prev, imageUrl: 'حجم تصویر نباید بیشتر از ۲ مگابایت باشد.' }))
       return
     }
 
@@ -163,13 +163,22 @@ function ClassifiedAdRequestDialog({ onClose }: { onClose: () => void }) {
     setFieldErrors({})
     setFormError(null)
     setReceipt(null)
+    setImagePreview(null)
   }
+
+  const uploadedImage = values.imageUrl
+    ? {
+        url: values.imageUrl,
+        width: values.imageWidth ? Number(values.imageWidth) : null,
+        height: values.imageHeight ? Number(values.imageHeight) : null,
+      }
+    : null
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFormError(null)
 
-    const errors = validateListingForm(values, null)
+    const errors = validateListingForm(values, uploadedImage)
     setFieldErrors(errors)
     if (Object.keys(errors).length) return
 
@@ -178,7 +187,7 @@ function ClassifiedAdRequestDialog({ onClose }: { onClose: () => void }) {
       // فرم همیشه kind='classified' است؛ buildListingPayload همان شکل API را می‌سازد
       // و فیلدهای ممتاز (status، user_id، published_at) را اصلاً نمی‌فرستد.
       const receiptResult = await createClassifiedAd(
-        buildListingPayload(values, null) as ClassifiedAdPayload,
+        buildListingPayload(values, uploadedImage) as ClassifiedAdPayload,
       )
       setReceipt(receiptResult)
     } catch (error) {

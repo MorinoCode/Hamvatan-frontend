@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
-import DetailErrorBoundary from '@/components/DetailErrorBoundary/DetailErrorBoundary'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import { ROUTES } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
@@ -78,14 +77,13 @@ export default function AdRequestStatusPage() {
     return (
       <div className="container page status-page">
         <AdSlot placement={PLACEMENT.STATUS_TOP} showPlaceholder={false} />
-        <DetailErrorBoundary
-          error={new Error(error)}
-          isError={true}
-          isPlaceholderData={false}
-          onRetry={() => window.location.reload()}
-          title="خطا در بارگذاری وضعیت درخواست"
-          description="نمی‌توانم وضعیت درخواست را بارگذاری کنم. لطفاً دوباره تلاش کنید."
-        />
+        <div className="status-page__body">
+          <h1>وضعیت درخواست تبلیغ</h1>
+          <p role="alert">{error}</p>
+          <Link className="btn btn--primary" to={ROUTES.advertise}>
+            ثبت درخواست جدید
+          </Link>
+        </div>
       </div>
     )
   }

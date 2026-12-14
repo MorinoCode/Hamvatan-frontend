@@ -1,6 +1,6 @@
 import './SignupPage.css'
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/config/routes'
 import { useSignup, getFieldErrors } from '@/hooks/useAuth'
@@ -100,7 +100,7 @@ export default function SignupPage() {
           />
 
           <p className="password-hint">
-            رمز عبور باید حداقل ۱۰ نویسه باشد و شامل حرف، عدد و não بودن رمز رایج باشد.
+            رمز عبور باید حداقل ۱۰ نویسه باشد و شامل حرف، عدد و غیررایج باشد.
           </p>
 
           <button type="submit" className="btn btn--primary btn--block" disabled={signup.isPending}>
@@ -112,9 +112,9 @@ export default function SignupPage() {
         <div className="signup-card__footer">
           <p className="signup-card__note">
             {'دارید حساب؟ '}
-            <a href={ROUTES.login} className="link">
+            <Link to={ROUTES.login} className="link">
               ورود به سایت
-            </a>
+            </Link>
           </p>
         </div>
       </div>

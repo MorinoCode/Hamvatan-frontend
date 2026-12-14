@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
-import DetailErrorBoundary from '@/components/DetailErrorBoundary/DetailErrorBoundary'
+import FormAlert from '@/components/FormAlert/FormAlert'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import { PLACEMENT } from '@/constants/adPlacements'
 import {
@@ -151,7 +151,7 @@ export default function ListingStatusPage() {
 
   // توکن پیگیری از URL خوانده می‌شود و در sessionStorage نگه‌داری می‌شود تا
   // بعداً URL تمیز شود (جلوگیری از leakage در تاریخچه/Referer/لاگ‌ها).
-  const [token] = useState(() => {
+  const [token, setToken] = useState(() => {
     if (urlToken) {
       try {
         sessionStorage.setItem(`listing_token_${kind}`, urlToken)
@@ -189,6 +189,8 @@ export default function ListingStatusPage() {
     const controller = new AbortController()
     fetchListingStatus(kind, token, { signal: controller.signal })
       .then((result) => {
+        setError('')
+        setShowRotateToken(false)
         setData(result)
         setDraft(draftFrom(result.content))
       })
@@ -244,19 +246,30 @@ export default function ListingStatusPage() {
     )
   }
 
-  const rotate = () =>
-    runAction(
-      async () => {
-        const result = await rotateListingToken(kind as ListingKind, token)
-        // Update local token and sessionStorage
-        const newToken = result.token
-        try {
-          sessionStorage.setItem(`listing_token_${kind}`, newToken)
-        } catch {}
-        return { ...data!, statusToken: newToken, expiresAt: result.expiresAt }
-      },
-      'لینک مدیریت جدید صادر شد. این لینک نیز تا ۳۰ روز معتبر است.',
-    )
+  const rotate = async () => {
+    setBusy(true)
+    setActionError('')
+    setMessage('')
+    try {
+      const result = await rotateListingToken(kind as ListingKind, token)
+      const newToken = result.token
+      try {
+        sessionStorage.setItem(`listing_token_${kind}`, newToken)
+      } catch {}
+      setError('')
+      setShowRotateToken(false)
+      setToken(newToken)
+      setMessage('لینک مدیریت جدید صادر شد. این لینک نیز تا ۳۰ روز معتبر است.')
+    } catch (caught) {
+      setActionError(
+        caught instanceof ApiError && caught.message
+          ? caught.message
+          : 'انجام این کار ممکن نشد؛ کمی بعد دوباره تلاش کنید.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const update = (key: keyof Draft, value: string) =>
     setDraft((current) => ({ ...current, [key]: value }))
@@ -346,33 +359,18 @@ export default function ListingStatusPage() {
     return (
       <div className="container page listing-status">
         <AdSlot placement={PLACEMENT.LISTING_STATUS_TOP} showPlaceholder={false} />
-        <DetailErrorBoundary
-          error={new Error(error)}
-          isError={true}
-          isPlaceholderData={false}
-          onRetry={() => {
-            if (showRotateToken) {
-              setShowRotateToken(false)
-              // Trigger re-fetch by updating token state
-              window.location.reload()
-            } else {
-              window.location.reload()
-            }
-          }}
-          title={showRotateToken ? 'لینک مدیریت منقضی شده' : 'خطا در بارگذاری وضعیت آگهی'}
-          description={
-            showRotateToken
-              ? 'لینک مدیریت این آگهی منقضی شده است. برای دریافت لینک جدید، ایمیل خود را بررسی کنید یا دکمه‌ی زیر را بزنید.'
-              : 'نمی‌توانم وضعیت آگهی را بارگذاری کنم. لطفاً دوباره تلاش کنید.'
-          }
-        />
-        {showRotateToken && (
-          <div className="listing-status__actions" style={{ marginTop: '1rem' }}>
-            <button className="btn btn--primary" type="button" onClick={rotate}>
-              صدور لینک مدیریت جدید
-            </button>
-          </div>
-        )}
+        <div className="listing-status__body">
+          <h1>پیگیری آگهی</h1>
+          <p role="alert">{error}</p>
+          {actionError && <FormAlert>{actionError}</FormAlert>}
+          {showRotateToken && (
+            <div className="listing-status__actions" style={{ marginTop: '1rem' }}>
+              <button className="btn btn--primary" type="button" onClick={rotate} disabled={busy}>
+                {busy ? 'در حال صدور…' : 'صدور لینک مدیریت جدید'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     )
   }

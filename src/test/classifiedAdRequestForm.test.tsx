@@ -94,7 +94,7 @@ describe('validation', () => {
     await userEvent.click(screen.getByRole('button', { name: 'ثبت آگهی' }))
     await userEvent.type(screen.getByLabelText(/عنوان آگهی/), 'عنوان تازه')
     expect(screen.queryByText('عنوان باید حداقل ۳ نویسه باشد')).not.toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('دسته‌بندی'), 'bikes')
+    await userEvent.selectOptions(screen.getByLabelText(/دسته‌بندی/), 'market')
     expect(screen.queryByText('دسته‌بندی را انتخاب کنید')).not.toBeInTheDocument()
   })
 
@@ -179,7 +179,7 @@ describe('submission', () => {
   it('حین ارسال دکمه غیرفعال و متن آن عوض می‌شود', async () => {
     let resolve: (value: unknown) => void = () => {}
     const mockCreate = vi.fn(() => new Promise((res) => { resolve = res }))
-    vi.mocked(createClassifiedAd).mockImplementation(mockCreate)
+    vi.mocked(createClassifiedAd).mockImplementation(mockCreate as never)
     await openDialog()
     await fillValid()
     await act(async () => {

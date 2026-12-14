@@ -232,7 +232,7 @@ describe('JobsCityPage', () => {
 })
 
 describe('BusinessesCityPage', () => {
-  const route = '/businesses/stockholm/services'
+  const route = '/businesses/stockholm/accounting'
   const element = (
     <Routes>
       <Route path="/businesses/:city/:category" element={<BusinessesCityPage />} />

@@ -1,6 +1,6 @@
 import './LoginPage.css'
-import { useState, type FormEvent } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/config/routes'
 import { useAuth, useLogin, useVerifyTwoFactor, getFieldErrors } from '@/hooks/useAuth'
@@ -33,8 +33,13 @@ export default function LoginPage() {
   const [challengeToken, setChallengeToken] = useState<string | null>(null)
   const [code, setCode] = useState('')
 
+  useEffect(() => {
+    if (!isLoading && user) {
+      navigate(redirectTo, { replace: true })
+    }
+  }, [isLoading, user, navigate, redirectTo])
+
   if (!isLoading && user) {
-    navigate(redirectTo, { replace: true })
     return null
   }
 
@@ -67,13 +72,14 @@ export default function LoginPage() {
 
   const handleVerify = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!/^\d{6}$/.test(code.trim())) {
+    const trimmed = code.trim()
+    if (trimmed.length < 6 || trimmed.length > 20) {
       setErrors({ code: 'کد ۶ رقمی یا کد بازیابی را وارد کنید' })
       return
     }
     setErrors({})
     verify.mutate(
-      { challengeToken: challengeToken!, code: code.trim() },
+      { challengeToken: challengeToken!, code: trimmed },
       { onSuccess: () => navigate(redirectTo, { replace: true }) },
     )
   }
@@ -165,15 +171,15 @@ export default function LoginPage() {
         <div className="login-card__footer">
           <p className="login-card__note">
             {'نمی‌توانید وارد شوید؟ '}
-            <a href={ROUTES.forgotPassword} className="link">
+            <Link to={ROUTES.forgotPassword} className="link">
               فراموشی رمز عبور
-            </a>
+            </Link>
           </p>
           <p className="login-card__note">
             {'هنوز حساب ندارید؟ '}
-            <a href={ROUTES.signup} className="link">
+            <Link to={ROUTES.signup} className="link">
               ثبت‌نام
-            </a>
+            </Link>
           </p>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import './ForgotPasswordPage.css'
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/config/routes'
 import { forgotPassword } from '@/services/authService'
@@ -106,7 +106,7 @@ export default function ForgotPasswordPage() {
         <div className="auth-card__footer">
           <p className="auth-card__note">
             {'دارید رمز؟ '}
-            <a href={ROUTES.login} className="link">ورود به سایت</a>
+            <Link to={ROUTES.login} className="link">ورود به سایت</Link>
           </p>
         </div>
       </div>

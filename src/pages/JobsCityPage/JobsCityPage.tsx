@@ -126,6 +126,7 @@ export default function JobsCityPage() {
 
         onNext={paging.setNext}
         onPrevious={paging.setPrevious}
+        onPageSizeChange={paging.setLimit}
       />
     </div>
   )

@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { BUSINESS_CATEGORIES, CITIES } from '@/constants/categories'
 import { fetchBusinessItem, fetchBusinesses } from '@/services/businessesService'
 import { fetchTaxonomy } from '@/services/taxonomyService'
 import type { ListQuery } from '@/types'
@@ -36,7 +37,7 @@ export interface TaxonomyData {
 }
 
 export function useBusinessCategories() {
-  return useQuery<
+  const query = useQuery<
     import('@/services/taxonomyService').RawTaxonomyResponse,
     Error,
     TaxonomyData
@@ -49,4 +50,8 @@ export function useBusinessCategories() {
       locations: data.locations.map((l) => ({ slug: l.slug, label: l.name_fa })),
     }),
   })
+  return {
+    ...query,
+    data: query.data ?? { categories: BUSINESS_CATEGORIES, locations: CITIES },
+  }
 }

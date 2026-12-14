@@ -485,6 +485,51 @@ export async function prefetchRoute(
     }
   }
 
+  if (pathname === '/post-ad') {
+    return {
+      meta: genericMeta('ثبت آگهی', 'ثبت آگهی کاری یا متفرقه در Hamvatan.se'),
+      noindex: true,
+      canonicalPath: null,
+      jsonLd: [],
+    }
+  }
+
+  if (pathname.startsWith('/post-ad/status/')) {
+    return {
+      meta: genericMeta('مدیریت آگهی', 'پیگیری، ویرایش، تمدید یا بستن آگهی ثبت‌شده در Hamvatan.se'),
+      noindex: true,
+      canonicalPath: null,
+      jsonLd: [],
+    }
+  }
+
+  if (pathname.startsWith('/advertise/status/')) {
+    return {
+      meta: genericMeta('وضعیت درخواست تبلیغ', 'پیگیری وضعیت درخواست تبلیغ در Hamvatan.se'),
+      noindex: true,
+      canonicalPath: null,
+      jsonLd: [],
+    }
+  }
+
+  if (
+    pathname === '/login' ||
+    pathname === '/signup' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password' ||
+    pathname.startsWith('/reset-password/') ||
+    pathname === '/verify-email' ||
+    pathname.startsWith('/verify-email/') ||
+    pathname === '/account'
+  ) {
+    return {
+      meta: genericMeta('حساب کاربری', 'ورود، ثبت‌نام و مدیریت حساب کاربری در Hamvatan.se'),
+      noindex: true,
+      canonicalPath: null,
+      jsonLd: [],
+    }
+  }
+
   const landing = LANDING_PATTERN.exec(pathname)
   if (landing) {
     const section = landing[1] as 'jobs' | 'businesses'

@@ -2,6 +2,7 @@ import './PostAdPage.css'
 import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
 import { JOB_TYPES } from '@/constants/categories'
 import { useTaxonomy } from '@/hooks/useTaxonomy'
@@ -18,10 +19,9 @@ import { createJobAd, createClassifiedAd, uploadClassifiedImage } from '@/servic
 import type { ListingReceipt } from '@/types'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
-import PasswordField from '@/components/PasswordField/PasswordField'
 
 const RATE_LIMIT_MESSAGE =
-  'Too many requests; please try again in a few minutes.'
+  'تعداد درخواست‌های شما زیاد بوده است؛ چند دقیقه بعد دوباره تلاش کنید.'
 
 function TextAreaField({
   id,
@@ -117,7 +117,13 @@ function SelectField({
 }
 
 export default function PostAdPage() {
-  useDocumentTitle('Post Ad')
+  useDocumentTitle('ثبت آگهی')
+  usePageHead({
+    title: 'ثبت آگهی',
+    description: 'ثبت آگهی کاری یا متفرقه در Hamvatan.se',
+    noindex: true,
+    type: 'website',
+  })
 
   const navigate = useNavigate()
 
@@ -128,8 +134,6 @@ export default function PostAdPage() {
   const [submitting, setSubmitting] = useState(false)
   const [receipt, setReceipt] = useState<ListingReceipt | null>(null)
 
-  const [contactPassword, setContactPassword] = useState('')
-  const [showAuthFields, setShowAuthFields] = useState(false)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [imageUploading, setImageUploading] = useState(false)
 
@@ -164,8 +168,8 @@ export default function PostAdPage() {
       setValue('imageUrl', result.url)
       if (result.width) setValue('imageWidth', String(result.width))
       if (result.height) setValue('imageHeight', String(result.height))
-    } catch (error) {
-      setFormError('Image upload failed; please try again.')
+    } catch {
+      setFormError('آپلود تصویر انجام نشد؛ لطفاً دوباره تلاش کنید.')
     } finally {
       setImageUploading(false)
     }
@@ -177,11 +181,11 @@ export default function PostAdPage() {
 
     // Client-side validation
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setFieldErrors((prev) => ({ ...prev, imageUrl: 'Image format must be JPEG, PNG, or WebP' }))
+      setFieldErrors((prev) => ({ ...prev, imageUrl: 'فرمت تصویر باید JPEG، PNG یا WebP باشد.' }))
       return
     }
     if (file.size > 2 * 1024 * 1024) {
-      setFieldErrors((prev) => ({ ...prev, imageUrl: 'Image size must not exceed 2 MB' }))
+      setFieldErrors((prev) => ({ ...prev, imageUrl: 'حجم تصویر نباید بیشتر از ۲ مگابایت باشد.' }))
       return
     }
 
@@ -200,22 +204,30 @@ export default function PostAdPage() {
     setValue('imageHeight', '')
   }
 
+  const uploadedImage = values.imageUrl
+    ? {
+        url: values.imageUrl,
+        width: values.imageWidth ? Number(values.imageWidth) : null,
+        height: values.imageHeight ? Number(values.imageHeight) : null,
+      }
+    : null
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const errors = validateListingForm(values, null)
+    const errors = validateListingForm(values, uploadedImage)
     setFieldErrors(errors)
     if (Object.keys(errors).length) return
 
     setSubmitting(true)
     setFormError(null)
 
-    const payload = buildListingPayload(values, null)
+    const payload = buildListingPayload(values, uploadedImage)
 
     const promise =
       kind === 'job'
-        ? createJobAd(payload as any)
-        : createClassifiedAd(payload as any)
+        ? createJobAd(payload as Parameters<typeof createJobAd>[0])
+        : createClassifiedAd(payload as Parameters<typeof createClassifiedAd>[0])
 
     promise
       .then((data: ListingReceipt) => {
@@ -230,7 +242,7 @@ export default function PostAdPage() {
         }
         const fieldErrors = error.fields ?? {}
         setFieldErrors((prev) => ({ ...prev, ...fieldErrors }))
-        setFormError(error.message || 'Error submitting ad')
+        setFormError(error.message || 'خطا در ثبت آگهی؛ لطفاً دوباره تلاش کنید.')
       })
   }
 
@@ -296,13 +308,13 @@ export default function PostAdPage() {
           </span>
           <div>
             <strong>Hamvatan.se</strong>
-            <span>New Ad</span>
+            <span>آگهی جدید</span>
           </div>
         </div>
 
         <div className="postad-card__intro">
-          <h1>Post Ad</h1>
-          <p>Choose ad type and fill out the form. After submission, the ad awaits admin approval.</p>
+          <h1>ثبت آگهی</h1>
+          <p>نوع آگهی را انتخاب کرده و فرم را تکمیل کنید. آگهی پس از تأیید مدیریت منتشر می‌شود.</p>
         </div>
 
         <div className="postad-card__tabs">
@@ -311,14 +323,14 @@ export default function PostAdPage() {
             className={`tab ${kind === 'job' ? 'tab--active' : ''}`}
             onClick={() => setKind('job')}
           >
-            Job Ad
+            آگهی کاری
           </button>
           <button
             type="button"
             className={`tab ${kind === 'classified' ? 'tab--active' : ''}`}
             onClick={() => setKind('classified')}
           >
-            Classified Ad
+            آگهی متفرقه
           </button>
         </div>
 
@@ -326,10 +338,10 @@ export default function PostAdPage() {
           {formError && <FormAlert>{formError}</FormAlert>}
 
           <div className="form-section">
-            <h3 className="form-section__title">Common Fields</h3>
+            <h3 className="form-section__title">مشخصات اصلی</h3>
             <FormField
               id="title"
-              label="Title"
+              label="عنوان آگهی"
               value={values.title}
               onChange={(event) => setValue('title', event.target.value)}
               error={fieldErrors.title}
@@ -339,7 +351,7 @@ export default function PostAdPage() {
             />
             <TextAreaField
               id="description"
-              label="Description"
+              label="توضیحات آگهی"
               value={values.description}
               onChange={(event) => setValue('description', event.target.value)}
               error={fieldErrors.description}
@@ -348,13 +360,13 @@ export default function PostAdPage() {
             />
             <SelectField
               id="categorySlug"
-              label="Category"
+              label="دسته‌بندی"
               value={values.categorySlug}
               onChange={(event) => setValue('categorySlug', event.target.value)}
               error={fieldErrors.categorySlug}
               required
             >
-              <option value="">Select category</option>
+              <option value="">انتخاب دسته‌بندی</option>
               {kind === 'job'
                 ? jobCategories.map((c) => (
                     <option key={c.slug} value={c.slug}>
@@ -369,11 +381,11 @@ export default function PostAdPage() {
             </SelectField>
             <SelectField
               id="citySlug"
-              label="City"
+              label="شهر"
               value={values.citySlug}
               onChange={(event) => setValue('citySlug', event.target.value)}
             >
-              <option value="">Select city (optional)</option>
+              <option value="">انتخاب شهر (اختیاری)</option>
               {cities.map((c) => (
                 <option key={c.slug} value={c.slug}>
                   {c.label}
@@ -384,10 +396,10 @@ export default function PostAdPage() {
 
           {kind === 'job' && (
             <div className="form-section">
-              <h3 className="form-section__title">Job Ad Details</h3>
+              <h3 className="form-section__title">جزئیات آگهی کاری</h3>
               <FormField
                 id="companyName"
-                label="Employer name"
+                label="نام کارفرما"
                 value={values.companyName}
                 onChange={(event) => setValue('companyName', event.target.value)}
                 error={fieldErrors.companyName}
@@ -396,7 +408,7 @@ export default function PostAdPage() {
               />
               <SelectField
                 id="employmentType"
-                label="Employment type"
+                label="نوع همکاری"
                 value={values.employmentType as ListingEmploymentType}
                 onChange={(event) => setValue('employmentType', event.target.value as ListingEmploymentType)}
                 error={fieldErrors.employmentType}
@@ -410,7 +422,7 @@ export default function PostAdPage() {
               </SelectField>
               <FormField
                 id="contactEmail"
-                label="Contact email"
+                label="ایمیل تماس"
                 type="email"
                 value={values.contactEmail}
                 onChange={(event) => setValue('contactEmail', event.target.value)}
@@ -420,7 +432,7 @@ export default function PostAdPage() {
               />
               <FormField
                 id="applyUrl"
-                label="Apply URL"
+                label="نشانی درخواست (اختیاری)"
                 type="url"
                 value={values.applyUrl}
                 onChange={(event) => setValue('applyUrl', event.target.value)}
@@ -430,7 +442,7 @@ export default function PostAdPage() {
               <div className="salary-row">
                 <FormField
                   id="salaryMin"
-                  label="Min salary"
+                  label="حداقل حقوق (اختیاری)"
                   type="text"
                   inputMode="numeric"
                   value={values.salaryMin}
@@ -440,7 +452,7 @@ export default function PostAdPage() {
                 />
                 <FormField
                   id="salaryMax"
-                  label="Max salary"
+                  label="حداکثر حقوق (اختیاری)"
                   type="text"
                   inputMode="numeric"
                   value={values.salaryMax}
@@ -454,10 +466,10 @@ export default function PostAdPage() {
 
           {kind === 'classified' && (
             <div className="form-section">
-              <h3 className="form-section__title">Classified Ad Details</h3>
+              <h3 className="form-section__title">جزئیات آگهی متفرقه</h3>
               <FormField
                 id="contactName"
-                label="Contact name"
+                label="نام تماس"
                 value={values.contactName}
                 onChange={(event) => setValue('contactName', event.target.value)}
                 error={fieldErrors.contactName}
@@ -466,7 +478,7 @@ export default function PostAdPage() {
               />
               <FormField
                 id="contactEmail"
-                label="Contact email"
+                label="ایمیل تماس"
                 type="email"
                 value={values.contactEmail}
                 onChange={(event) => setValue('contactEmail', event.target.value)}
@@ -476,7 +488,7 @@ export default function PostAdPage() {
               />
               <FormField
                 id="contactPhone"
-                label="Contact phone"
+                label="شماره تماس (اختیاری)"
                 type="tel"
                 value={values.contactPhone}
                 onChange={(event) => setValue('contactPhone', event.target.value)}
@@ -486,19 +498,19 @@ export default function PostAdPage() {
               <div className="price-row">
                 <SelectField
                   id="priceType"
-                  label="Price type"
+                  label="نوع قیمت"
                   value={values.priceType as ListingPriceType}
                   onChange={(event) => setValue('priceType', event.target.value as ListingPriceType)}
                   required
                 >
-                  <option value="fixed">Fixed price</option>
-                  <option value="negotiable">Negotiable</option>
-                  <option value="free">Free</option>
-                  <option value="per_month">Per month</option>
+                  <option value="fixed">قیمت ثابت</option>
+                  <option value="negotiable">قابل مذاکره</option>
+                  <option value="free">رایگان</option>
+                  <option value="per_month">ماهانه</option>
                 </SelectField>
                 <FormField
                   id="priceAmount"
-                  label="Amount"
+                  label="مبلغ (کرون)"
                   type="text"
                   inputMode="numeric"
                   value={values.priceAmount}
@@ -509,20 +521,19 @@ export default function PostAdPage() {
               </div>
               <div className="form-field">
                 <label className="form-field__label" htmlFor="classifiedImage">
-                  Ad image
-                  <span className="form-field__required" aria-hidden="true">*</span>
+                  تصویر آگهی (اختیاری)
                 </label>
                 {imagePreview ? (
                   <div className="image-preview">
-                    <img src={imagePreview} alt="Ad image preview" width="200" height="150" loading="lazy" decoding="async" />
+                    <img src={imagePreview} alt="پیش‌نمایش تصویر آگهی" width="200" height="150" loading="lazy" decoding="async" />
                     <button
                       type="button"
                       className="btn btn--ghost btn--small"
                       onClick={removeImage}
                     >
-                      Remove image
+                      حذف تصویر
                     </button>
-                    {imageUploading && <span className="uploading">Uploading...</span>}
+                    {imageUploading && <span className="uploading">در حال آپلود…</span>}
                   </div>
                 ) : (
                   <input
@@ -541,45 +552,19 @@ export default function PostAdPage() {
             </div>
           )}
 
-          <div className="form-section">
-            <h3 className="form-section__title">Verification</h3>
-            <div className="auth-toggle">
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={showAuthFields}
-                  onChange={(event) => setShowAuthFields(event.target.checked)}
-                />
-                {'Register with account'}
-              </label>
-            </div>
-            {showAuthFields && (
-              <>
-                <PasswordField
-                  id="contactPassword"
-                  label="Password"
-                  value={contactPassword}
-                  onChange={(event) => setContactPassword(event.target.value)}
-                  autoComplete="new-password"
-                  required
-                />
-              </>
-            )}
-          </div>
-
           <button
             type="submit"
             className="btn btn--primary btn--block"
-            disabled={submitting}
+            disabled={submitting || imageUploading}
           >
             {submitting && <span className="btn__spinner" aria-hidden="true" />}
-            {submitting ? 'Submitting...' : 'Post ad'}
+            {submitting ? 'در حال ثبت…' : 'ثبت آگهی'}
           </button>
         </form>
 
         <div className="postad-card__footer">
           <p className="postad-card__note">
-            {'After posting, you receive a tracking code to edit, renew or close the ad.'}
+            پس از ثبت آگهی، کد پیگیری و لینک مدیریت برای ویرایش، تمدید یا بستن آگهی به شما داده می‌شود.
           </p>
         </div>
       </div>

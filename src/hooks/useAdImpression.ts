@@ -28,6 +28,7 @@ export function useAdImpression(adId: Ad['id'], placement?: AdPlacement) {
       const intersectHeight = Math.min(rect.bottom, viewHeight) - Math.max(rect.top, 0)
       const intersectArea = Math.max(0, intersectWidth) * Math.max(0, intersectHeight)
       const elementArea = rect.width * rect.height
+      if (elementArea <= 0 || viewHeight <= 0 || viewWidth <= 0) return false
       // MRC-style: ≥50% of ad area OR ≥50% of viewport height for oversized elements
       return intersectArea >= elementArea * 0.5 || intersectHeight >= viewHeight * 0.5
     },
@@ -39,7 +40,8 @@ export function useAdImpression(adId: Ad['id'], placement?: AdPlacement) {
       if (firedRef.current || !mountedRef.current) return false
       if (checkViewability(element)) {
         firedRef.current = true
-        void trackAdImpression(adId, placement)
+        if (placement) void trackAdImpression(adId, placement)
+        else void trackAdImpression(adId)
         return true
       }
       return false
@@ -83,7 +85,8 @@ export function useAdImpression(adId: Ad['id'], placement?: AdPlacement) {
             // ۵۰٪ از رویتributet عنصر
             if (ratio >= 0.5) {
               firedRef.current = true
-              void trackAdImpression(adId)
+              if (placement) void trackAdImpression(adId, placement)
+              else void trackAdImpression(adId)
               observer.disconnect()
             }
           }
@@ -97,7 +100,7 @@ export function useAdImpression(adId: Ad['id'], placement?: AdPlacement) {
       // Also check immediately in case element is already visible
       tryFire(element)
     },
-    [adId, tryFire],
+    [adId, placement, tryFire],
   )
 
   useEffect(() => () => observerRef.current?.disconnect(), [])

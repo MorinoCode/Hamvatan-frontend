@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { CITIES, JOB_CATEGORIES } from '@/constants/categories'
 import { fetchJobItem, fetchJobs, fetchSimilarJobs } from '@/services/jobsService'
 import { fetchTaxonomy } from '@/services/taxonomyService'
 import type { ListQuery } from '@/types'
@@ -50,7 +51,7 @@ export interface TaxonomyData {
 }
 
 export function useJobCategories() {
-  return useQuery<
+  const query = useQuery<
     import('@/services/taxonomyService').RawTaxonomyResponse,
     Error,
     TaxonomyData
@@ -63,4 +64,8 @@ export function useJobCategories() {
       locations: data.locations.map((l) => ({ slug: l.slug, label: l.name_fa })),
     }),
   })
+  return {
+    ...query,
+    data: query.data ?? { categories: JOB_CATEGORIES, locations: CITIES },
+  }
 }

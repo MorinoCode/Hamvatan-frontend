@@ -235,17 +235,25 @@ describe('SavedSearchAlert و ErrorBoundary', () => {
     const original = import.meta.env.DEV
     import.meta.env.DEV = false
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const reportSpy = typeof window.reportError === 'function'
+      ? vi.spyOn(window, 'reportError').mockImplementation(() => {})
+      : null
     function Boom(): never {
       throw new Error('boom')
     }
-    render(
-      <ErrorBoundary>
-        <Boom />
-      </ErrorBoundary>,
-    )
-    expect(screen.getByRole('alert')).toBeInTheDocument()
-    // در تولید با پیشوند '(تولید)' لاگ می‌کند
-    expect(spy.mock.calls.some((call) => String(call[0]).includes('خطای رندر (تولید)'))).toBe(true)
-    import.meta.env.DEV = original
+    try {
+      render(
+        <ErrorBoundary>
+          <Boom />
+        </ErrorBoundary>,
+      )
+      expect(screen.getByRole('alert')).toBeInTheDocument()
+      // در تولید با پیشوند '(تولید)' لاگ می‌کند
+      expect(spy.mock.calls.some((call) => String(call[0]).includes('خطای رندر (تولید)'))).toBe(true)
+    } finally {
+      import.meta.env.DEV = original
+      spy.mockRestore()
+      reportSpy?.mockRestore()
+    }
   })
 })

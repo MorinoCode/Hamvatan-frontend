@@ -69,13 +69,15 @@ export default function App() {
               element={<RequireGuest><ForgotPasswordPage /></RequireGuest>}
             />
             <Route
-              path={ROUTE_PATTERNS.resetPassword}
+              path={ROUTE_PATTERNS.resetPasswordQuery}
               element={<RequireGuest><ResetPasswordPage /></RequireGuest>}
             />
             <Route
-              path={ROUTE_PATTERNS.verifyEmail}
-              element={<RequireGuest><VerifyEmailPage /></RequireGuest>}
+              path={ROUTE_PATTERNS.resetPassword}
+              element={<RequireGuest><ResetPasswordPage /></RequireGuest>}
             />
+            <Route path={ROUTE_PATTERNS.verifyEmailQuery} element={<VerifyEmailPage />} />
+            <Route path={ROUTE_PATTERNS.verifyEmail} element={<VerifyEmailPage />} />
             <Route
               path={ROUTE_PATTERNS.account}
               element={<RequireAuth><AccountPage /></RequireAuth>}

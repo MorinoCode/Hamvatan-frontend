@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { CITIES, CLASSIFIED_CATEGORIES } from '@/constants/categories'
 import {
   fetchClassifiedItem,
   fetchClassifieds,
@@ -54,7 +55,7 @@ export interface TaxonomyData {
 }
 
 export function useClassifiedCategories() {
-  return useQuery<
+  const query = useQuery<
     import('@/services/taxonomyService').RawTaxonomyResponse,
     Error,
     TaxonomyData
@@ -67,4 +68,8 @@ export function useClassifiedCategories() {
       locations: data.locations.map((l) => ({ slug: l.slug, label: l.name_fa })),
     }),
   })
+  return {
+    ...query,
+    data: query.data ?? { categories: CLASSIFIED_CATEGORIES, locations: CITIES },
+  }
 }

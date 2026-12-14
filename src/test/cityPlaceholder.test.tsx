@@ -12,10 +12,12 @@ const { useJobsListMock, useBusinessesListMock } = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useJobs', () => ({
   useJobsList: useJobsListMock,
+  useJobCategories: () => ({ data: { categories: [], locations: [] } }),
   jobKeys: { list: (params: unknown) => ['jobs', params], item: (slug: string) => ['job', slug] },
 }))
 vi.mock('@/hooks/useBusinesses', () => ({
   useBusinessesList: useBusinessesListMock,
+  useBusinessCategories: () => ({ data: { categories: [], locations: [] } }),
   businessKeys: { list: (params: unknown) => ['businesses', params], item: (slug: string) => ['business', slug] },
 }))
 vi.mock('@/services/jobsService', () => ({ fetchJobs: vi.fn() }))

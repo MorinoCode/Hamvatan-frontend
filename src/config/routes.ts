@@ -23,7 +23,9 @@ export const ROUTE_PATTERNS = {
   login: '/login',
   signup: '/signup',
   forgotPassword: '/forgot-password',
+  resetPasswordQuery: '/reset-password',
   resetPassword: '/reset-password/:token',
+  verifyEmailQuery: '/verify-email',
   verifyEmail: '/verify-email/:token',
   account: '/account',
 } as const

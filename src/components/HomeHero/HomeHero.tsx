@@ -34,7 +34,7 @@ export default function HomeHero() {
             <input
               type="search"
               name="q"
-              value={activeSearch}
+              defaultValue={activeSearch}
               placeholder="جست‌وجو در اخبار، آگهی‌ها و کسب‌وکارها..."
               className="home-hero__search-input"
               aria-label="جست‌وجو در کل سایت"
@@ -44,11 +44,6 @@ export default function HomeHero() {
               جست‌وجو
             </button>
           </form>
-        </div>
-        <div className="home-hero__actions">
-          <Link to={ROUTE_PATTERNS.news} className="btn btn--primary">
-            خواندن اخبار
-          </Link>
         </div>
       </div>
     </section>

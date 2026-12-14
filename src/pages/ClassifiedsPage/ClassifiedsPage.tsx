@@ -29,7 +29,15 @@ export default function ClassifiedsPage() {
   const [searchParams] = useSearchParams()
   const activeCategory = searchParams.get('category') ?? ''
   const categories = useClassifiedCategories()
-  const categoriesData = (categories.data as TaxonomyData | undefined) ?? { categories: [], locations: [] }
+  const categoriesData: TaxonomyData = Array.isArray(categories.data)
+    ? {
+        categories: categories.data.map((c: { slug: string; label?: string; name_fa?: string }) => ({
+          slug: c.slug,
+          label: c.label ?? c.name_fa ?? c.slug,
+        })),
+        locations: [],
+      }
+    : ((categories.data as TaxonomyData | undefined) ?? { categories: [], locations: [] })
   usePageHead({
     ...listHead(
       'classifieds',

@@ -19,7 +19,7 @@ export function createJobAd(payload: JobAdPayload): Promise<ListingReceipt> {
 
 /**
  * آپلود تصویر آگهی متفرقه (عمومی، بدون احراز هویت).
- * مسیر بک‌اند: POST /api/media/classifieds/images
+ * مسیر بک‌اند: POST /api/classifieds/images
  * بازگرداندن: { url, width, height, size, mimeType, variants }
  */
 export function uploadClassifiedImage(file: File): Promise<{
@@ -32,7 +32,7 @@ export function uploadClassifiedImage(file: File): Promise<{
 }> {
   const formData = new FormData()
   formData.append('file', file)
-  return apiClient.post('/media/classifieds/images', formData, {
+  return apiClient.post('/classifieds/images', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
 }

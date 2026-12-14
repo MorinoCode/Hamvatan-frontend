@@ -86,7 +86,9 @@ const ROUTE_LOADERS: Array<[RegExp, PageEntry]> = [
   [/^\/signup\/?$/, PAGES.signup],
   [/^\/forgot-password\/?$/, PAGES.forgotPassword],
   [/^\/reset-password\/[^/]+\/?$/, PAGES.resetPassword],
+  [/^\/reset-password\/?$/, PAGES.resetPassword],
   [/^\/verify-email\/[^/]+\/?$/, PAGES.verifyEmail],
+  [/^\/verify-email\/?$/, PAGES.verifyEmail],
   [/^\/account\/?$/, PAGES.account],
 ]
 

@@ -129,7 +129,7 @@ beforeEach(() => {
           { slug: 'it', name_fa: 'IT و برنامه‌نویسی' },
           { slug: 'design', name_fa: 'طراحی و خلاقیت' },
         ],
-        locations: [],
+        locations: [{ slug: 'stockholm', name_fa: 'استکهلم' }],
       })
     }
     if (kind === 'classifieds') {
@@ -138,7 +138,7 @@ beforeEach(() => {
           { slug: 'market', name_fa: 'خرید و فروش' },
           { slug: 'services', name_fa: 'خدمات' },
         ],
-        locations: [],
+        locations: [{ slug: 'stockholm', name_fa: 'استکهلم' }],
       })
     }
     if (kind === 'businesses') {
@@ -147,7 +147,7 @@ beforeEach(() => {
           { slug: 'services', name_fa: 'خدمات' },
           { slug: 'other', name_fa: 'سایر' },
         ],
-        locations: [],
+        locations: [{ slug: 'stockholm', name_fa: 'استکهلم' }],
       })
     }
     return Promise.resolve({ categories: [], locations: [] })
