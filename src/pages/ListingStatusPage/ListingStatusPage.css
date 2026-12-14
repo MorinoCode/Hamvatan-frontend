@@ -1,0 +1,125 @@
+.listing-status {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* کارت وضعیت: محتوای پیگیری آگهی داخل یک سطح سفید خوانا می‌نشیند. */
+.listing-status__body {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+@media (max-width: 560px) {
+  .listing-status__body {
+    padding: var(--space-4);
+  }
+}
+
+.listing-status__badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--surface-2, #f4f4f5);
+  color: var(--text-700);
+}
+
+.listing-status__badge--pending_review {
+  background: var(--brand-50);
+  color: var(--brand-600);
+}
+
+.listing-status__badge--active {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.listing-status__badge--rejected,
+.listing-status__badge--expired {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.listing-status__note {
+  padding: var(--space-3);
+  background: var(--brand-50);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  line-height: 1.9;
+}
+
+.listing-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.listing-status__success {
+  margin: 0;
+  color: #047857;
+  font-size: 0.875rem;
+}
+
+.listing-status__error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.875rem;
+}
+
+.listing-status__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: var(--radius-sm);
+}
+
+.listing-status__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.listing-status__field--wide {
+  grid-column: 1 / -1;
+}
+
+.listing-status__field input,
+.listing-status__field select,
+.listing-status__field textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border, #e4e4e7);
+  border-radius: 10px;
+  font: inherit;
+  background: #fff;
+}
+
+.listing-status__field textarea {
+  resize: vertical;
+  line-height: 1.9;
+}
+
+.listing-status__field-error {
+  color: #b91c1c;
+  font-size: 0.78rem;
+}
+
+.listing-status__form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

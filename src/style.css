@@ -1,0 +1,469 @@
+/* ==========================================================================
+   استایل‌های سراسری
+   فقط چیزهایی اینجا می‌آیند که در چند صفحه/کامپوننت مشترک‌اند:
+   توکن‌های رنگ و فاصله، ریست، تایپوگرافی پایه و کلاس‌های عمومی.
+   استایل مخصوص هر صفحه/کامپوننت در فایل CSS کنار خودش است.
+   ========================================================================== */
+
+/*
+  فونت وزیرمتن به‌صورت self-host (public/fonts) سرو می‌شود تا درخواست به
+  Google Fonts در مسیر بحرانی رندر نباشد.
+
+  - یک فایل متغیر برای وزن‌های ۴۰۰ تا ۷۰۰ (به‌جای چهار فایل/وزن قبلی)؛
+    وزن‌های ۵۰۰/۶۰۰ سی‌اس‌اس هم از محور همان فایل می‌آیند، نه فایل جدا.
+  - فقط زیرمجموعهٔ فارسی/عربی؛ متن لاتین (برند، عدد) با فونت‌های سیستمی
+    فهرست --font-sans رندر می‌شود.
+  - font-display: swap تا متن با فونت جایگزین بلافاصله دیده شود و فونت
+    بعد از رسیدن جایگزین شود (بدون نامرئی ماندن متن).
+  - همان فایل در index.html preload شده است.
+*/
+@font-face {
+  font-family: 'Vazirmatn';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/vazirmatn-arabic-var.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+/*
+  فونت جانشین کالیبره (size-adjust/ascent-override) تا لحظهٔ رسیدن وزیرمتن.
+
+  با font-display: swap متن فوراً با فونت سیستمی دیده می‌شود؛ اگر متریک‌هایش
+  با وزیرمتن نخواند، همان متن پس از رسیدن فونت جای دیگری می‌شکند و صفحه
+  تکان می‌خورد (CLS). این @font-face همان فونت سیستمی را با متریک‌های وزیرمتن
+  بازتنظیم می‌کند، پس جابه‌جایی تقریباً صفر است.
+
+  اعداد با اندازه‌گیری واقعی در مرورگر کالیبره شده‌اند (Vazirmatn، ۱۰۰px،
+  نمونهٔ متن فارسی سایت، ۳۲ عرض ۲۸۰–۹۰۰px):
+  - size-adjust: ۹۶٪ — بهترین مقدار سنجیده برای شکستن خط (۹۶ حالت، صفر
+    اختلاف با وزیرمتن؛ پیش از تنظیم ۶ اختلاف)، پهنای کل نمونه ۰٫۴۵٪ کمتر.
+  - ascent/descent: از hhea وزیرمتن (۲۱۰۰/‌−۱۱۰۰ روی upm 2048 = ۱۰۲٫۵۴٪
+    و ۵۳٫۷۱٪)، تقسیم بر size-adjust چون override نسبت به اندازهٔ اسکیل‌شده
+    اعمال می‌شود؛ نتیجه: جعبهٔ خط ۱۰۳/۵۴ در ۱۰۰px، دقیقاً مثل وزیرمتن
+    (فونت سیستمی خام: ۱۰۸/۲۵).
+  - unicode-range همان زیرمجموعهٔ عربی است؛ متن لاتین (برند/عدد) دست‌نخورده
+    می‌ماند و اسکیل نمی‌شود.
+  - خط دوم local() برای ماشین‌های بدون Segoe UI است (Tahoma هم کالیبره‌شده
+    نیست، ولی نسبت به بدون تنظیم به وزیرمتن نزدیک‌تر می‌ماند).
+*/
+@font-face {
+  font-family: 'Vazirmatn Fallback';
+  font-style: normal;
+  font-weight: 400 700;
+  src: local('Segoe UI'), local('Tahoma');
+  size-adjust: 96%;
+  ascent-override: 106.33%;
+  descent-override: 55.71%;
+  line-gap-override: 0%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011,
+    U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+:root {
+  --brand-900: #0c2a45;
+  --brand-700: #123a63;
+  --brand-400: #3f80b0;
+  --brand-600: #17426e;
+  --brand-500: #24618f;
+  --brand-50: #eef3f8;
+  --accent-500: #e2b23c;
+  /* accent-600 فقط برای پس‌زمینه/هاور است؛ روی سطح روشن نسبت ۲٫۶:۱ دارد. متن
+     طلایی باید accent-700 باشد تا WCAG AA رد شود. */
+  --accent-600: #c9982a;
+  --accent-700: #8a6410;
+
+  --text-900: #16202b;
+  --text-700: #3d4a58;
+  /* متن‌های کم‌رنگ (تاریخ/تعداد مطالعه/متادیتا) باید WCAG AA را روی سفید و
+     سطح muted رد کنند؛ مقادیر قبلی ۲٫۵:۱ بودند و در axe واقعی افتادند. */
+  --text-500: #616d7a;
+  --text-400: #5d6976;
+
+  --surface: #ffffff;
+  --surface-muted: #f6f8fa;
+  --border: #e2e8ef;
+
+  --success-600: #1f7a4d;
+  --success-50: #ecfdf3;
+  --danger-600: #b42318;
+  --danger-50: #fef3f2;
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+
+  --shadow-xs: 0 1px 2px rgba(16, 32, 48, 0.05);
+  --shadow-sm: 0 2px 8px -2px rgba(16, 32, 48, 0.1), 0 1px 2px rgba(16, 32, 48, 0.04);
+  --shadow-md: 0 16px 36px -18px rgba(16, 32, 48, 0.28), 0 4px 10px -6px rgba(16, 32, 48, 0.1);
+  --shadow-lg: 0 30px 60px -30px rgba(12, 42, 69, 0.38);
+
+  /* حلقهٔ فوکوس نرم: روی فیلدها/کارت‌های تعاملی به‌جای خط تیز. */
+  --ring: 0 0 0 4px rgba(36, 97, 143, 0.16);
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --container: 1180px;
+  --font-sans: 'Vazirmatn', 'Vazirmatn Fallback', 'Segoe UI', Tahoma, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  /* هدر چسبان روی لنگرها/scrollIntoView نیفتد (لینک فوتر و پرش‌های داخلی). */
+  scroll-padding-top: 84px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--text-900);
+  background-color: var(--surface-muted);
+  /* هالهٔ ملایم آبی زیر هدر تا صفحه عمق بگیرد؛ تکرار نمی‌شود. */
+  background-image: radial-gradient(
+    1200px 420px at 50% -140px,
+    rgba(36, 97, 143, 0.12),
+    rgba(36, 97, 143, 0) 70%
+  );
+  background-repeat: no-repeat;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+/* --- کلاس‌های عمومی ------------------------------------------------------ */
+
+.container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+.page {
+  padding-block: var(--space-6) var(--space-8);
+}
+
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.page-title {
+  font-size: clamp(1.45rem, 1.2rem + 1vw, 1.85rem);
+  letter-spacing: -0.01em;
+}
+
+.page-description {
+  max-width: 70ch;
+  color: var(--text-500);
+  font-size: 0.95rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.95rem;
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.18s var(--ease-out),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn--primary {
+  background-image: linear-gradient(145deg, var(--brand-500), var(--brand-700));
+  color: #fff;
+  box-shadow: 0 10px 22px -14px rgba(18, 58, 99, 0.95);
+}
+
+.btn--primary:hover {
+  background-image: linear-gradient(145deg, var(--brand-400), var(--brand-700));
+  box-shadow: 0 14px 28px -14px rgba(18, 58, 99, 0.9);
+}
+
+.btn--ghost {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text-700);
+}
+
+.btn--ghost:hover {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+  box-shadow: var(--shadow-sm);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge--accent {
+  background: #fdf4dd;
+  color: var(--accent-700);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s ease;
+}
+
+/*
+ * لینک نامرئی «کل کارت کلیک‌پذیر» (آگهی‌های کاری/متفرقه و کارت خبر).
+ *
+ * کارتِ میزبان position:relative است و این لایه کل قاب را می‌پوشاند، پس کلیک
+ * روی هر جای کارت (نه فقط تیتر) به صفحهٔ جزئیات می‌رود. به‌طور پیش‌فرض پنهان
+ * است و هر کارت فقط از ۹۰۱px به بالا آن را نشان می‌دهد؛ در موبایل لمس کارت
+ * با اسکرول و لینک‌های داخل کارت تداخل نمی‌کند.
+ */
+.card-hit-area {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: #cfdbe8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .card,
+  .chip {
+    transition: none;
+  }
+
+  .btn:hover,
+  .card:hover,
+  .chip:hover {
+    transform: none;
+  }
+}
+
+/* متن فقط برای صفحه‌خوان: عنصر در چیدمان نمی‌نشیند و دیده نمی‌شود. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-400);
+  font-size: 0.8rem;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.chip {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-700);
+  font-size: 0.85rem;
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.18s var(--ease-out),
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--brand-500);
+  box-shadow: var(--shadow-sm);
+}
+
+.chip.is-active {
+  background-image: linear-gradient(145deg, var(--brand-500), var(--brand-700));
+  border-color: var(--brand-700);
+  color: #fff;
+  box-shadow: 0 8px 18px -12px rgba(18, 58, 99, 0.9);
+}
+
+.card-grid {
+  display: grid;
+  gap: var(--space-4);
+  /* در عرض‌های زیر ۳۲۰px (Galaxy Fold جمع‌شده) ستون ثابت ۲۸۰px از صفحه
+     بیرون می‌زد؛ min() باعث می‌شود ستون با عرض واقعی کانتینر جمع شود. */
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+}
+
+/* هنگام رفتن به صفحه/دستهٔ بعد، کارت‌های قبلی می‌مانند تا چیدمان نپرد و فقط
+   کدر می‌شوند؛ کاربر می‌فهمد دادهٔ تازه در راه است. */
+.card-grid.is-refreshing {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.list-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.section {
+  margin-bottom: var(--space-7);
+}
+
+@media (max-width: 640px) {
+  .page-title {
+    font-size: 1.3rem;
+  }
+}
+
+/*
+ * هدف لمسی ۴۰px در عرض‌های کوچک و افقی.
+ *
+ * لینک‌های متنی (عنوان کارت، مسیر راهنما، لینک‌های ۴۰۴/فوتر) ارتفاع ۱۸–۲۶px
+ * دارند؛ با `inline-block` + padding عمودی و margin منفی همان اندازهٔ چیدمان
+ * حفظ می‌شود ولی ناحیهٔ لمس واقعی به ≥۴۰px می‌رسد. برای عنوان‌های بلند
+ * `inline-block` اجازهٔ شکستن خط داخل خودش را می‌دهد (برخلاف inline-flex).
+ */
+@media (max-width: 860px) {
+  .btn {
+    min-height: 40px;
+  }
+
+  .chip {
+    min-height: 40px;
+  }
+
+  a.badge {
+    min-height: 40px;
+  }
+
+  .news-card__title a,
+  .job-card__title a,
+  .classified-card__title a,
+  .business-card__title a,
+  .detail-breadcrumb a,
+  .not-found__links a,
+  .business-card__link {
+    display: inline-block;
+    padding-block: 9px;
+    margin-block: -9px;
+  }
+
+  /* برچسب‌های کوتاه (خانه/اخبار) هم عرض لمسی ۴۰px می‌گیرند. */
+  .detail-breadcrumb a,
+  .not-found__links a {
+    min-width: 40px;
+    text-align: center;
+  }
+}

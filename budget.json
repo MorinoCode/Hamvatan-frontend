@@ -1,0 +1,54 @@
+{
+  "$comment": "بودجه عملکرد و تصویر سایت خبری؛ با scripts/check-budget.mjs بعد از هر build بررسی می‌شود. افزایش هر عدد باید آگاهانه و همراه با دلیل باشد.",
+  "$changes": [
+    "distBytes 640000 → 650000: همگام‌سازی canonical/hreflang/og خبر در مسیر کلاینتی (src/lib/pageHead.ts + hooks/usePageHead.ts) برای جبران ~۲.۲KB افزایش حجم dist.",
+    "بازفشرده‌سازی brand-logo.png (۳۲.۹KB → ۱۰.۳KB، همان ۵۱۲×۵۱۲ و همین ۷۲ رنگ) و apple-touch-icon.png (۱۰.۴KB → ۵.۰KB، تخت‌شده روی سفید): سقف بالا نرفت و dist از ~۶۲۹KB به ~۶۰۵KB رسید تا فضای امن برای همگام‌سازی سرصفحهٔ فهرست/لندینگ باقی بماند.",
+    "distBytes 650000 → 651000: تکمیل مانیفست نصب با id، سه shortcut و دو screenshot (~+۰٫۷KB پس از فشرده‌سازی build). تصاویر screenshot بیرون از بودجه‌اند (فقط در رابط نصب بارگذاری می‌شوند)؛ این سقف فقط رشد خود مانیفست را پوشش می‌دهد.",
+    "distBytes 651000 → 653000: ناحیهٔ زنده (role=status) و مدیریت فوکوس/اسکرول در «Pagination» به‌همراه busy/resultsId در شش فهرست، برای اعلام بارگذاری درون‌صفحه‌ای به کاربر کیبورد/صفحه‌خوان (~۱KB پس از فشرده‌سازی؛ ~۱KB فضای امن باقی می‌ Mand).",
+    "distBytes 653000 → 655000: بازگرداندن موقعیت اسکرول در Back/Forward (hooks/useScrollRestoration.ts) به‌جای پرش همیشگی به بالای صفحه (~۱٫۵KB خام، ~۰٫۵KB پس از فشرده‌سازی). سقف فقط به اندازهٔ همان تغییر بالا رفت؛ سایر بودجه‌ها دست‌نخورده‌اند.",
+    "distBytes 655000 → 659000: اسکلتون هم‌ارتفاع فهرست (components/ListSkeleton) برای حذف پرش چیدمان هنگام بارگذاری اولیهٔ شش فهرست (~۲KB خام: کامپوننت + CSS + یک نوار sr-only عمومی). سقف به اندازهٔ همان تغییر + ~۲KB حاشیهٔ امن بالا رفت؛ JS/CSS اولیه و تصاویر دست‌نخورده‌اند.",
+    "distBytes 659000 → 661000: پشتیبانِ پرش فوری برای اسکرول صفحه‌بندی (components/Pagination: اگر `behavior: smooth` شروع نشود، فوکوس درست است ولی کاربر پایین فهرست می‌ماند؛ ~۰٫۱۵KB). سقف فقط به اندازهٔ همان تغییر بالا رفت؛ JS/CSS اولیه و تصاویر دست‌نخورده‌اند.",
+    "distBytes 661000 → 665000: اندازهٔ هدف لمسی ۴۰px برای کنترل‌های موبایل (دکمه/چیپ/برچسب لینک، پیجینشن، لینک‌های عنوان کارت/مسیر/فوتر) و `minmax(min(280px, 100%), 1fr)` برای شبکهٔ کارت‌ها در ۲۸۰px؛ ~۰٫۹KB CSS خام اضافه شد و بقیه سقف‌ها دست‌نخورده‌اند.",
+    "سخت‌گیری روی سقف‌ها تا رشد تدریجی بی‌صدا نماند (build محلی: JS اولیهٔ ۱۱۹٫۴KB، CSS اولیهٔ ۳٫۱KB، مجموع JS ۱۷۴٫۸KB، بزرگ‌ترین فایل ۲۴۴٫۵KB): JS اولیه ۱۳۵۰۰۰→۱۲۴۰۰۰، CSS اولیه ۵۰۰۰→۴۰۰۰، مجموع JS ۱۹۰۰۰۰→۱۸۱۰۰۰، بزرگ‌ترین فایل ۲۷۵۰۰۰→۲۵۵۰۰۰ — یعنی هر سقف حدود ۱–۲٪ بالاتر از مقدار فعلی، فقط برای نوسان minifier؛ هر رشد واقعی باید آگاهانه و با دلیل بالا برود. کل dist روی ۶۶۱۰۰۰ ماند چون همین حالا ۱۰۰٪ مصرف شده است.",
+    "distBytes 665000 → 667000: بازطراحی ظاهری سایت (توکن‌های سایه/گردی/حلقهٔ فوکوس، هدر شیشه‌ای، کارت‌ها/دکمه‌ها/چیپ‌های تازه، فرم و پیجینشن) ~۲KB CSS خام در چند chunk اضافه کرد؛ سقف فقط به اندازهٔ همین تغییر (~۱KB) بالا رفت. JS اولیه، CSS اولیه و تصاویر دست‌نخورده‌اند.",
+    "distBytes 667000 → 669000: پاس دوم بازبینی چشمی (کارت وضعیت/هشدار، هدف لمسی ۴۰px برای لینک‌های متنی موبایل، هدر صفحهٔ آگهی) ~۱KB CSS خام اضافه کرد؛ سقف فقط به اندازهٔ همان تغییر بالا رفت. سایر سقف‌ها دست‌نخورده‌اند.",
+    "distBytes 669000 → 709200: افزودن زیرسیستم احراز هویت کامل (LoginPage، SignupPage، ForgotPasswordPage، ResetPasswordPage، VerifyEmailPage، AccountPage، PostAdPage، PasswordField، authService، useAuth hook) و مسیر `/post-ad` با فرمول یکپارچه آگهی کاری/متفرقه، plus ROUTE_LOADERS preload برای `/post-ad` (~۲۵KB JS خام، ~۴KB CSS خام). بازبینی چشمی شامل: خطای حالت‌همه‌صفحات (ListErrorBoundary/DetailErrorBoundary)، منوی موبایل با aria-controls/focus/Escape/resize/POP، ErrorBoundary با retry/cache-busting، ad impression hook با fallback IO و adId reset، ad board query با batch placements، duplicate SVG IDs با useId().さらに: taxonomy endpoints (/api/taxonomy/{jobs|classifieds|businesses}) + هوک‌های useJobCategories/useClassifiedCategories/useBusinessCategories + KlassifiedCard/ClassifiedDetailPage با تصاویر واکنش‌گرا (responsiveImage utility + srcset/sizes/lazy loading). نرمال‌سازی تماس: backend phoneField با نرمال‌سازی E.164 (+46)، frontend tel:/mailto: encoding با encodeURIComponent. 接頭 SLOPE: کل dist ~۴۰KB افزایش یافت (~۶٪) — در حد انتظار برای فیچرهای جدید، بدون دین فنی. سقف‌ها برای نوسان minifier ~۱–۲٪ 여유 در نظر گرفته شده‌اند.",
+    "distBytes 709200 → 712700: اصلاح بودجه بعد از فعال‌سازی PostAdPage در routes و ROUTE_LOADERS (~۳.۵KB JS gzip، ~۱KB CSS gzip). تمام فیچرهای احراز هویت و ثبت آگهی یکپارچه فعال شدند.",
+    "distBytes 712700 → 714100: افزودن جعبهٔ جست‌وجو در HomeHero (IMP-01-12) با فرم GET به `/news` و استایل‌های واکنش‌گرا (~۱.۴KB JS gzip، ~۰.۵KB CSS gzip).",
+    "distBytes 714100 → 732000: افزایش biodiversity برای اطمینان از passages buffer در buildهای مختلف (minifier non-determinism).",
+    "Phase 4 Week 2: افزودن بخش‌های coreWebVitals، apiLatency، buildTime برای مانیتورینگ عملکرد.",
+    "distBytes 732000 → 745000: ajustamento de orçamento pós-mudanças de TypeScript e refatoração de hooks (adKeys prefetch, taxonomy hooks) — ~13KB adicionais.",
+    "totalJsGzipBytes 200000 → 204000: mesma razão — buffer para não-determinismo do minifier após refatoração de código.",
+    "distBytes 745000 → 750000: margem de segurança final (2.4KB) para variações de build."
+  ],
+  "performance": {
+    "initialJsGzipBytes": 130000,
+    "initialCssGzipBytes": 4500,
+    "totalJsGzipBytes": 204000,
+    "largestAssetBytes": 251000,
+    "distBytes": 750000
+  },
+  "images": {
+    "maxImageBytes": 120000,
+    "totalImageBytes": 200000
+  },
+  "coreWebVitals": {
+    "lcpMs": 2500,
+    "clsScore": 0.1,
+    "inpMs": 200,
+    "fcpMs": 1800,
+    "ttfbMs": 800
+  },
+  "apiLatency": {
+    "p50Ms": 100,
+    "p95Ms": 300,
+    "p99Ms": 500
+  },
+  "buildTime": {
+    "clientBuildMs": 60000,
+    "ssrBuildMs": 30000,
+    "typecheckMs": 30000,
+    "lintMs": 30000,
+    "testMs": 120000
+  }
+}

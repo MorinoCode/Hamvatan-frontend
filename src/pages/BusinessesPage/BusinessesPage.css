@@ -1,0 +1,4 @@
+/* چیدمان کارت‌ها از .card-grid سراسری می‌آید؛ اینجا فقط فاصله عنوان صفحه */
+.businesses-page__header {
+  max-width: 720px;
+}

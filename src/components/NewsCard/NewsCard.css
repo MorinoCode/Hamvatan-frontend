@@ -1,0 +1,168 @@
+.news-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s ease;
+}
+
+.news-card:hover {
+  transform: translateY(-3px);
+  border-color: #cfdbe8;
+  box-shadow: var(--shadow-md);
+}
+
+/* کاور لبه‌به‌لبه: با margin منفی، padding کارت را می‌پوشاند و فقط گوشه‌های
+   بالا گرد می‌مانند (هم‌شکل قاب کارت). پس‌زمینهٔ ملایم جای خالی را پیش از
+   بارگذاری پر می‌کند؛ ابعاد ۱۶:۹ رزرو شده است پس چیدمان نمی‌پرد. */
+.news-card__media {
+  display: block;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface-muted);
+}
+
+.news-card__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.news-card:hover .news-card__media img {
+  transform: scale(1.03);
+}
+
+.news-card__meta {
+  margin-bottom: var(--space-1);
+}
+
+.news-card__title {
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.news-card__title a:hover {
+  color: var(--brand-600);
+}
+
+.news-card__excerpt {
+  font-size: 0.88rem;
+  line-height: 1.9;
+  color: var(--text-700);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.news-card__source {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  font-size: 0.75rem;
+  color: var(--text-400);
+}
+
+/* حالت ویژه برای تیتر اصلی صفحه اول */
+.news-card--featured {
+  /* قاب نسبی است تا کاور بتواند کل کارت را پر کند (نه فقط بالای متن). */
+  position: relative;
+  overflow: hidden;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background:
+    radial-gradient(120% 100% at 85% 0%, rgba(63, 128, 176, 0.55), rgba(63, 128, 176, 0) 60%),
+    linear-gradient(160deg, var(--brand-600), var(--brand-900));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 24px 44px -30px rgba(12, 42, 69, 0.9);
+}
+
+/* کاور پس‌زمینه: تصویر تمام قاب کارت را می‌پوشاند و لایهٔ گرادیان تیره روی
+   آن، متن سفید را روی هر عکسی خوانا نگه می‌دارد. بدون تصویر این لایه رندر
+   نمی‌شود و همان پس‌زمینهٔ آبی برند می‌ماند (fallback). */
+.news-card__cover {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.news-card__cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 27, 46, 0.5), rgba(7, 27, 46, 0.88));
+}
+
+.news-card__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.news-card--featured:hover .news-card__cover img {
+  transform: scale(1.03);
+}
+
+/* متن و متادیتا روی لایهٔ کاور می‌نشینند. */
+.news-card--featured > :not(.news-card__cover) {
+  position: relative;
+  z-index: 1;
+}
+
+.news-card--featured .news-card__excerpt {
+  color: #d6e2ee;
+}
+
+.news-card--featured .news-card__title {
+  font-size: 1.35rem;
+}
+
+.news-card--featured .news-card__source,
+.news-card--featured .meta {
+  color: #b9c8d8;
+}
+
+.news-card--featured .badge {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+/*
+ * دسکتاپ: کل کارت خبر کلیک‌پذیر است، نه فقط تیتر یا تصویر.
+ *
+ * لینک نامرئی هم‌مقصد (`.card-hit-area`) فرزند مستقیم کارت است، پس بالای کاور
+ * و متن می‌نشیند و کل قاب را هدف کلیک می‌کند (در کارت ویژه هم که کاور
+ * پس‌زمینه است همین‌طور کار می‌کند).
+ * زیر ۹۰۱px لایه پنهان است تا در لمس، کارت با اسکرول و لینک‌های داخلش تداخل
+ * نداشته باشد؛ آنجا همان تیتر/تصویر لینک است.
+ */
+@media (min-width: 901px) {
+  .news-card {
+    position: relative;
+  }
+
+  .card-hit-area {
+    display: block;
+  }
+}
+
+/* کارت ویژه همهٔ فرزندانش را position:relative و z-index:1 می‌کند تا روی کاور
+   بمانند؛ لایهٔ کلیک باید همچنان absolute و کل‌قاب باشد، وگرنه به اندازهٔ
+   محتوای خودش جمع می‌شود و فقط نوک کارت کلیک‌پذیر می‌ماند. */
+.news-card--featured > .card-hit-area {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}

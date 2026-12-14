@@ -1,0 +1,120 @@
+.job-request__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-5) var(--space-4);
+  background: rgba(11, 26, 43, 0.55);
+  overflow-y: auto;
+}
+
+.job-request__dialog {
+  width: 100%;
+  max-width: 720px;
+  margin-block: auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-5);
+}
+
+.job-request__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.job-request__title {
+  font-size: 1.15rem;
+}
+
+.job-request__lead {
+  margin-top: var(--space-1);
+  font-size: 0.85rem;
+  color: var(--text-500);
+}
+
+.job-request__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--text-500);
+  padding: 0;
+  border-radius: var(--radius-sm);
+}
+
+.job-request__close:hover {
+  background: var(--surface-muted);
+  color: var(--text-900);
+}
+
+.job-request__form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.job-request__full {
+  grid-column: 1 / -1;
+}
+
+.job-request__textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.job-request__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px dashed var(--border);
+}
+
+.job-request__success {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.job-request__badge {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--warning-50, #fdf3dd);
+  color: var(--warning-600, #9a6208);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.job-request__success-title {
+  font-size: 1.25rem;
+}
+
+.job-request__success-text {
+  color: var(--text-700);
+  line-height: 1.9;
+}
+
+.job-request__hint {
+  font-size: 0.82rem;
+  color: var(--text-400);
+  line-height: 1.8;
+}
+
+@media (max-width: 640px) {
+  .job-request__form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

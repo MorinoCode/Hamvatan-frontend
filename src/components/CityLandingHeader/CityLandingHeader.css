@@ -1,0 +1,21 @@
+.city-landing__header {
+  padding-bottom: var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.city-landing__lead {
+  max-width: 72ch;
+  line-height: 2.1;
+}
+
+.city-landing__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.city-landing__grid {
+  margin-top: var(--space-5);
+}

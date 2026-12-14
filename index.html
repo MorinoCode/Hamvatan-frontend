@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- فاوآیکن تب مرورگر و آیکون افزودن به صفحهٔ اصلی.
+         هر دو از یک نشان برند (public/brand-logo.png) ساخته شده‌اند:
+         favicon.ico سه اندازهٔ ۱۶/۳۲/۴۸ دارد و همهٔ مرورگرها آن را می‌شناسند. -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- مانیفست نصب: همان نشان برند به‌عنوان آیکون ۱۹۲/۵۱۲ و رنگ نوار مرورگر
+         موبایل همرنگ برند (brand-700 در src/style.css). اثر سئوی مستقیم ندارد،
+         ولی سیگنال کیفیت موبایل است و رفتار «افزودن به صفحهٔ اصلی» را کامل می‌کند. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#123a63" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- کشف فید: خواننده‌ها/ربات‌ها از همین تگ خودکار پیدا می‌کنند.
+         محتوا Atom است، پس type همان atom+xml است (نه rss+xml). -->
+    <link
+      rel="alternate"
+      type="application/atom+xml"
+      title="Hamvatan.se — اخبار سوئد به فارسی"
+      href="/feed.xml"
+    />
+    <meta
+      name="description"
+      content="%APP_NAME% — اخبار روز سوئد به فارسی، آگهی‌های کاریابی و آگهی‌های متفرقه برای ایرانیان سوئد."
+    />
+    <!-- سرور تولید (server/origin.mjs) این جایگاه را با عنوان/توضیح/OG همان مسیر پر می‌کند؛
+         در حالت کلاینتی (SPA) خالی می‌ماند و همان عنوان پیش‌فرض زیر استفاده می‌شود. -->
+    <!--ssr-head-->
+    <!-- فونت از دامنهٔ خودمان سرو می‌شود (public/fonts)؛ دیگر درخواستی به
+         Google Fonts در مسیر بحرانی رندر نیست. فقط فایل متغیر زیرمجموعهٔ فارسی
+         (وزن ۴۰۰–۷۰۰) preload می‌شود و بقیه با font-display: swap می‌آید. -->
+    <link
+      rel="preload"
+      href="/fonts/vazirmatn-arabic-var.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!-- %APP_NAME% هنگام dev/build از src/config/brand.ts پر می‌شود -->
+    <title>%APP_NAME% | اخبار سوئد به فارسی</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

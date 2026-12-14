@@ -1,0 +1,89 @@
+/* جای خالی تبلیغ داخل همان قاب ثابت AdSlot می‌نشیند: ارتفاعش را از قاب
+   می‌گیرد و محتوا فقط وسط‌چین می‌شود؛ متن بلند هم با line-clamp کوتاه می‌شود
+   تا هرگز ارتفاع را بزرگ نکند. */
+.ad-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  /* عمودی ۱۲px، نه ۱۶px: با قاب ۹۷۰:۲۵۰ و متن کامل دوخطی، مجموع محتوا
+     دقیقاً داخل ارتفاع قاب می‌ماند (بدون حتی ۱px بریدگی نوار بالا/پایین). */
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed #cdd6e0;
+  border-radius: var(--radius-md);
+  background: repeating-linear-gradient(
+    45deg,
+    #f8fafc,
+    #f8fafc 10px,
+    #f2f6fa 10px,
+    #f2f6fa 20px
+  );
+  color: var(--text-500);
+  text-align: center;
+}
+
+.ad-placeholder__label {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e7edf4;
+  color: var(--text-500);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ad-placeholder__title {
+  margin: 0;
+  color: var(--text-600, #1f2933);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ad-placeholder__text {
+  margin: 0;
+  /* عرض متن به اندازهٔ کل جمله است، نه ۴۴ نویسه: با قاب ۹۷۰:۲۵۰ جمله در دو
+     خط جا می‌شود و با «…» بریده نمی‌شود (خط سوم ارتفاع دکمه را بیرون می‌زد). */
+  max-width: 60ch;
+  font-size: 0.85rem;
+  line-height: 1.8;
+  /* بدون این، flex قاب ثابت متن را به کمتر از ارتفاع دو خطش له می‌کند و
+     انتهای خط دوم (همان «…»/بریدگی) دیده نمی‌شود. */
+  flex: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ad-placeholder__cta {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+/* زیر ~۹۰۰px ارتفاع قاب (نسبت ۹۷۰:۲۵۰) کم می‌شود؛ اول برچسب کوچک حذف
+   می‌شود تا متن توضیح جا بماند: ۲۱px برچسب + ۸px فاصله، همان چیزی است که
+   متن دوخطی لازم دارد. */
+@media (max-width: 900px) {
+  .ad-placeholder__label {
+    display: none;
+  }
+}
+
+/* از این عرض به پایین حتی با حذف برچسب هم قاب کوتاه‌تر از متن کامل است؛
+   متن توضیح حذف می‌شود تا عنوان و دکمه هرگز بریده نشوند. */
+@media (max-width: 740px) {
+  .ad-placeholder__text {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ad-placeholder {
+    gap: 2px;
+    padding: var(--space-2);
+  }
+
+  .ad-placeholder__label {
+    display: none;
+  }
+}

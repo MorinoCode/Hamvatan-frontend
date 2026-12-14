@@ -1,0 +1,128 @@
+.report-content {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--border);
+}
+
+/* دکمهٔ «گزارش این محتوا» از ظاهر لینک زیرخط‌دار به دکمهٔ استاندارد سایت
+   (btn btn--ghost) تبدیل شد؛ اندازه/فونتش عیناً همان دکمه‌های کنارش است و
+   کلاس `report-content__toggle` فقط قلاب تست/استایل است. */
+
+/* فرم/رسید باز شده زیر دکمه و در ردیف دکمه‌ها تمام‌عرض می‌شود. `order` باعث
+   می‌شود در ردیف دکمه‌ها به انتهای ردیف برود تا بقیهٔ دکمه‌ها کنار هم بمانند و
+   فقط فرم به خط بعد برود. */
+.report-content--open {
+  flex: 1 1 100%;
+  order: 1;
+}
+
+/* در ردیف دکمه‌های صفحهٔ جزئیات (آگهی کاری و آگهی متفرقه)، خود ردیف خط
+   جداکننده دارد؛ این بلوک نباید فاصله/خط اضافه بگذارد و دکمه‌اش باید هم‌قد
+   بقیه بماند. */
+.job-detail__actions > .report-content,
+.classified-detail__actions > .report-content {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-content__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 560px;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-50);
+}
+
+.report-content__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.report-content__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.report-content__close {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-400);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.report-content__hint,
+.report-content__note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.9;
+  color: var(--text-400);
+}
+
+.report-content__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.report-content__field label {
+  font-size: 0.82rem;
+  color: var(--text-700);
+}
+
+.report-content__field select,
+.report-content__field textarea,
+.report-content__field input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-0, #fff);
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-900);
+}
+
+.report-content__field textarea {
+  resize: vertical;
+  line-height: 1.8;
+}
+
+.report-content__error {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--danger-600, #b42318);
+}
+
+.report-content__success {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--success-50, #ecfdf3);
+  color: var(--success-700, #067647);
+  font-size: 0.82rem;
+  line-height: 1.9;
+}
+
+.report-content__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* کلید «گزارش این محتوا» در موبایل هدف لمسی ۴۰px می‌گیرد (btn خودش ارتفاع
+   کافی دارد؛ این قاعده برای وقتی است که با استایل دیگری بازنویسی شود). */
+@media (max-width: 860px) {
+  .report-content__toggle {
+    min-height: 40px;
+  }
+}

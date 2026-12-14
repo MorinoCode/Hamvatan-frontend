@@ -1,0 +1,25 @@
+.detail-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: 0.8rem;
+  color: var(--text-400);
+  min-width: 0;
+}
+
+.detail-breadcrumb a {
+  white-space: nowrap;
+}
+
+.detail-breadcrumb a:hover {
+  color: var(--brand-600);
+}
+
+/* عنوان صفحه می‌تواند بلند باشد؛ با «…» کوتاه می‌شود و ردیف را نمی‌شکند. */
+.detail-breadcrumb [aria-current='page'] {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-700);
+}

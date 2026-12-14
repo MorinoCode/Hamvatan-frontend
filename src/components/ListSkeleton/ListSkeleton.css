@@ -1,0 +1,58 @@
+/* اسکلتون فهرست: فقط نوارهای تیره/روشن با همان قاب `.card`؛ ارتفاع هر کارت
+   از `--skeleton-card-height` می‌آید تا تا آمدن داده، شبکه جای خودش را بگیرد. */
+
+.list-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: var(--skeleton-card-height);
+}
+
+.list-skeleton__bar {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 0%,
+    #e8eef5 50%,
+    var(--surface-muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: list-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.list-skeleton__bar--short {
+  width: 30%;
+  height: 10px;
+}
+
+.list-skeleton__bar--title {
+  width: 78%;
+  height: 16px;
+  margin-block-start: var(--space-1);
+}
+
+.list-skeleton__bar--last {
+  width: 62%;
+}
+
+.list-skeleton__bar--footer {
+  width: 42%;
+  height: 10px;
+  margin-block-start: auto;
+}
+
+@keyframes list-skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-skeleton__bar {
+    animation: none;
+  }
+}

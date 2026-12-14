@@ -1,0 +1,246 @@
+.classified-detail {
+  max-width: 820px;
+}
+
+.classified-detail__image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface-muted);
+  margin-bottom: var(--space-4);
+}
+
+.classified-detail__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- سرصفحه: عنوان + کارت قیمت ---------- */
+/* عنوان ستون رشدکننده است و قیمت عرض خودش را دارد؛ در موبایل قیمت زیر عنوان
+   می‌رود (۶۴۰px) تا عدد قیمت هیچ‌وقت به دو خط نشکند. */
+.classified-detail__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.classified-detail__headline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.classified-detail__title {
+  margin: 0;
+  font-size: 1.55rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* قیمت پررنگ‌ترین عنصر صفحه بعد از عنوان است: قاب رنگی با یک لبهٔ طلایی تا
+   عدد قیمت همان چیزی باشد که کاربر اول می‌بیند. */
+.classified-detail__price-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 148px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--brand-50);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent-500);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.classified-detail__price-label {
+  font-size: 0.75rem;
+  color: var(--text-500);
+}
+
+.classified-detail__price {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--brand-700);
+}
+
+/* ---------- مشخصات کوتاه (دسته/شهر/تاریخ) ---------- */
+.classified-detail__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.classified-detail__facts dt {
+  margin-bottom: var(--space-1);
+  font-size: 0.75rem;
+  color: var(--text-500);
+}
+
+.classified-detail__facts dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* ---------- توضیحات ---------- */
+.classified-detail__section {
+  margin-bottom: var(--space-5);
+}
+
+.classified-detail__section-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+/* متن آگهی داخل کارت خودش می‌نشیند تا از بقیهٔ صفحه جدا باشد؛ فاصلهٔ خطوط و
+   فاصلهٔ پاراگراف‌ها هم اینجا تعیین می‌شود، نه با <br> در محتوا. */
+.classified-detail__description {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  font-size: 0.95rem;
+  line-height: 2;
+  color: var(--text-700);
+  overflow-wrap: anywhere;
+}
+
+.classified-detail__description p {
+  margin: 0 0 var(--space-3);
+}
+
+.classified-detail__description p:last-child {
+  margin-bottom: 0;
+}
+
+.classified-detail__empty {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-500);
+}
+
+/* ---------- تماس با آگهی‌دهنده ---------- */
+.classified-detail__contact {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  background: var(--brand-50);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.classified-detail__contact-title {
+  margin: 0 0 var(--space-3);
+  font-size: 0.95rem;
+  color: var(--brand-700);
+}
+
+.classified-detail__contact-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/* برچسب و مقدار در دو ستون هم‌تراز؛ مقدارهای بلند (ایمیل) می‌شکنند و صفحه را
+   از عرض بیرون نمی‌برند. */
+.classified-detail__contact-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.classified-detail__contact-row dt {
+  font-size: 0.8rem;
+  color: var(--text-500);
+}
+
+.classified-detail__contact-row dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.classified-detail__contact-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-900);
+}
+
+.classified-detail__contact-link {
+  font-size: 0.92rem;
+  color: var(--brand-600);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.classified-detail__contact-link:hover {
+  text-decoration: underline;
+}
+
+.classified-detail__contact-note {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--text-500);
+}
+
+/* ---------- ردیف دکمه‌ها ---------- */
+.classified-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--border);
+}
+
+/* مشابه‌ها بخش جدا و پایین صفحه‌اند تا تماس آگهی‌دهنده اول دیده شود. */
+.classified-detail__similar {
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 640px) {
+  .classified-detail__header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .classified-detail__title {
+    font-size: 1.25rem;
+  }
+
+  .classified-detail__price-card {
+    justify-self: start;
+  }
+
+  /* سه مشخصه در موبایل دو ستونه می‌شوند تا یک ستون بلند و خالی نسازند. */
+  .classified-detail__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .classified-detail__facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* لینک تماس در موبایل هدف لمسی ۴۰px می‌گیرد. */
+@media (max-width: 860px) {
+  .classified-detail__contact-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}

@@ -1,0 +1,77 @@
+.home__news {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: var(--space-4);
+  /* کارت ویژهٔ سمت راست به اندازهٔ کل ستون چهار کارت کشیده می‌شود تا زیرش
+     فضای خالی نماند؛ کاور پس‌زمینه کل ارتفاع را پر می‌کند و «منبع» با
+     margin-top:auto به پایین کارت می‌چسبد. در موبایل تک‌ستونه است و کارت
+     همان ارتفاع طبیعی خودش را دارد. */
+  align-items: stretch;
+}
+
+.home__news-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (max-width: 900px) {
+  .home__news {
+    grid-template-columns: 1fr;
+  }
+}
+
+/*
+ * نوار چهار بخش سایت، زیر هیرو و بالای فهرست اخبار.
+ *
+ * هر بخش یک لینک واقعی به فهرست خودش است (اخبار، کسب‌وکارها، آگهی‌های کاری،
+ * آگهی‌های متفرقه). با auto-fit روی دسکتاپ چهارستونه و در موبایل دوستونه
+ * می‌شود و چون بیرون از گرید `.home__news` است، هم‌ارتفاعی کارت ویژه با ستون
+ * چهار کارتی را دست نمی‌زند.
+ */
+.home__hubs {
+  margin-block: var(--space-5) var(--space-6);
+}
+
+.home__hubs-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home__hub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  transition:
+    transform 0.18s var(--ease-out),
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.home__hub:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-500);
+  box-shadow: var(--shadow-sm);
+}
+
+.home__hub-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-900);
+}
+
+.home__hub-hint {
+  font-size: 0.78rem;
+  line-height: 1.7;
+  color: var(--text-500);
+}

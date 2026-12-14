@@ -1,0 +1,104 @@
+.ad-banner {
+  position: relative;
+  display: block;
+  /*
+    عمداً بدون `height: 100%`: در عرض‌های باریک (≤700px) ارتفاع قاب از
+    `min-height` می‌آید و ارتفاعِ درصدی نسبت به یک والد نامعین حل نمی‌شود؛
+    نتیجه این بود که بنر با ارتفاع تصویر (۹۷۰:۲۵۰) می‌ماند و ~۳۰px پایین قاب
+    خالی می‌شد. حالا بنر به‌عنوان آیتم فلکسِ قاب کشیده می‌شود و تصویر مطلق
+    کل آن را پر می‌کند.
+  */
+  align-self: stretch;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ad-banner:hover {
+  border-color: #cfd9e4;
+  box-shadow: var(--shadow-sm);
+}
+
+.ad-banner__label {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 32, 48, 0.72);
+  color: #fff;
+  font-size: 0.68rem;
+  line-height: 1.6;
+}
+
+/* بنر داخل قاب با ارتفاع ثابت جایگاه می‌نشیند؛ تصویر مطلق روی کل قاب می‌نشیند
+   تا حتی وقتی ارتفاع قاب از `min-height` می‌آید (موبایل) هم پر شود و نسبت
+   تصویر ارتفاع قاب را تعیین نکند.
+
+   دسکتاپ: نسبت قاب همان ۹۷۰:۲۵۰ است، پس `cover` چیزی نمی‌بُرد.
+   موبایل: پایین‌تر به `contain` عوض می‌شود. */
+.ad-banner__image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/*
+  زیر ۷۰۰px قاب نسبت ۹۷۰:۲۵۰ را کنار می‌گذارد و ارتفاعش به کف ۱۲۰px می‌رسد؛
+  آن‌جا `cover` تصویر را از دو طرف می‌بُرد و ممکن بود متن داخل بنر دیده نشود.
+
+  راه‌حل نهایی: بنر ستونی می‌شود و برچسب «تبلیغ» از لایهٔ روی تصویر بیرون
+  می‌آید و ردیف مستقل خودش را بالای ناحیهٔ تصویر می‌گیرد. تصویر در فضای
+  باقی‌مانده با `contain` می‌نشیند، پس نه بُرشی دارد و نه برچسب روی متن تبلیغ
+  می‌افتد (حتی وقتی حاشیهٔ letterbox کمتر از ارتفاع برچسب است، مثل ۳۹۰px).
+*/
+@media (max-width: 700px) {
+  .ad-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--surface-muted);
+  }
+
+  .ad-banner__label {
+    position: static;
+    align-self: flex-start;
+    margin: 1px 0 0 1px;
+  }
+
+  .ad-banner__image {
+    position: static;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    object-fit: contain;
+  }
+
+  /* بنر بدون تصویر هم نباید روی ردیف برچسب بیفتد. */
+  .ad-banner__fallback {
+    position: static;
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0 var(--space-4);
+    overflow: hidden;
+  }
+}
+
+/* تصویر ندارد: عنوان روی همان کل قاب، وسط‌چین و بدون تعیین ارتفاع. */
+.ad-banner__fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  text-align: center;
+  font-weight: 600;
+  color: var(--brand-600);
+}

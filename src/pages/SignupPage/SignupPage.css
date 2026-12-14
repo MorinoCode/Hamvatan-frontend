@@ -1,0 +1,140 @@
+.signup-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-4);
+  box-sizing: border-box;
+  background-color: var(--surface-muted);
+}
+
+.signup-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6) var(--space-5);
+  box-sizing: border-box;
+  box-shadow: var(--shadow-md);
+}
+
+.signup-card__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.signup-card__logo {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-500);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.signup-card__brand div {
+  display: flex;
+  flex-direction: column;
+}
+
+.signup-card__brand strong {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-900);
+}
+
+.signup-card__brand span {
+  font-size: 14px;
+  color: var(--text-500);
+}
+
+.signup-card__intro {
+  margin-bottom: var(--space-5);
+}
+
+.signup-card__intro h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 var(--space-2);
+  color: var(--text-900);
+}
+
+.signup-card__intro p {
+  font-size: 14px;
+  color: var(--text-500);
+  margin: 0;
+}
+
+.signup-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.signup-card__form .btn--block {
+  width: 100%;
+}
+
+.password-hint {
+  font-size: 13px;
+  color: var(--text-500);
+  margin: 0;
+}
+
+.signup-card__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.signup-card__note {
+  font-size: 14px;
+  color: var(--text-500);
+  margin: 0;
+  text-align: center;
+}
+
+.signup-card__note a.link {
+  color: var(--brand-500);
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.signup-card__note a.link:hover {
+  text-decoration: none;
+}
+
+.btn__spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+  margin-right: var(--space-2);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .signup-page {
+    padding: var(--space-2);
+  }
+
+  .signup-card {
+    padding: var(--space-5) var(--space-4);
+  }
+}

@@ -1,0 +1,36 @@
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* لینک پرش به محتوا: فقط با فوکوس کیبورد دیده می‌شود (outline سراسری
+   style.css هم رویش می‌نشیند). بدون JS هم کار می‌کند چون لنگر ساده است. */
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 999px;
+  background: var(--brand-700);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--space-4)));
+}
+
+.skip-link:focus-visible {
+  transform: none;
+  outline-color: #fff;
+}
+
+.layout__main {
+  flex: 1;
+}
+
+/* `main` فقط مقصد فوکوس است، نه کنترل تعاملی؛ حلقهٔ فوکوس دور کل محتوا
+   کمکی نمی‌کند و پرش با اسکرول دیده می‌شود. */
+.layout__main:focus {
+  outline: none;
+}

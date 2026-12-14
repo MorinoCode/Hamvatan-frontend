@@ -1,0 +1,199 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import FormAlert from '@/components/FormAlert/FormAlert'
+import FormField from '@/components/FormField/FormField'
+import { ROUTES } from '@/config/routes'
+import { submitAdRequest } from '@/services/adRequestsService'
+import { ApiError } from '@/services/apiClient'
+import {
+  buildAdRequestPayload,
+  validateAdRequestForm,
+  type AdRequestFormValues,
+} from '@/lib/adRequestForm'
+import type { AdRequestReceipt, FieldErrors } from '@/types'
+import './AdRequestForm.css'
+
+const RATE_LIMIT_MESSAGE =
+  'تعداد درخواست‌های شما زیاد بوده است؛ چند دقیقه بعد دوباره تلاش کنید.'
+
+const EMPTY_VALUES: AdRequestFormValues = {
+  companyName: '',
+  contactName: '',
+  contactPhone: '',
+  contactEmail: '',
+  message: '',
+}
+
+/**
+ * فرم تماس درخواست تبلیغ. جایگاه و قالب آگهی عمداً اینجا پرسیده نمی‌شود؛ بعد از
+ * تماس با آگهی‌دهنده در پنل مشخص می‌شود. هر درخواست در تب «درخواست‌های آگهی»
+ * پنل دیده می‌شود و هیچ آگهی‌ای بدون تأیید منتشر نمی‌شود.
+ */
+export default function AdRequestForm() {
+  const [values, setValues] = useState<AdRequestFormValues>(EMPTY_VALUES)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [receipt, setReceipt] = useState<AdRequestReceipt | null>(null)
+
+  const setValue = <K extends keyof AdRequestFormValues>(key: K, value: AdRequestFormValues[K]) => {
+    setValues((current) => ({ ...current, [key]: value }))
+  }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setFormError(null)
+    setFieldErrors({})
+
+    const errors = validateAdRequestForm(values)
+    if (Object.keys(errors).length) {
+      setFieldErrors(errors)
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      setReceipt(await submitAdRequest(buildAdRequestPayload(values)))
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setFieldErrors(error.fields ?? {})
+        setFormError(error.status === 429 ? RATE_LIMIT_MESSAGE : error.message)
+      } else {
+        setFormError('ثبت درخواست ممکن نشد؛ کمی بعد دوباره تلاش کنید.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (receipt) {
+    return (
+      <div className="advertise__success" role="status">
+        <span className="advertise__success-badge">ثبت شد</span>
+        <h2 className="advertise__success-title">درخواست تبلیغ شما ثبت شد</h2>
+        <p className="advertise__success-text">{receipt.message}</p>
+
+        {receipt.duplicate && (
+          <FormAlert tone="info">
+            این درخواست شبیه درخواست قبلی شماست و برای بازبینی علامت‌گذاری شد.
+          </FormAlert>
+        )}
+
+        <dl className="advertise__receipt">
+          <div>
+            <dt>کد پیگیری</dt>
+            <dd>#{receipt.id}</dd>
+          </div>
+        </dl>
+
+        <p className="advertise__success-hint">
+          کد پیگیری زیر مخصوص همین درخواست است؛ آن را نگه دارید. تیم تبلیغات بعد از
+          تماس، جایگاه و جزئیات نمایش را با شما هماهنگ می‌کند.
+        </p>
+        <p className="advertise__success-token" dir="ltr">
+          {receipt.statusToken}
+        </p>
+        <div className="advertise__success-actions">
+          <Link className="btn btn--primary" to={ROUTES.advertiseStatus(receipt.statusToken)}>
+            پیگیری وضعیت درخواست
+          </Link>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              setReceipt(null)
+              setFormError(null)
+              setFieldErrors({})
+              setValues(EMPTY_VALUES)
+            }}
+          >
+            ثبت درخواست دیگر
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <form className="advertise__form" onSubmit={handleSubmit} noValidate>
+      <section className="advertise__section">
+        <h2 className="advertise__section-title">اطلاعات تماس</h2>
+        <p className="advertise__hint">
+          فرم را پر کنید؛ بعد از تماس، جایگاه و نحوهٔ نمایش تبلیغ را با هم نهایی می‌کنیم.
+        </p>
+
+        <div className="advertise__row">
+          <FormField
+            id="ad-request-contact-name"
+            label="نام"
+            value={values.contactName}
+            onChange={(event) => setValue('contactName', event.target.value)}
+            required
+            maxLength={120}
+            error={fieldErrors.contactName}
+          />
+          <FormField
+            id="ad-request-company"
+            label="نام شرکت"
+            value={values.companyName}
+            onChange={(event) => setValue('companyName', event.target.value)}
+            required
+            maxLength={120}
+            error={fieldErrors.advertiserName}
+          />
+        </div>
+
+        <div className="advertise__row">
+          <FormField
+            id="ad-request-phone"
+            label="تلفن"
+            type="tel"
+            dir="ltr"
+            autoComplete="tel"
+            value={values.contactPhone}
+            onChange={(event) => setValue('contactPhone', event.target.value)}
+            maxLength={32}
+            error={fieldErrors.contactPhone}
+            hint="تلفن یا ایمیل — حداقل یکی لازم است."
+          />
+          <FormField
+            id="ad-request-email"
+            label="ایمیل"
+            type="email"
+            dir="ltr"
+            autoComplete="email"
+            value={values.contactEmail}
+            onChange={(event) => setValue('contactEmail', event.target.value)}
+            maxLength={254}
+            error={fieldErrors.contactEmail}
+            hint="اختیاری، اگر تلفن را وارد کرده‌اید."
+          />
+        </div>
+
+        <div className="advertise__field">
+          <label htmlFor="ad-request-message">پیام (اختیاری)</label>
+          <textarea
+            id="ad-request-message"
+            value={values.message}
+            onChange={(event) => setValue('message', event.target.value)}
+            rows={4}
+            maxLength={1000}
+            placeholder="دربارهٔ کسب‌وکار یا زمان مناسب تماس بنویسید"
+          />
+          {fieldErrors.message && <p className="advertise__error">{fieldErrors.message}</p>}
+        </div>
+      </section>
+
+      <FormAlert>{formError}</FormAlert>
+
+      <div className="advertise__actions">
+        <button type="submit" className="btn btn--primary" disabled={submitting}>
+          {submitting ? 'در حال ارسال…' : 'ارسال درخواست'}
+        </button>
+        <p className="advertise__hint">
+          درخواست شما در پنل مدیریت ثبت می‌شود و بعد از تماس، جایگاه تبلیغ مشخص خواهد شد.
+        </p>
+      </div>
+    </form>
+  )
+}

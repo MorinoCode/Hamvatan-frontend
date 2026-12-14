@@ -1,0 +1,50 @@
+.alert-manage {
+  max-width: 720px;
+}
+
+/* همان الگوی کارت وضعیت: متن لخت به یک سطح سفید خوانا تبدیل می‌شود. */
+.alert-manage__body {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+@media (max-width: 560px) {
+  .alert-manage__body {
+    padding: var(--space-4);
+  }
+}
+
+.alert-manage__badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.8125rem;
+}
+
+.alert-manage__badge.is-off {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.alert-manage .muted {
+  color: var(--color-muted, #64748b);
+}
+
+/* لینک‌های متنی این صفحه (مثل «بازگشت به فهرست») در موبایل ۴۰px می‌شوند. */
+@media (max-width: 860px) {
+  .alert-manage a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}

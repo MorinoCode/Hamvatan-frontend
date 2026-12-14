@@ -1,0 +1,37 @@
+.ad-text-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* همان قاب ثابت AdSlot؛ لینک وسط آن می‌نشیند. */
+  height: 100%;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+}
+
+.ad-text-link:hover {
+  border-color: var(--accent-500);
+}
+
+.ad-text-link__label {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fdf4dd;
+  color: var(--accent-700);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.ad-text-link__title {
+  font-weight: 600;
+  color: var(--text-900);
+}
+
+.ad-text-link__sponsor {
+  margin-inline-start: auto;
+  color: var(--text-400);
+  font-size: 0.78rem;
+}

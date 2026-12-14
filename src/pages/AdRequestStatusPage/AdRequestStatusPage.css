@@ -1,0 +1,62 @@
+.status-page {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  max-width: 720px;
+}
+
+/* محتوای وضعیت داخل کارت می‌نشیند تا صفحه به‌جای متن لخت، شبیه یک
+   رسید/کارت پیگیری دیده شود. جایگاه تبلیغ بالای کارت می‌ماند. */
+.status-page__body {
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.status-page__badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  font-size: 0.85rem;
+}
+
+.status-page__badge--pending,
+.status-page__badge--needs_info {
+  background: var(--warning-50, #fdf3dd);
+  color: var(--warning-600, #9a6208);
+}
+
+.status-page__badge--approved {
+  background: var(--success-50);
+  color: var(--success-600);
+}
+
+.status-page__badge--rejected {
+  background: var(--danger-50);
+  color: var(--danger-600);
+}
+
+.status-page__note {
+  width: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--warning-50, #fdf3dd);
+  color: var(--warning-600, #9a6208);
+}
+
+.status-page__note--danger {
+  background: var(--danger-50);
+  color: var(--danger-600);
+}
+
+@media (max-width: 560px) {
+  .status-page__body {
+    padding: var(--space-4);
+  }
+}

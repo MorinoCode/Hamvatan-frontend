@@ -1,0 +1,25 @@
+.form-alert {
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+
+.form-alert--error {
+  background: var(--danger-50);
+  border-color: #f3c9c4;
+  color: var(--danger-600);
+}
+
+.form-alert--success {
+  background: var(--success-50);
+  border-color: #bfe3d0;
+  color: var(--success-600);
+}
+
+.form-alert--info {
+  background: var(--brand-50);
+  border-color: #cfdceb;
+  color: var(--brand-600);
+}

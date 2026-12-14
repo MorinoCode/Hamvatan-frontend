@@ -1,0 +1,12 @@
+.classifieds-page__header {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .classifieds-page__header {
+    flex-direction: column;
+  }
+}

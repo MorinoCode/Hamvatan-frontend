@@ -1,0 +1,59 @@
+.job-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.job-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.job-card__title {
+  font-size: 1rem;
+}
+
+.job-card__title a {
+  transition: color 0.18s ease;
+}
+
+.job-card__title a:hover {
+  color: var(--brand-600);
+}
+
+.job-card__company {
+  font-size: 0.85rem;
+  color: var(--text-500);
+  font-weight: 600;
+}
+
+.job-card__description {
+  font-size: 0.86rem;
+  color: var(--text-700);
+  line-height: 1.9;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/*
+ * دسکتاپ: کل کارت یک هدف کلیک است، نه فقط تیتر.
+ *
+ * یک لینک هم‌مقصد و نامرئی (`.card-hit-area`) روی کل قاب کارت کشیده می‌شود؛
+ * چون فرزند مستقیم کارت است، از تصویر/متادیتای داخل کارت هم بالاتر می‌نشیند.
+ * این لایه فقط از ۹۰۱px به بالا وجود دارد؛ در موبایل پنهان است تا لمس کارت
+ * با اسکرول و لینک‌های داخلش تداخل نداشته باشد.
+ */
+@media (min-width: 901px) {
+  .job-card {
+    position: relative;
+  }
+
+  .card-hit-area {
+    display: block;
+  }
+}

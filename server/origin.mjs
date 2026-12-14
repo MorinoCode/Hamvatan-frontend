@@ -1,0 +1,1001 @@
+#!/usr/bin/env node
+/**
+ * سرور تولید سایت (origin) — بدون هیچ وابستگی بیرونی.
+ *
+ * چرا این فایل وجود دارد: سایت یک SPA بود؛ HTML خالی می‌آمد و هر ۱۰۰ هزار
+ * کاربر باید اول JS را دانلود می‌کرد و بعد ۳ تا ۷ درخواست API می‌زد. هدرهای
+ * `Cache-Control` بک‌اند هم بدون یک کش مشترک فقط کش مرورگر بودند.
+ *
+ * این سرور سه کار می‌کند:
+ *   ۱) رندر سمت سرور (SSR): HTML هر مسیر با دادهٔ واقعی API ساخته و hydrate
+ *      می‌شود؛ پس LCP و SEO وابسته به اجرای JS نیست.
+ *   ۲) کش مشترک HTML با stale-while-revalidate؛ یک رندر برای همهٔ کاربران.
+ *   ۳) کش مشترک `/api` که همان `Cache-Control` بک‌اند را رعایت می‌کند،
+ *      درخواست‌های هم‌زمان را یکی می‌کند و پاسخ را gzip/brotli می‌فرستد.
+ *      (اگر بعداً CDN اضافه شود، هدرهای s-maxage همین‌جا آماده است.)
+ *
+ * اجرا:
+ *   npm run build          # باندل کلاینت + باندل SSR
+ *   PORT=8080 API_ORIGIN=http://127.0.0.1:3000 npm start
+ *
+ * متغیرهای محیطی:
+ *   PORT (۸۰۸۰)                پورت عمومی
+ *   HOST (0.0.0.0)             آدرس bind
+ *   API_ORIGIN (http://127.0.0.1:3000)
+ *   CACHE_MAX_BYTES (96MiB)     سقف حافظهٔ کش API
+ *   HTML_FRESH_MS (30000)      عمر تازهٔ HTML پیش از revalidate
+ *   HTML_STALE_MS (300000)     پنجرهٔ سرو نسخهٔ کهنه هنگام revalidate
+ *   SITE_ORIGIN               مبدأ عمومی سایت برای canonical/sitemap/robots/feed
+ *                             (پیش‌فرض: هدر درخواست، نرمال‌شده: www حذف و https)
+ *   SITEMAP_TTL_MS (600000)    عمر تازهٔ نقشهٔ سایت
+ *   SITEMAP_STALE_MS (86400000) پنجرهٔ سرو نسخهٔ کهنهٔ نقشهٔ سایت
+ *   SITEMAP_TIMEOUT_MS (8000)  سقف انتظار برای دادهٔ نقشهٔ سایت
+ */
+import { createHash } from 'node:crypto'
+import { readFile, stat } from 'node:fs/promises'
+import http from 'node:http'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib'
+import { escapeHtml, headTagsHtml } from './head.mjs'
+import { normalizeSiteOrigin, siteOriginFor } from './siteOrigin.mjs'
+import { renderAtomFeed } from './feed.mjs'
+import {
+  LIST_PAGE_SECTIONS,
+  SITEMAP_FILES,
+  SITEMAP_SECTIONS,
+  renderSitemapIndex,
+  renderUrlset,
+  robotsTxt,
+  sectionEntries,
+  sectionLatest,
+  staticEntries,
+} from './sitemap.mjs'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const frontendDir = path.resolve(here, '..')
+const distDir = path.join(frontendDir, 'dist')
+const ssrEntryPath = path.join(frontendDir, 'dist-ssr', 'entry-server.js')
+
+const PORT = Number(process.env.PORT ?? 8080)
+const HOST = process.env.HOST ?? '0.0.0.0'
+const API_ORIGIN = (process.env.API_ORIGIN ?? 'http://127.0.0.1:3000').replace(/\/+$/, '')
+const CACHE_MAX_BYTES = Number(process.env.CACHE_MAX_BYTES ?? 96 * 1024 * 1024)
+const HTML_FRESH_MS = Number(process.env.HTML_FRESH_MS ?? 30_000)
+const HTML_STALE_MS = Number(process.env.HTML_STALE_MS ?? 300_000)
+const COMPRESS_MIN_BYTES = 1024
+// برای نقشهٔ سایت/robots/canonical باید نشانی مطلق و **یکی** باشد. در تولید
+// SITE_ORIGIN را صریح بدهید؛ اگر ندهید، مبدأ از درخواست ساخته می‌شود ولی
+// نرمال‌شده (www حذف، https) تا www/بدون-www دو نسخهٔ سایت نشوند.
+const SITE_ORIGIN = normalizeSiteOrigin(process.env.SITE_ORIGIN)
+const SITEMAP_TTL_MS = Number(process.env.SITEMAP_TTL_MS ?? 600_000)
+const SITEMAP_STALE_MS = Number(process.env.SITEMAP_STALE_MS ?? 24 * 60 * 60 * 1000)
+const SITEMAP_TIMEOUT_MS = Number(process.env.SITEMAP_TIMEOUT_MS ?? 8_000)
+const SITEMAP_CACHE_CONTROL = 'public, max-age=600, s-maxage=600, stale-while-revalidate=86400'
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+}
+
+const HOP_BY_HOP = new Set([
+  'connection',
+  'keep-alive',
+  'transfer-encoding',
+  'te',
+  'trailer',
+  'upgrade',
+  'proxy-authenticate',
+  'proxy-authorization',
+])
+
+// ---------------------------------------------------------------------------
+// ابزارهای عمومی
+// ---------------------------------------------------------------------------
+
+function logLine(fields) {
+  console.log(JSON.stringify({ time: new Date().toISOString(), ...fields }))
+}
+
+
+/** JSON داخل <script> نباید بتواند تگ ببندد. */
+function safeJson(value) {
+  return value.replaceAll('<', '\\u003c')
+}
+
+function preferredEncoding(req) {
+  const header = String(req.headers['accept-encoding'] ?? '')
+  if (/\bbr\b/.test(header)) return 'br'
+  if (/\bgzip\b/.test(header)) return 'gzip'
+  return null
+}
+
+function compressBuffer(buffer, encoding) {
+  if (encoding === 'br') {
+    return brotliCompressSync(buffer, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 },
+    })
+  }
+  return gzipSync(buffer, { level: 6 })
+}
+
+// ---------------------------------------------------------------------------
+// فایل‌های ساخته‌شده: کش حافظه + ETag + فشرده‌سازی
+// ---------------------------------------------------------------------------
+
+const fileCache = new Map() // مسیر -> { body, type, etag }
+
+async function loadFile(filePath) {
+  const cached = fileCache.get(filePath)
+  if (cached) return cached
+
+  const info = await stat(filePath)
+  if (!info.isFile()) throw new Error('not a file')
+  const body = await readFile(filePath)
+  const record = {
+    body,
+    type: MIME_TYPES[path.extname(filePath).toLowerCase()] ?? 'application/octet-stream',
+    etag: `"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`,
+  }
+  fileCache.set(filePath, record)
+  return record
+}
+
+function isCompressible(contentType) {
+  const type = String(contentType ?? '').toLowerCase()
+  return (
+    type.startsWith('text/') ||
+    type.includes('json') ||
+    type.includes('javascript') ||
+    type.includes('xml') ||
+    type.includes('svg')
+  )
+}
+
+function sendBuffer(req, res, { status = 200, headers = {}, body, etag, compress = true }) {
+  const allowed = compress && isCompressible(headers['Content-Type'])
+  const encoding = allowed && body.length >= COMPRESS_MIN_BYTES ? preferredEncoding(req) : null
+  const payload = encoding ? compressBuffer(body, encoding) : body
+
+  const outgoing = { ...headers }
+  if (etag) outgoing.ETag = etag
+  if (compress) outgoing.Vary = 'Accept-Encoding'
+  if (encoding) outgoing['Content-Encoding'] = encoding
+  outgoing['Content-Length'] = String(payload.length)
+
+  res.writeHead(status, outgoing)
+  if (req.method === 'HEAD') res.end()
+  else res.end(payload)
+}
+
+async function serveStatic(req, res, pathname) {
+  const relative = decodeURIComponent(pathname).replace(/^\/+/, '')
+  const filePath = path.resolve(distDir, relative)
+  if (!filePath.startsWith(distDir + path.sep) && filePath !== distDir) {
+    res.writeHead(403).end('forbidden')
+    return true
+  }
+
+  let record
+  try {
+    record = await loadFile(filePath)
+  } catch {
+    // فایل هش‌دار ناموجود هرگز نباید HTML صفحه را با کد ۲۰۰ برگرداند (مرورگر
+    // آن را به عنوان JS کش می‌کرد).
+    if (pathname.startsWith('/assets/')) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('asset not found')
+      return true
+    }
+    return false
+  }
+
+  if (req.headers['if-none-match'] === record.etag) {
+    res.writeHead(304, { ETag: record.etag, 'Cache-Control': cacheControlFor(pathname) }).end()
+    return true
+  }
+
+  sendBuffer(req, res, {
+    headers: { 'Content-Type': record.type, 'Cache-Control': cacheControlFor(pathname) },
+    body: record.body,
+    etag: record.etag,
+  })
+  return true
+}
+
+/** مقایسه‌ی ضعیف ETag (W/"x" و "x" یکی‌اند). */
+function etagMatches(headerValue, etag) {
+  if (!headerValue) return false
+  const strip = (tag) => (tag.startsWith('W/') ? tag.slice(2) : tag)
+  return String(headerValue)
+    .split(',')
+    .some((tag) => strip(tag.trim()) === strip(String(etag)))
+}
+
+function cacheControlFor(pathname) {
+  // نام فایل‌های Vite هش دارند؛ محتوا تغییرناپذیر است.
+  if (pathname.startsWith('/assets/')) return 'public, max-age=31536000, immutable'
+  return 'public, max-age=0, must-revalidate'
+}
+
+// ---------------------------------------------------------------------------
+// RSS / SSR
+// ---------------------------------------------------------------------------
+
+const templatePath = path.join(distDir, 'index.html')
+let template = null
+let ssrRender = null
+
+async function loadTemplate() {
+  template = await readFile(templatePath, 'utf8')
+}
+
+async function loadSsr() {
+  try {
+    const module = await import(pathToFileURL(ssrEntryPath).href)
+    if (typeof module.render !== 'function') throw new Error('render() صادر نشده است')
+    ssrRender = module.render
+    logLine({ msg: 'ssr bundle loaded', entry: ssrEntryPath })
+  } catch (error) {
+    ssrRender = null
+    logLine({ msg: 'ssr unavailable; serving SPA shell', error: String(error?.message ?? error) })
+  }
+}
+
+const htmlCache = new Map() // url -> { result, at }
+const renderInflight = new Map()
+
+async function renderFresh(url, origin) {
+  const pending = renderInflight.get(url)
+  if (pending) return pending
+
+  const promise = (async () => {
+    try {
+      // مبدأ در URLهای JSON-LD هم می‌آید؛ پس اولین رندر تعیین می‌کند کش HTML
+      // با کدام مبدأ ساخته شود. در تولید SITE_ORIGIN را صریح تنظیم کنید.
+      const result = await ssrRender(url, `${API_ORIGIN}/api`, origin ?? '')
+      htmlCache.set(url, { result, at: Date.now() })
+      return { ...result, cache: 'miss' }
+    } catch (error) {
+      logLine({ msg: 'ssr render failed; falling back to shell', url, error: String(error?.message ?? error) })
+      return null
+    } finally {
+      renderInflight.delete(url)
+    }
+  })()
+
+  renderInflight.set(url, promise)
+  return promise
+}
+
+async function renderCached(url, origin) {
+  if (!ssrRender) return null
+  const cached = htmlCache.get(url)
+  const age = cached ? Date.now() - cached.at : Infinity
+
+  if (cached && age < HTML_FRESH_MS) return { ...cached.result, cache: 'hit' }
+
+  if (cached && age < HTML_FRESH_MS + HTML_STALE_MS) {
+    // نسخهٔ کهنه فوراً سرو می‌شود و تازه‌سازی در پس‌زمینه انجام می‌گیرد.
+    void renderFresh(url, origin)
+    return { ...cached.result, cache: 'stale' }
+  }
+
+  return renderFresh(url, origin)
+}
+
+function buildDocument(result, requestOrigin, url) {
+  const title = escapeHtml(result.meta.title)
+  const description = escapeHtml(result.meta.description)
+  // همهٔ تگ‌های head از `server/head.mjs` می‌آیند؛ همان ماژول در تست با
+  // `src/lib/pageHead.ts` مقایسه می‌شود تا SSR و کلاینت از هم جدا نشوند.
+  const head = headTagsHtml(result, { origin: requestOrigin ?? '', url })
+
+  return template
+    // زبان/جهت خود سند از همان locale صفحه (منبع: `newsHead().locale`) می‌آید.
+    // قالب استاتیک `lang="fa" dir="rtl"` دارد؛ بدون این، `/sv` با H1 سوئدی
+    // هنوز fa/rtl اعلام می‌شد و hreflang=sv و inLanguage=sv-SE را نقض می‌کرد.
+    .replace(
+      /<html\b[^>]*>/,
+      `<html lang="${result.locale === 'sv' ? 'sv' : 'fa'}" dir="${result.locale === 'sv' ? 'ltr' : 'rtl'}">`,
+    )
+    .replace('<!--ssr-head-->', head)
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${title} | Hamvatan.se</title>`)
+    .replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${description}" />`)
+    .replace(
+      '<div id="root"></div>',
+      `<div id="root">${result.html}</div>\n    <script id="__RQ_STATE__" type="application/json">${safeJson(result.state)}</script>`,
+    )
+}
+
+function wantsHtml(req) {
+  return String(req.headers.accept ?? '').includes('text/html')
+}
+
+async function servePage(req, res, pathname, search) {
+  const url = pathname + search
+  // canonical و JSON-LD باید همان مبدأ باشند؛ SITE_ORIGIN بر هدر درخواست
+  // مقدم است و نسخهٔ مشتق از هدر هم نرمال می‌شود (www→apex، https)، وگرنه
+  // www و بدون-www دو نسخهٔ کامل سایت با دو canonical می‌شوند.
+  const origin = siteOriginFor(SITE_ORIGIN, req.headers) || null
+  const result = await renderCached(url, origin)
+
+  if (!result) {
+    sendBuffer(req, res, {
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+      body: template,
+      etag: null,
+      compress: true,
+    })
+    return 'spa'
+  }
+
+  // دو نوع ریدایرکت، دو کد عمداً متفاوت:
+  //   - اسلاگ عوض‌شدهٔ خبر/کسب‌وکار → ۳۰۱ دائمی؛ نشانی قدیمی هرگز محتوای خودش
+  //     را برنمی‌گرداند و اعتبار بک‌لینک‌ها باید به نشانی تازه منتقل شود.
+  //   - `/news/<slug>/sv` بدون ترجمهٔ کامل → ۳۰۲ گذرا؛ افزودن ترجمه بعداً همین
+  //     نشانی را زنده می‌کند و ۳۰۱ در مرورگرها ماندگار می‌شد.
+  // `max-age=300` عمداً کوتاه است: اگر ریدایرکتی اشتباه ثبت شود، حداکثر پنج
+  // دقیقه در کش می‌ماند و اصلاح می‌شود.
+  if (result.redirect) {
+    sendBuffer(req, res, {
+      status: result.redirectStatus === 301 ? 301 : 302,
+      headers: {
+        Location: origin ? `${origin}${result.redirect}` : result.redirect,
+        'Cache-Control': 'public, max-age=300',
+      },
+      body: Buffer.alloc(0),
+      compress: false,
+    })
+    return 'ssr-redirect'
+  }
+
+  const document = buildDocument(result, origin, url)
+  const body = Buffer.from(document, 'utf8')
+  const status = result.status ?? 200
+
+  sendBuffer(req, res, {
+    status,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      // ۴۱۰ آگهی منقضی کش مشترک نمی‌شود: تمدید آگهی باید سریع دیده شود.
+      'Cache-Control':
+        status === 410 || status === 404
+          ? 'public, max-age=0, must-revalidate'
+          : `public, max-age=0, s-maxage=${Math.round(HTML_FRESH_MS / 1000)}, stale-while-revalidate=${Math.round(HTML_STALE_MS / 1000)}`,
+      'X-Render': `ssr-${result.cache}${status === 200 ? '' : `-${status}`}`,
+      'X-Render-Ms': String(result.renderMs ?? 0),
+    },
+    body,
+    compress: true,
+  })
+  return `ssr-${result.cache}${status === 200 ? '' : `-${status}`}`
+}
+
+function serveSpaShell(req, res) {
+  sendBuffer(req, res, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+    body: template,
+    compress: true,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// robots.txt و نقشهٔ سایت
+// ---------------------------------------------------------------------------
+//
+// چرا اینجا و نه در فایل استاتیک: محتوا داینامیک است و نشانی‌ها باید مطلق
+// باشند. دادهٔ خام هر بخش از `GET /api/sitemap/:kind` می‌آید (یک کوئری
+// ایندکس‌شده، فقط slug + lastmod)؛ XML و ایندکس در همین لایه ساخته و کش
+// می‌شوند. ربات‌ها فقط صفحه‌های canonical را می‌گیرند، نه `?cursor=`.
+
+const sitemapCache = new Map() // `${base}|${name}` -> { body, etag, at }
+const sitemapInflight = new Map()
+
+/**
+ * مبدأ عمومی برای نشانی‌های مطلق (sitemap/robots/feed). `SITE_ORIGIN` بر هدر
+ * درخواست مقدم است و در نبودش `siteOriginFor` هدر را نرمال می‌کند (www→apex،
+ * https) تا یک هاست بی‌اعتبار canonical دوم نسازد.
+ */
+function requestBase(req) {
+  return siteOriginFor(SITE_ORIGIN, req.headers, `http://localhost:${PORT}`)
+}
+
+function bodyEtag(body) {
+  return `"${createHash('sha1').update(body).digest('base64url').slice(0, 27)}"`
+}
+
+async function fetchSectionEntries(base, kind) {
+  const response = await fetch(`${API_ORIGIN}/api/sitemap/${kind}`, {
+    headers: { accept: 'application/json', 'accept-encoding': 'identity' },
+    signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`sitemap api ${kind}: ${response.status}`)
+  const payload = await response.json()
+  if (!payload || !Array.isArray(payload.items)) {
+    throw new Error(`sitemap api ${kind}: پاسخ نامعتبر`)
+  }
+  return sectionEntries(base, kind, payload.items)
+}
+
+/**
+ * تازه‌ترین تاریخ یک بخش، برای `lastmod` صفحهٔ فهرستش در `pages.xml`.
+ *
+ * خطا کشنده نیست: اگر بخشی در دسترس نباشد همان صفحه بدون `lastmod` می‌ماند و
+ * فایل `pages` سالم می‌ماند. تاریخ ساختگی («امروز») درج نمی‌کنیم، وگرنه سیگنال
+ * تازگی بی‌معنا می‌شد.
+ */
+async function fetchSectionLatest(base, kind) {
+  try {
+    return sectionLatest(await fetchSectionEntries(base, kind))
+  } catch (error) {
+    logLine({ msg: 'sitemap latest failed', kind, error: String(error?.message ?? error) })
+    return null
+  }
+}
+
+/** نقشهٔ بخش → تازه‌ترین lastmod؛ هر بخش مستقل و موازی (خطای یکی بقیه را نمی‌اندازد). */
+async function listPageLastmods(base) {
+  const values = await Promise.all(LIST_PAGE_SECTIONS.map((kind) => fetchSectionLatest(base, kind)))
+  const lastmods = {}
+  LIST_PAGE_SECTIONS.forEach((kind, index) => {
+    if (values[index]) lastmods[kind] = values[index]
+  })
+  return lastmods
+}
+
+async function buildSitemap(base, name) {
+  let body
+  if (name === 'index') {
+    body = renderSitemapIndex(
+      SITEMAP_FILES.map((file) => ({ loc: `${base}/sitemaps/${file}.xml` })),
+    )
+  } else if (name === 'pages') {
+    // صفحه‌های فهرست `lastmod` واقعی می‌گیرند: تازه‌ترین آیتمِ همان بخش.
+    body = renderUrlset(staticEntries(base, await listPageLastmods(base)))
+  } else if (SITEMAP_SECTIONS.includes(name)) {
+    body = renderUrlset(await fetchSectionEntries(base, name))
+  } else {
+    throw new Error(`فایل نقشهٔ سایت ناشناخته است: ${name}`)
+  }
+
+  const record = { body, etag: bodyEtag(body), at: Date.now() }
+  sitemapCache.set(`${base}|${name}`, record)
+  return record
+}
+
+/** تازه‌سازی با dedupe: چند خزندهٔ هم‌زمان یک بار ساخت را شروع می‌کنند. */
+function refreshSitemap(base, name) {
+  const key = `${base}|${name}`
+  const pending = sitemapInflight.get(key)
+  if (pending) return pending
+
+  const promise = buildSitemap(base, name)
+    .catch((error) => {
+      logLine({ msg: 'sitemap build failed', name, error: String(error?.message ?? error) })
+      throw error
+    })
+    .finally(() => sitemapInflight.delete(key))
+  sitemapInflight.set(key, promise)
+  return promise
+}
+
+async function getSitemap(base, name) {
+  const key = `${base}|${name}`
+  const cached = sitemapCache.get(key)
+  const age = cached ? Date.now() - cached.at : Infinity
+
+  if (cached && age < SITEMAP_TTL_MS) return cached
+
+  // stale-while-revalidate: نسخهٔ کهنه فوراً سرو می‌شود، ساخت تازه در پس‌زمینه.
+  if (cached && age < SITEMAP_TTL_MS + SITEMAP_STALE_MS) {
+    void refreshSitemap(base, name).catch(() => {})
+    return cached
+  }
+
+  try {
+    return await refreshSitemap(base, name)
+  } catch (error) {
+    // اگر ساخت شکست خورد ولی نسخهٔ سالم قبلی داریم، همان را بده (کش ما در
+    // این حالت فقط از پنجرهٔ کهنگی بیرون رفته، خراب نشده).
+    if (cached) return cached
+    throw error
+  }
+}
+
+function sendSitemap(req, res, record) {
+  if (etagMatches(req.headers['if-none-match'], record.etag)) {
+    res
+      .writeHead(304, { ETag: record.etag, 'Cache-Control': SITEMAP_CACHE_CONTROL, Vary: 'Accept-Encoding' })
+      .end()
+    return
+  }
+
+  sendBuffer(req, res, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': SITEMAP_CACHE_CONTROL },
+    body: Buffer.from(record.body, 'utf8'),
+    etag: record.etag,
+  })
+}
+
+async function serveSitemap(req, res, name) {
+  try {
+    sendSitemap(req, res, await getSitemap(requestBase(req), name))
+    return 'sitemap'
+  } catch {
+    // XML ناقص/HTML با کد ۲۰۰ بدتر از خطای صریح است؛ خزنده بعداً دوباره می‌آید.
+    res
+      .writeHead(503, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Retry-After': '60',
+      })
+      .end('sitemap temporarily unavailable')
+    return 'sitemap-error'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// فید Atom اخبار
+// ---------------------------------------------------------------------------
+//
+// فید کانال توزیع است (aggregator، ربات تلگرام، خبرنامه) و مکمل hreflang:
+// هر خبر یک ورودی فارسی دارد و اگر ترجمهٔ کامل سوئدی داشته باشد یک ورودی
+// سوئدی با لینک‌های متقابل. داده از همان `GET /api/news` می‌آید تا فید و سایت
+// هرگز دو تعریف از «خبر منتشرشده» نداشته باشند؛ XML در `server/feed.mjs`
+// ساخته می‌شود (ماژول خالص و تست‌شده).
+
+const FEED_PATH = '/feed.xml'
+const FEED_LIMIT = Number(process.env.FEED_LIMIT ?? 50)
+const FEED_TTL_MS = Number(process.env.FEED_TTL_MS ?? 300_000)
+const FEED_CACHE_CONTROL = 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600'
+// همان توضیحی که سایت در متای پیش‌فرض دارد؛ فید نباید چیز دیگری بگوید.
+const FEED_SUBTITLE =
+  'اخبار روز سوئد به فارسی، آگهی‌های کاریابی و آگهی‌های متفرقه برای ایرانیان سوئد.'
+
+const feedCache = new Map() // base -> { body, etag, at }
+const feedInflight = new Map()
+
+async function buildFeed(base) {
+  const response = await fetch(`${API_ORIGIN}/api/news?limit=${FEED_LIMIT}`, {
+    headers: { accept: 'application/json', 'accept-encoding': 'identity' },
+    signal: AbortSignal.timeout(SITEMAP_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`feed api: ${response.status}`)
+  const payload = await response.json()
+  if (!payload || !Array.isArray(payload.items)) throw new Error('feed api: پاسخ نامعتبر')
+
+  const body = renderAtomFeed({
+    origin: base,
+    items: payload.items,
+    limit: FEED_LIMIT,
+    title: 'Hamvatan.se — اخبار سوئد به فارسی',
+    subtitle: FEED_SUBTITLE,
+  })
+  const record = { body, etag: bodyEtag(body), at: Date.now() }
+  feedCache.set(base, record)
+  return record
+}
+
+/** تازه‌سازی با dedupe: چند خوانندهٔ هم‌زمان یک بار ساخت را شروع می‌کنند. */
+function refreshFeed(base) {
+  const pending = feedInflight.get(base)
+  if (pending) return pending
+
+  const promise = buildFeed(base)
+    .catch((error) => {
+      logLine({ msg: 'feed build failed', error: String(error?.message ?? error) })
+      throw error
+    })
+    .finally(() => feedInflight.delete(base))
+  feedInflight.set(base, promise)
+  return promise
+}
+
+async function serveFeed(req, res) {
+  const base = requestBase(req)
+  let record = feedCache.get(base)
+  const age = record ? Date.now() - record.at : Infinity
+
+  if (!record || age >= FEED_TTL_MS) {
+    try {
+      record = await refreshFeed(base)
+    } catch {
+      // فید کهنه از ۵۰۳ بهتر است، مگر اینکه هیچ نسخهٔ سالمی نداشته باشیم.
+      if (!record) {
+        res
+          .writeHead(503, {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'Retry-After': '60',
+          })
+          .end('feed temporarily unavailable')
+        return 'feed-503'
+      }
+      record = { ...record, at: Date.now() }
+    }
+  }
+
+  if (etagMatches(req.headers['if-none-match'], record.etag)) {
+    res
+      .writeHead(304, { ETag: record.etag, 'Cache-Control': FEED_CACHE_CONTROL, Vary: 'Accept-Encoding' })
+      .end()
+    return 'feed-304'
+  }
+
+  sendBuffer(req, res, {
+    headers: {
+      'Content-Type': 'application/atom+xml; charset=utf-8',
+      'Cache-Control': FEED_CACHE_CONTROL,
+    },
+    body: Buffer.from(record.body, 'utf8'),
+    etag: record.etag,
+  })
+  return 'feed'
+}
+
+function serveRobots(req, res) {
+  const body = Buffer.from(robotsTxt(requestBase(req)), 'utf8')
+  const etag = bodyEtag(body)
+  if (etagMatches(req.headers['if-none-match'], etag)) {
+    res.writeHead(304, { ETag: etag, 'Cache-Control': 'public, max-age=3600' }).end()
+    return 'robots'
+  }
+  sendBuffer(req, res, {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+    body,
+    etag,
+  })
+  return 'robots'
+}
+
+// ---------------------------------------------------------------------------
+// کش مشترک API
+// ---------------------------------------------------------------------------
+
+const apiCache = new Map() // key -> entry
+const apiInflight = new Map() // key -> Promise<entry|null>
+let apiCacheBytes = 0
+
+// مسیرهایی که هرگز در کش مشترک نمی‌نشینند، حتی اگر روزی هدر کش اشتباهی
+// برگردانند. لایهٔ دفاعی دوم علاوه بر هدرهای خود پاسخ است.
+const PRIVATE_API_PREFIXES = [
+  '/api/auth',
+  '/api/admin',
+  '/api/me',
+  '/api/account',
+  '/api/session',
+  '/api/users',
+]
+
+/** درخواستی که هویت کاربر را همراه دارد هرگز به کش مشترک نمی‌رود. */
+function requestCarriesIdentity(req) {
+  return Boolean(req.headers.authorization || req.headers.cookie)
+}
+
+function isPrivateApiPath(pathname) {
+  return PRIVATE_API_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
+}
+
+function parseCacheControl(value) {
+  const directives = String(value ?? '')
+    .split(',')
+    .map((part) => part.trim().toLowerCase())
+  let maxAge = 0
+  let staleWhileRevalidate = 0
+  let noStore = false
+  let isPrivate = false
+  for (const directive of directives) {
+    if (directive === 'no-store') noStore = true
+    if (directive === 'private') isPrivate = true
+    if (directive === 'immutable') maxAge = Math.max(maxAge, 31_536_000)
+    const [name, raw] = directive.split('=')
+    const seconds = Number(raw)
+    if (!Number.isFinite(seconds)) continue
+    if (name === 'max-age' || name === 's-maxage') maxAge = Math.max(maxAge, seconds)
+    if (name === 'stale-while-revalidate') staleWhileRevalidate = Math.max(staleWhileRevalidate, seconds)
+  }
+  return { maxAge, staleWhileRevalidate, noStore, isPrivate }
+}
+
+function rememberApiEntry(key, entry) {
+  const previous = apiCache.get(key)
+  if (previous) apiCacheBytes -= previous.body.length
+  apiCache.set(key, entry)
+  apiCacheBytes += entry.body.length
+
+  while (apiCacheBytes > CACHE_MAX_BYTES) {
+    const oldestKey = apiCache.keys().next().value
+    if (oldestKey === undefined) break
+    const oldest = apiCache.get(oldestKey)
+    apiCacheBytes -= oldest?.body.length ?? 0
+    apiCache.delete(oldestKey)
+  }
+}
+
+function cacheableEntry(upstream, body) {
+  // پاسخ کوکی‌دار یا Vary وابسته به هویت، هرگز نباید بین کاربران مشترک شود.
+  if (upstream.headers.get('set-cookie')) return null
+  const vary = String(upstream.headers.get('vary') ?? '').toLowerCase()
+  if (vary.includes('*') || vary.includes('cookie') || vary.includes('authorization')) return null
+
+  const cacheControl = upstream.headers.get('cache-control') ?? ''
+  const parsed = parseCacheControl(cacheControl)
+  if (parsed.noStore || parsed.isPrivate || parsed.maxAge <= 0) return null
+
+  const now = Date.now()
+  return {
+    body,
+    contentType: upstream.headers.get('content-type') ?? 'application/octet-stream',
+    cacheControl,
+    etag: upstream.headers.get('etag'),
+    storedAt: now,
+    freshUntil: now + parsed.maxAge * 1000,
+    staleUntil: now + (parsed.maxAge + parsed.staleWhileRevalidate) * 1000,
+    status: upstream.status,
+  }
+}
+
+function upstreamHeaders(req) {
+  const headers = {}
+  for (const name of [
+    'accept',
+    'accept-language',
+    'authorization',
+    'content-type',
+    'cookie',
+    'user-agent',
+    'x-requested-with',
+    // کلید دریافت خبر از ایجنت: بدون این هدر، POST /api/ingest/news از دامنهٔ
+    // عمومی به بک‌اند می‌رسد ولی همیشه ۴۰۱ می‌گیرد (فقط مسیر سرور-به-سرور).
+    'x-ingest-key',
+    // اعتبارسنجی شرطی به بک‌اند می‌رود: پاسخ ۳۰۴ بدون بدنه می‌آید و همان
+    // بدنه‌ای را که مرورگر دارد تأیید می‌کند (ارزان‌ترین مسیر برای no-cache).
+    'if-none-match',
+  ]) {
+    if (req.headers[name]) headers[name] = req.headers[name]
+  }
+  // بدنه‌ی بک‌اند همیشه بدون فشرده‌سازی گرفته می‌شود: کلید کش و ETag روی
+  // محتوای اصلی است و پاسخ به مرورگر را همین لایه با br/gzip فشرده می‌کند.
+  headers['accept-encoding'] = 'identity'
+  const forwarded = req.headers['x-forwarded-for']
+  const ip = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : req.socket.remoteAddress
+  if (ip) headers['x-forwarded-for'] = ip
+  return headers
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []
+    req.on('data', (chunk) => chunks.push(chunk))
+    req.on('end', () => resolve(Buffer.concat(chunks)))
+    req.on('error', reject)
+  })
+}
+
+async function fetchUpstream(req, body) {
+  const response = await fetch(`${API_ORIGIN}${req.url}`, {
+    method: req.method,
+    headers: upstreamHeaders(req),
+    body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
+    redirect: 'manual',
+  })
+  const payload = Buffer.from(await response.arrayBuffer())
+  return { response, payload }
+}
+
+async function fetchAndCache(req, body, key) {
+  try {
+    const { response, payload } = await fetchUpstream(req, body)
+    const entry = response.ok ? cacheableEntry(response, payload) : null
+    if (key && entry) rememberApiEntry(key, entry)
+    return { response, payload, entry }
+  } catch (error) {
+    logLine({ msg: 'api proxy failed', key, error: String(error?.message ?? error) })
+    return null
+  }
+}
+
+/** درخواست‌های هم‌زمان یک key فقط یک بار به بک‌اند می‌روند (cache stampede). */
+function singleFlight(key, run) {
+  const pending = apiInflight.get(key)
+  if (pending) return pending
+  const promise = run().finally(() => apiInflight.delete(key))
+  apiInflight.set(key, promise)
+  return promise
+}
+
+function upstreamError(res) {
+  res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' })
+  res.end(JSON.stringify({ message: 'ارتباط با سرور برقرار نشد', code: 'upstream_unavailable' }))
+}
+
+async function proxyApi(req, res, body) {
+  const method = req.method ?? 'GET'
+  const key = `${method} ${req.url}`
+  const pathname = new URL(req.url ?? '/', 'http://origin.local').pathname
+  const personalized = requestCarriesIdentity(req) || isPrivateApiPath(pathname)
+
+  // نوشتن‌ها هرگز کش یا تکرار نمی‌شوند: هر POST/PATCH فقط یک بار به بک‌اند می‌رود.
+  if (method !== 'GET' && method !== 'HEAD') {
+    const result = await fetchAndCache(req, body, null)
+    if (!result) return upstreamError(res)
+    return sendPlainApi(req, res, result.response, result.payload)
+  }
+
+  // درخواست هویت‌دار نه از کش می‌خواند نه در آن می‌نویسد.
+  if (personalized) {
+    const result = await fetchAndCache(req, body, null)
+    if (!result) return upstreamError(res)
+    return sendPlainApi(req, res, result.response, result.payload)
+  }
+
+  const cached = apiCache.get(key)
+  if (cached) {
+    if (Date.now() < cached.freshUntil) return sendApi(req, res, cached, 'hit')
+    if (Date.now() < cached.staleUntil) {
+      // stale-while-revalidate: پاسخ کهنه فوراً، تازه‌سازی در پس‌زمینه.
+      void singleFlight(`revalidate ${key}`, () => fetchAndCache(req, undefined, key))
+      return sendApi(req, res, cached, 'stale')
+    }
+  }
+
+  const result = await singleFlight(key, () => fetchAndCache(req, body, key))
+  if (!result) return upstreamError(res)
+  if (result.entry) return sendApi(req, res, result.entry, 'miss')
+  return sendPlainApi(req, res, result.response, result.payload)
+}
+
+function sendApi(req, res, entry, state) {
+  // مرورگر بدنه را دارد و فقط تأیید می‌خواهد؛ بدنه‌ی کش‌شده دوباره فرستاده نمی‌شود.
+  if (entry.etag && etagMatches(req.headers['if-none-match'], entry.etag)) {
+    res.writeHead(304, {
+      ETag: entry.etag,
+      'Cache-Control': entry.cacheControl,
+      'X-Origin-Cache': state,
+      Age: String(Math.max(0, Math.round((Date.now() - entry.storedAt) / 1000))),
+      Vary: 'Accept-Encoding',
+    })
+    res.end()
+    return
+  }
+
+  const headers = {
+    'Content-Type': entry.contentType,
+    'Cache-Control': entry.cacheControl,
+    'X-Origin-Cache': state,
+    Age: String(Math.max(0, Math.round((Date.now() - entry.storedAt) / 1000))),
+  }
+  if (entry.etag) headers.ETag = entry.etag
+  sendBuffer(req, res, { status: entry.status, headers, body: entry.body, compress: true })
+}
+
+function sendPlainApi(req, res, upstream, payload) {
+  // بک‌اند گفت «همان را که داری»: ۳۰۴ را با هدرهای اعتبارسنجی رد می‌کنیم.
+  if (upstream.status === 304) {
+    const headers = { Vary: 'Accept-Encoding' }
+    for (const name of ['etag', 'cache-control']) {
+      const value = upstream.headers.get(name)
+      if (value) headers[name === 'etag' ? 'ETag' : 'Cache-Control'] = value
+    }
+    headers['X-Origin-Cache'] = 'bypass'
+    res.writeHead(304, headers).end()
+    return
+  }
+
+  const headers = {}
+  upstream.headers.forEach((value, name) => {
+    if (HOP_BY_HOP.has(name) || name === 'content-length' || name === 'content-encoding') return
+    if (name === 'set-cookie') return
+    headers[name] = value
+  })
+  const cookies = upstream.headers.getSetCookie?.() ?? []
+  if (cookies.length) headers['Set-Cookie'] = cookies
+  headers['X-Origin-Cache'] = 'bypass'
+  sendBuffer(req, res, {
+    status: upstream.status,
+    headers,
+    body: payload,
+    compress: true,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// سرور
+// ---------------------------------------------------------------------------
+
+await loadTemplate()
+await loadSsr()
+
+const server = http.createServer(async (req, res) => {
+  const startedAt = Date.now()
+  const parsed = new URL(req.url ?? '/', 'http://localhost')
+  const pathname = parsed.pathname
+  let renderMode = null
+
+  try {
+    if (pathname.startsWith('/api/') || pathname === '/api') {
+      const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await readBody(req)
+      renderMode = 'api'
+      await proxyApi(req, res, body)
+    } else if (req.method === 'GET' || req.method === 'HEAD') {
+      if (pathname === '/robots.txt') {
+        renderMode = serveRobots(req, res)
+      } else if (pathname === '/sitemap.xml') {
+        renderMode = await serveSitemap(req, res, 'index')
+      } else if (pathname.startsWith('/sitemaps/') && pathname.endsWith('.xml')) {
+        const name = pathname.slice('/sitemaps/'.length, -'.xml'.length)
+        if (SITEMAP_FILES.includes(name)) {
+          renderMode = await serveSitemap(req, res, name)
+        } else {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('sitemap not found')
+          renderMode = 'sitemap-404'
+        }
+      } else if (pathname === FEED_PATH) {
+        renderMode = await serveFeed(req, res)
+      } else if (pathname.startsWith('/assets/') || path.extname(pathname)) {
+        const served = await serveStatic(req, res, pathname)
+        if (!served) serveSpaShell(req, res)
+      } else if (wantsHtml(req)) {
+        renderMode = await servePage(req, res, pathname, parsed.search)
+      } else {
+        serveSpaShell(req, res)
+      }
+    } else {
+      const body = await readBody(req)
+      const { response, payload } = await fetchUpstream(req, body)
+      sendPlainApi(req, res, response, payload)
+    }
+  } catch (error) {
+    logLine({ msg: 'request failed', url: req.url, error: String(error?.message ?? error) })
+    if (!res.headersSent) {
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
+      res.end('internal server error')
+    }
+  } finally {
+    logLine({
+      method: req.method,
+      url: req.url,
+      status: res.statusCode,
+      ms: Date.now() - startedAt,
+      mode: renderMode,
+    })
+  }
+})
+
+server.listen(PORT, HOST, () => {
+  logLine({
+    msg: 'origin listening',
+    url: `http://${HOST}:${PORT}`,
+    apiOrigin: API_ORIGIN,
+    ssr: Boolean(ssrRender),
+    // مبدأ canonical صریح نیست؟ یعنی هر هاست/پروتکلی که به این سرور برسد
+    // نرمال می‌شود ولی ریدایرکت ۳۰۱ www→apex/http→https باید در لبه باشد.
+    siteOrigin: SITE_ORIGIN || 'derived from request headers (www→apex, https)',
+    sitemapTtlMs: SITEMAP_TTL_MS,
+    cacheMaxBytes: CACHE_MAX_BYTES,
+  })
+})
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    logLine({ msg: 'shutting down', signal })
+    server.close(() => process.exit(0))
+  })
+}

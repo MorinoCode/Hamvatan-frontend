@@ -1,0 +1,4 @@
+/* <picture> فقط انتخاب فرمت است؛ نباید جعبهٔ تازه‌ای در چیدمان بسازد. */
+picture.responsive-image {
+  display: contents;
+}

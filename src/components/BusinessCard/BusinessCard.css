@@ -1,0 +1,89 @@
+.business-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.business-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.business-card__logo,
+.business-card__avatar {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.business-card__logo {
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.business-card__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, var(--brand-50), #dfeaf5);
+  color: var(--brand-700);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.business-card__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.business-card__title {
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.business-card__title a:hover {
+  color: var(--brand-600);
+}
+
+.business-card__meta {
+  gap: var(--space-2);
+}
+
+.business-card__verified {
+  color: var(--success-600);
+  font-weight: 600;
+}
+
+.business-card__summary {
+  font-size: 0.88rem;
+  line-height: 1.9;
+  color: var(--text-700);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.business-card__link {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--brand-600);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: color 0.18s ease, gap 0.18s ease;
+}
+
+.business-card__link:hover {
+  gap: var(--space-2);
+  color: var(--brand-700);
+}

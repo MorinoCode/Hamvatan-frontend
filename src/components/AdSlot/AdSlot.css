@@ -1,0 +1,67 @@
+.ad-slot {
+  margin-block: var(--space-5);
+}
+
+/*
+  هندسهٔ واحد جایگاه تبلیغ برای همهٔ حالت‌ها.
+
+  ارتفاع فقط از نسبت بنر استاندارد (۹۷۰×۲۵۰) و کف min-height می‌آید؛ هیچ
+  محتوایی (متن بلند جای خالی، کارت، بنر) نمی‌تواند آن را بزرگ‌تر کند. به همین
+  دلیل گذار «در حال دریافت → بنر» یا «در حال دریافت → جای خالی» ارتفاع صفر
+  پیکسل جابه‌جایی ایجاد می‌کند. کف ۱۲۰px برای عرض‌های باریک است تا نسبت نازک
+  نشود و متن جای خالی جا شود.
+*/
+.ad-slot__frame {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-3);
+  aspect-ratio: 970 / 250;
+  /* هیچ min-height‌ای اینجا نباشد: min-height همراه aspect-ratio در CSS
+     «حداقل عرض» هم می‌سازد (۱۲۰px × ۹۷۰/۲۵۰ = ۴۶۶px) و در موبایل باعث
+     سرریز افقی می‌شود. کف ارتفاع فقط در مدیای باریک و بدون نسبت اعمال می‌شود. */
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+/* هر حالت کل قاب را پر می‌کند و اگر محتوایش بیشتر بود بریده می‌شود، نه اینکه
+   قاب را بزرگ کند. (چند آگهی هم پهلو‌به‌پهلو همان ارتفاع را می‌شکند.) */
+.ad-slot__frame > * {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ad-slot__skeleton {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+@media (max-width: 700px) {
+  /* در این عرض‌ها نسبت ۹۷۰:۲۵۰ کوتاه‌تر از یک نوار خوانا می‌شود (۳۹۰px ⇒ ۱۰۰px).
+     با برداشتن نسبت، ارتفاع را کف min-height تعیین می‌کند و عرض هم از والد
+     می‌آید؛ هیچ سرریز افقی‌ای نمی‌ماند. */
+  .ad-slot__frame {
+    aspect-ratio: auto;
+    min-height: 120px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ad-slot {
+    margin-block: var(--space-4);
+  }
+}
+
+/* کارت میان فهرست: در شبکهٔ کارت‌ها تمام عرض را می‌گیرد (ردیف را قطع می‌کند)
+   و قاب نسبت‌دار بنر را کنار می‌گذارد؛ ارتفاع کارت از محتوای خودش می‌آید. */
+.ad-slot--infeed {
+  grid-column: 1 / -1;
+  margin-block: var(--space-2);
+}
+
+.ad-slot--infeed .ad-slot__frame {
+  aspect-ratio: auto;
+  min-height: 0;
+  overflow: visible;
+}

@@ -1,0 +1,119 @@
+/* دکمهٔ شناور دستیار سایت. این فایل عمداً فقط استایل «دکمه» را دارد تا در
+   چانک اولیه بماند؛ استایل پنل گفتگو در `ChatPanel.css` است که همراه خود پنل
+   و فقط در صورت باز شدن چت بارگذاری می‌شود. رنگ‌ها و فاصله‌ها از توکن‌های
+   `src/style.css` می‌آیند. */
+
+.chat {
+  position: fixed;
+  z-index: 30;
+  inset-block-end: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  inset-inline-end: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.chat__launcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  transition: transform 0.16s ease;
+}
+
+.chat__launcher:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.chat__launcher-robot {
+  box-shadow:
+    0 10px 26px rgba(18, 58, 99, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.chat__launcher-ring {
+  position: absolute;
+  inset: -5px;
+  border: 2px solid rgba(36, 97, 143, 0.4);
+  border-radius: 50%;
+  animation: chat-ring 3.2s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes chat-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  70%,
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.chat__launcher-dot {
+  position: absolute;
+  inset-block-end: 1px;
+  inset-inline-start: 1px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--success-600);
+  box-shadow: 0 0 0 3px rgba(31, 122, 77, 0.16);
+}
+
+.chat__launcher-label {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-700);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(-4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.chat__launcher:hover .chat__launcher-label,
+.chat__launcher:focus-visible .chat__launcher-label {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat__launcher-ring {
+    animation: none;
+  }
+
+  .chat__launcher,
+  .chat__launcher-label {
+    transition: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .chat {
+    inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    inset-inline-end: var(--space-3);
+  }
+
+  .chat__launcher-label {
+    display: none;
+  }
+}
