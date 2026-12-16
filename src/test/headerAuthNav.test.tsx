@@ -10,9 +10,9 @@ vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: authState.user, isLoading: false }),
 }))
 
-function renderHeader() {
+function renderHeader(path = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <Header />
     </MemoryRouter>,
   )
@@ -41,6 +41,19 @@ describe('Header: احراز هویت و دکمه‌های اصلی', () => {
     renderHeader()
     expect(screen.getByRole('link', { name: 'ثبت آگهی' })).toHaveAttribute('href', '/post-ad')
     expect(screen.getByRole('link', { name: 'تبلیغات' })).toHaveAttribute('href', '/advertise')
+  })
+
+  it('لینک «خانه» به / می‌رود و فقط در صفحهٔ اصلی فعال است', () => {
+    const { unmount } = renderHeader('/')
+    const nav = screen.getByRole('navigation', { name: 'ناوبری اصلی' })
+    const home = within(nav).getByRole('link', { name: 'خانه' })
+    expect(home).toHaveAttribute('href', '/')
+    expect(home).toHaveClass('header__link--active')
+    unmount()
+
+    renderHeader('/jobs')
+    const navJobs = screen.getByRole('navigation', { name: 'ناوبری اصلی' })
+    expect(within(navJobs).getByRole('link', { name: 'خانه' })).not.toHaveClass('header__link--active')
   })
 
   it('Escape وقتی منوی موبایل باز است آن را می‌بندد و فوکوس را به دکمهٔ منو می‌دهد', () => {

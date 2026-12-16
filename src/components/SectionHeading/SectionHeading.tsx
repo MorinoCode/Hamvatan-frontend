@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
 import './SectionHeading.css'
 
 interface SectionHeadingProps {
@@ -23,9 +23,9 @@ export default function SectionHeading({
       </div>
 
       {linkTo && linkLabel && (
-        <Link to={linkTo} className="section-heading__link">
+        <ArrowFillButton to={linkTo} className="section-heading__link">
           {linkLabel}
-        </Link>
+        </ArrowFillButton>
       )}
     </div>
   )

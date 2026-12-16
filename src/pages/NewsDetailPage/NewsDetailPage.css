@@ -1,19 +1,12 @@
+/* صفحهٔ خبر: سرصفحه (ArticleHeader)، کاور پهن، دو ستون متن/کناری
+   (DetailLayout) و «اخبار مرتبط» تمام‌عرض (RelatedSection). */
+
 .news-detail {
-  max-width: 780px;
+  max-width: 1120px;
 }
 
-.news-detail__title {
-  margin: var(--space-3) 0 var(--space-2);
-  font-size: 1.7rem;
-  line-height: 1.6;
-}
-
-.news-detail__lead {
-  font-size: 1rem;
-  line-height: 2;
-  color: var(--text-700);
-  padding-inline-start: var(--space-4);
-  border-inline-start: 3px solid var(--accent-500);
+.news-detail__header {
+  margin-block: var(--space-4) var(--space-5);
 }
 
 /* کاور خبر: نسبت ۱۶:۹ از قبل جا رزرو می‌کند (بدون CLS) و تصویر بدون توجه به
@@ -21,154 +14,115 @@
 .news-detail__cover {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 9;
+  max-height: 560px;
   object-fit: cover;
-  margin: var(--space-4) 0 0;
-  border-radius: 0.75rem;
-  background: var(--surface-200, #f1f1f1);
+  margin: 0;
+  border-radius: var(--radius-lg);
+  background: var(--brand-50);
+  box-shadow: var(--shadow-md);
 }
 
 .news-detail__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-  font-size: 0.98rem;
-  line-height: 2.1;
+  gap: var(--space-4);
   color: var(--text-900);
+  font-size: 1.06rem;
+  line-height: 2.2;
 }
 
-.news-detail__source {
-  margin-top: var(--space-5);
-  padding-top: var(--space-3);
-  border-top: 1px dashed var(--border);
-  font-size: 0.8rem;
-  color: var(--text-400);
+.news-detail__body p {
+  margin: 0;
 }
 
-.news-detail__back,
-.news-detail__back-link {
-  display: inline-block;
-  margin-top: var(--space-5);
-  font-size: 0.88rem;
+.news-detail__body[dir='ltr'] {
+  line-height: 1.85;
+}
+
+.news-detail__related-subtitle {
+  margin: var(--space-5) 0 var(--space-3);
+  color: var(--text-700);
+  font-size: 0.95rem;
+}
+
+.news-detail__related-hub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--brand-50);
   color: var(--brand-600);
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: background 0.15s ease;
 }
 
-.news-detail__back-link:hover {
-  text-decoration: underline;
+.news-detail__related-hub:hover {
+  background: #e0eaf4;
 }
 
-/* برچسب دسته = لینک hub موضوع؛ ظاهر badge باید دست‌نخورده بماند و فقط
-   قابل‌کلیک شود. */
+/* برچسب دسته = لینک hub موضوع؛ ظاهر badge دست‌نخورده می‌ماند و فقط
+   قابل‌کلیک می‌شود. */
 .news-detail__category-link {
   text-decoration: none;
 }
 
 .news-detail__category-link:hover,
 .news-detail__category-link:focus-visible {
-  text-decoration: underline;
+  background: #dfe9f3;
 }
 
-/* اخبار مرتبط: لینک‌سازی داخلی موضوعی. فهرست سبک (بدون تصویر) تا صفحهٔ خبر
-   سنگین نشود؛ هر ردیف یک مقصد خزش و یک مسیر ادامهٔ مطالعه است. */
-.news-detail__related {
-  margin-top: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--border);
-}
-
-.news-detail__related-head {
+.news-detail__header-actions {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
   flex-wrap: wrap;
-}
-
-.news-detail__related-title {
-  margin: 0;
-  font-size: 1.05rem;
-}
-
-.news-detail__related-hub,
-.news-detail__related-list a {
-  color: var(--brand-600);
-}
-
-.news-detail__related-hub {
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.news-detail__related-hub:hover,
-.news-detail__related-list a:hover {
-  text-decoration: underline;
-}
-
-.news-detail__related-subtitle {
-  margin: var(--space-4) 0 0;
-  font-size: 0.9rem;
-  color: var(--text-600);
-}
-
-.news-detail__related-list {
-  list-style: none;
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--space-2);
-}
-
-.news-detail__related-list li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-bottom: var(--space-2);
-  border-bottom: 1px dashed var(--border);
-}
-
-.news-detail__related-list li:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.news-detail__related-list a {
-  font-weight: 600;
-  line-height: 1.8;
-}
-
-.news-detail__related-date {
-  font-size: 0.78rem;
-  color: var(--text-400);
 }
 
 /* تنها لینک دوزبانهٔ سایت: رفتن به نسخهٔ فارسی/سوئدی همین خبر. */
 .news-detail__locale-link {
-  display: inline-block;
-  margin-bottom: 1.25rem;
-  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--brand-600);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .news-detail__locale-link:hover {
-  text-decoration: underline;
+  border-color: var(--brand-500);
+}
+
+/* حالت «خبر پیدا نشد» */
+.news-detail__back {
+  display: inline-block;
+  margin-top: var(--space-5);
+  font-size: 0.88rem;
+  color: var(--brand-600);
 }
 
 @media (max-width: 640px) {
-  .news-detail__title {
-    font-size: 1.35rem;
+  .news-detail__cover {
+    border-radius: var(--radius-md);
+  }
+
+  .news-detail__body {
+    font-size: 1rem;
+    line-height: 2.1;
   }
 }
 
 /* لینک‌های متنی خبر در موبایل هدف لمسی ۴۰px می‌گیرند. */
 @media (max-width: 860px) {
-  .news-detail__back-link,
   .news-detail__related-hub,
-  .news-detail__locale-link,
-  .news-detail__related-list a {
-    display: flex;
-    align-items: center;
+  .news-detail__locale-link {
     min-height: 40px;
   }
 }

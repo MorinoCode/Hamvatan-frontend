@@ -19,42 +19,6 @@
   box-shadow: var(--shadow-md);
 }
 
-.login-card__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.login-card__logo {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--brand-500);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 18px;
-}
-
-.login-card__brand div {
-  display: flex;
-  flex-direction: column;
-}
-
-.login-card__brand strong {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-900);
-}
-
-.login-card__brand span {
-  font-size: 14px;
-  color: var(--text-500);
-}
-
 .login-card__intro {
   margin-bottom: var(--space-5);
 }

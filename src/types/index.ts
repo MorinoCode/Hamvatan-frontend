@@ -110,6 +110,8 @@ export interface Job {
   applyUrl?: string
   /** فقط در صفحه جزئیات؛ جایگزین درخواست وقتی نشانی بیرونی ثبت نشده است. */
   contactEmail?: string
+  /** فقط در صفحه جزئیات؛ شماره تماس اختیاری آگهی‌دهنده (E.164). */
+  contactPhone?: string
   /** فقط در صفحه جزئیات؛ مهلت درخواست (validThrough). */
   expiresAt?: string
   /** فقط در صفحه جزئیات؛ لوگوی کارفرما برای hiringOrganization.logo. */

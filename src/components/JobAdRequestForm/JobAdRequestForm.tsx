@@ -289,6 +289,18 @@ function JobAdRequestDialog({ onClose }: { onClose: () => void }) {
             />
 
             <FormField
+              id="job-request-phone"
+              label="شماره تماس (اختیاری)"
+              type="tel"
+              value={values.contactPhone}
+              onChange={(event) => setValue('contactPhone', event.target.value)}
+              error={fieldErrors.contactPhone}
+              dir="ltr"
+              maxLength={40}
+              placeholder="070-123 45 67"
+            />
+
+            <FormField
               id="job-request-apply"
               label="نشانی درخواست (اختیاری)"
               value={values.applyUrl}

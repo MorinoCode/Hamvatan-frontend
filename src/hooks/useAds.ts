@@ -21,6 +21,8 @@ export function useAds(placement: AdPlacement, { limit }: { limit?: number } = {
     refetchOnWindowFocus: false,
   })
 
-  const ads = query.data?.[placement] ?? []
-  return { ...query, data: limit ? ads.slice(0, limit) : ads }
+  const raw = query.data?.[placement]
+  const ads = raw ?? []
+  // null از API = جایگاه در پنل خاموش است؛ AdSlot در این حالت هیچ قابی نمی‌سازد.
+  return { ...query, data: limit ? ads.slice(0, limit) : ads, isPlacementOff: raw === null }
 }

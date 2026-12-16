@@ -1,5 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Briefcase, Building2, CalendarDays, ExternalLink, Mail, MapPin, Phone, Wallet } from 'lucide-react'
+import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
+import DetailFacts from '@/components/DetailFacts/DetailFacts'
+import DetailLayout from '@/components/DetailLayout/DetailLayout'
+import RelatedSection from '@/components/RelatedSection/RelatedSection'
+import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import DetailErrorBoundary from '@/components/DetailErrorBoundary/DetailErrorBoundary'
 import DetailBreadcrumb from '@/components/DetailBreadcrumb/DetailBreadcrumb'
@@ -86,6 +92,9 @@ export default function JobDetailPage() {
   // فقط http(s)؛ `javascript:` و `data:` هرگز href نمی‌شوند.
   const applyHref = safeTargetUrl(job.applyUrl)
 
+  const typeLabel = findLabel(JOB_TYPES, job.type)
+  const cityLabel = job.city ? findLabel(CITIES, job.city.toLowerCase(), job.city) : null
+
   return (
     <div className="container page job-detail">
       <AdSlot placement={PLACEMENT.JOB_TOP} priority />
@@ -93,86 +102,118 @@ export default function JobDetailPage() {
       {/* همان مسیر BreadcrumbList: خانه → آگهی‌های کاری → آگهی. */}
       <DetailBreadcrumb kind="jobs" current={job.title} />
 
-      <header className="job-detail__header">
-        {findLabel(JOB_TYPES, job.type) && (
-          <span className="badge badge--accent">{findLabel(JOB_TYPES, job.type)}</span>
-        )}
-        <div className="job-detail__headline">
-          <h1 className="job-detail__title">{job.title}</h1>
-          <p className="job-detail__company">{job.company}</p>
-        </div>
-      </header>
+      <ArticleHeader
+        className="job-detail__header"
+        title={job.title}
+        eyebrow={typeLabel ? <span className="badge badge--accent">{typeLabel}</span> : null}
+        meta={[
+          { key: 'company', icon: <Building2 size={16} aria-hidden="true" />, text: job.company },
+          { key: 'date', icon: <CalendarDays size={16} aria-hidden="true" />, text: formatDate(job.publishedAt) },
+        ]}
+        aside={
+          // بازگشت به فهرست بالای صفحه و روبه‌روی تیتر، مثل صفحهٔ خبر
+          <ArrowFillButton to={ROUTE_PATTERNS.jobs} tone="light" className="job-detail__back-link">
+            بازگشت به آگهی‌های کاری
+          </ArrowFillButton>
+        }
+      />
 
-      <dl className="job-detail__facts">
-        <div>
-          <dt>دسته شغلی</dt>
-          <dd>{findLabel(JOB_CATEGORIES, job.category, '—')}</dd>
-        </div>
-        <div>
-          <dt>شهر</dt>
-          <dd>{findLabel(CITIES, job.city?.toLowerCase(), job.city ?? '—')}</dd>
-        </div>
-        <div>
-          <dt>حقوق</dt>
-          <dd>{job.salary ?? 'توافقی'}</dd>
-        </div>
-        <div>
-          <dt>تاریخ انتشار</dt>
-          <dd>{formatDate(job.publishedAt)}</dd>
-        </div>
-      </dl>
+      {/* ستون کناری: خلاصهٔ مشخصات، بعد «ارسال درخواست» و زیرش «گزارش این محتوا». */}
+      <DetailLayout
+        asideClassName="job-detail__actions"
+        aside={
+          <>
+            <DetailFacts
+              items={[
+                {
+                  key: 'category',
+                  label: 'دسته شغلی',
+                  value: findLabel(JOB_CATEGORIES, job.category, '—'),
+                  icon: <Briefcase size={17} />,
+                },
+                { key: 'city', label: 'شهر', value: cityLabel ?? '—', icon: <MapPin size={17} /> },
+                { key: 'salary', label: 'حقوق', value: job.salary ?? 'توافقی', icon: <Wallet size={17} /> },
+                // راه تماس مستقیم با آگهی‌دهنده، برای کسی که نمی‌خواهد از دکمهٔ
+                // «ارسال درخواست» استفاده کند؛ فقط وقتی ثبت شده باشد.
+                ...(job.contactEmail
+                  ? [
+                      {
+                        key: 'email',
+                        label: 'ایمیل آگهی‌دهنده',
+                        value: (
+                          <a
+                            className="detail-facts__link"
+                            href={`mailto:${encodeURIComponent(job.contactEmail)}`}
+                            dir="ltr"
+                          >
+                            {job.contactEmail}
+                          </a>
+                        ),
+                        icon: <Mail size={17} />,
+                      },
+                    ]
+                  : []),
+                ...(job.contactPhone
+                  ? [
+                      {
+                        key: 'phone',
+                        label: 'تلفن آگهی‌دهنده',
+                        value: (
+                          <a
+                            className="detail-facts__link"
+                            href={`tel:${job.contactPhone.replace(/[^\d+]/g, '')}`}
+                            dir="ltr"
+                          >
+                            {job.contactPhone}
+                          </a>
+                        ),
+                        icon: <Phone size={17} />,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
 
-      <section className="job-detail__section">
-        <h2 className="job-detail__section-title">شرح موقعیت شغلی</h2>
-        {paragraphs.map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
-      </section>
+            {applyHref ? (
+              <a className="btn btn--primary" href={applyHref} target="_blank" rel="noopener noreferrer">
+                ارسال درخواست
+                <ExternalLink size={16} aria-hidden="true" />
+              </a>
+            ) : job.contactEmail ? (
+              <a className="btn btn--primary" href={`mailto:${encodeURIComponent(job.contactEmail)}`}>
+                ارسال درخواست با ایمیل
+              </a>
+            ) : null}
 
-      {Boolean(job.languages?.length) && (
+            <ReportContent targetType="job" targetId={job.id} targetTitle={job.title} />
+          </>
+        }
+      >
         <section className="job-detail__section">
-          <h2 className="job-detail__section-title">زبان مورد نیاز</h2>
-          <p>{job.languages?.join(' · ')}</p>
+          <h2 className="job-detail__section-title">شرح موقعیت شغلی</h2>
+          {paragraphs.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
         </section>
-      )}
 
-      <div className="job-detail__actions">
-        {applyHref ? (
-          <a
-            className="btn btn--primary"
-            href={applyHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ارسال درخواست
-            <span aria-hidden="true">↗</span>
-          </a>
-        ) : job.contactEmail ? (
-          <a className="btn btn--primary" href={`mailto:${encodeURIComponent(job.contactEmail)}`}>
-            ارسال درخواست با ایمیل
-          </a>
-        ) : null}
+        {Boolean(job.languages?.length) && (
+          <section className="job-detail__section">
+            <h2 className="job-detail__section-title">زبان مورد نیاز</h2>
+            <p className="job-detail__languages">{job.languages?.join(' · ')}</p>
+          </section>
+        )}
+      </DetailLayout>
 
-        {/* گزارش محتوا حالا یک دکمه است و کنار «ارسال درخواست» می‌نشیند؛ فرم
-            باز شده زیر همین ردیف تمام‌عرض باز می‌شود. */}
-        <ReportContent targetType="job" targetId={job.id} targetTitle={job.title} />
-
-        <Link to={ROUTE_PATTERNS.jobs} className="btn btn--ghost">
-          بازگشت به آگهی‌های کاری
-        </Link>
-      </div>
-
-      {/* «آگهی‌های مشابه» پایین‌ترین بخش صفحه است: بعد از ردیف دکمه‌ها
-          (ارسال درخواست/گزارش/بازگشت) می‌آید تا دکمه‌ها بالای آن بمانند. */}
+      {/* «آگهی‌های مشابه» تمام‌عرض پایین صفحه؛ card-grid در صفحهٔ پهن کنار هم و
+          در موبایل زیر هم است. */}
       {Boolean(similar.data?.length) && (
-        <section className="job-detail__section">
-          <h2 className="job-detail__section-title">آگهی‌های مشابه</h2>
+        <RelatedSection id="job-similar" title="آگهی‌های مشابه">
           <div className="card-grid">
             {similar.data!.map((item) => (
               <JobCard key={item.id} job={item} />
             ))}
           </div>
-        </section>
+        </RelatedSection>
       )}
     </div>
   )

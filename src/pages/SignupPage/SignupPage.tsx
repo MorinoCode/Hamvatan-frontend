@@ -7,6 +7,7 @@ import { useSignup, getFieldErrors } from '@/hooks/useAuth'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
 import PasswordField from '@/components/PasswordField/PasswordField'
+import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 
 export default function SignupPage() {
   useDocumentTitle('ثبت‌نام')
@@ -48,15 +49,7 @@ export default function SignupPage() {
   return (
     <div className="signup-page">
       <div className="signup-card">
-        <div className="signup-card__brand">
-          <span className="signup-card__logo" aria-hidden="true">
-            T
-          </span>
-          <div>
-            <strong>Hamvatan.se</strong>
-            <span>ثبت‌نام کاربر جدید</span>
-          </div>
-        </div>
+        <AuthBrand />
 
         <div className="signup-card__intro">
           <h1>ثبت‌نام</h1>

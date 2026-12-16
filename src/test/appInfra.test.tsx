@@ -71,6 +71,19 @@ describe('lazyPage و preloadRoute', () => {
     expect(entry.load()).toBe(first)
   })
 
+  it('اگر چانک یک‌بار نیاید، promise ردشده نمی‌ماند و تلاش بعدی دوباره بارگذاری می‌کند', async () => {
+    const load = vi
+      .fn<() => Promise<{ default: () => React.JSX.Element }>>()
+      .mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
+      .mockResolvedValue({ default: () => <p>صفحهٔ بعد از خطا</p> })
+    const entry = lazyPage(load)
+    await expect(entry.load()).rejects.toThrow('Failed to fetch')
+    await entry.load()
+    expect(load).toHaveBeenCalledTimes(2)
+    render(<entry.component />)
+    expect(screen.getByText('صفحهٔ بعد از خطا')).toBeInTheDocument()
+  })
+
   it('همهٔ الگوهای مسیر چانک درست را بارگذاری می‌کنند و مسیر ناشناخته ۴۰۴ است', async () => {
     const paths = [
       '/',
@@ -108,7 +121,7 @@ describe('App', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
-    expect(screen.getByRole('heading', { name: /خبر روز سوئد/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /کسب‌وکار ایرانیان سوئد/ })).toBeInTheDocument()
   })
 
   it('مسیر ناشناخته صفحهٔ ۴۰۴ را نشان می‌دهد', async () => {

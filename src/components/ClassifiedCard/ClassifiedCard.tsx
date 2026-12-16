@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import CardStats from '@/components/CardStats/CardStats'
 import HighlightText from '@/components/HighlightText/HighlightText'
 import { ROUTES } from '@/config/routes'
 import { CITIES, CLASSIFIED_CATEGORIES, findLabel } from '@/constants/categories'
@@ -39,26 +40,30 @@ export default function ClassifiedCard({ item, highlight }: ClassifiedCardProps)
           />
         </div>
       )}
+      {/* تیتر و دستهٔ آگهی در یک خط: برچسب روبه‌روی تیتر، تا بالای کارت فضای اضافه نگیرد */}
       <div className="classified-card__head">
-        <span className="badge">{categoryLabel}</span>
-        {cityLabel && <span className="classified-card__city">{cityLabel}</span>}
+        <h3 className="classified-card__title">
+          <Link to={ROUTES.classifiedDetail(item.slug)}>
+            <HighlightText text={item.title} query={highlight} />
+          </Link>
+        </h3>
+        {categoryLabel && <span className="badge">{categoryLabel}</span>}
       </div>
-
-      <h3 className="classified-card__title">
-        <Link to={ROUTES.classifiedDetail(item.slug)}>
-          <HighlightText text={item.title} query={highlight} />
-        </Link>
-      </h3>
 
       {/* فهرست فقط summary می‌آورد؛ description برای کش/پاسخ قدیمی fallback است. */}
       <p className="classified-card__description">
         <HighlightText text={item.summary ?? item.description} query={highlight} />
       </p>
 
-      <div className="classified-card__footer">
-        {item.price && <span className="classified-card__price">{item.price}</span>}
-        <span className="classified-card__date">{formatDate(item.publishedAt)}</span>
-      </div>
+      {/* ردیف آمار مشترک با کارت خبر و کار: شهر، قیمت، و تاریخ در انتها (چپ) */}
+      <CardStats
+        className="classified-card__footer"
+        items={[
+          { label: 'شهر', value: cityLabel, className: 'classified-card__city' },
+          { label: 'قیمت', value: item.price, className: 'classified-card__price' },
+          { label: 'انتشار', value: formatDate(item.publishedAt), end: true },
+        ]}
+      />
 
       {/* کل کارت در دسکتاپ کلیک‌پذیر است (نه فقط تیتر)؛ لینک تکراری، نامرئی و
           از ترتیب tab بیرون است. در موبایل CSS پنهانش می‌کند. */}

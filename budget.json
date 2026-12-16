@@ -19,14 +19,15 @@
     "Phase 4 Week 2: افزودن بخش‌های coreWebVitals، apiLatency، buildTime برای مانیتورینگ عملکرد.",
     "distBytes 732000 → 745000: ajustamento de orçamento pós-mudanças de TypeScript e refatoração de hooks (adKeys prefetch, taxonomy hooks) — ~13KB adicionais.",
     "totalJsGzipBytes 200000 → 204000: mesma razão — buffer para não-determinismo do minifier após refatoração de código.",
-    "distBytes 745000 → 750000: margem de segurança final (2.4KB) para variações de build."
+    "distBytes 745000 → 750000: margem de segurança final (2.4KB) para variações de build.",
+    "به‌روزرسانی پایهٔ هِرو تعاملی هم‌وطن (HeroBackground + gaze-frames.json؛ ویدیوی /hero-scrub.mp4 جدا از باندل JS/CSS و تصویر محاسبه می‌شود): totalJsGzipBytes 204000→208000، distBytes 750000→758000."
   ],
   "performance": {
     "initialJsGzipBytes": 130000,
     "initialCssGzipBytes": 4500,
-    "totalJsGzipBytes": 204000,
+    "totalJsGzipBytes": 208000,
     "largestAssetBytes": 251000,
-    "distBytes": 750000
+    "distBytes": 758000
   },
   "images": {
     "maxImageBytes": 120000,

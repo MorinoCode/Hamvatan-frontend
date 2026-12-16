@@ -123,8 +123,8 @@ describe('آرشیو دسته در مرورگر', () => {
     const params = fetchNewsMock.mock.calls[0]?.[0] as ListQuery
     expect(params).toEqual({ category: 'migration', limit: 20, cursor: undefined, q: undefined })
 
-    // چیپ‌ها لینک واقعی‌اند: از همه به آرشیو، از هر دسته به مسیر خودش.
-    const links = [...document.querySelectorAll('.chip-row a')].map((link) => link.getAttribute('href'))
+    // گزینه‌های منوی دسته لینک واقعی‌اند: از همه به آرشیو، از هر دسته به مسیر خودش.
+    const links = [...document.querySelectorAll('.filter-dropdown__menu a')].map((link) => link.getAttribute('href'))
     expect(links[0]).toBe('/news')
     expect(links).toContain('/news/category/rules')
   })

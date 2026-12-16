@@ -1,8 +1,38 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
-import { APP_NAME } from './src/config/brand'
+import { defineConfig, type Plugin, type ProxyOptions } from 'vite'
+import { APP_NAME } from './src/config/brand.ts'
+
+const API_PROXY_TARGET = process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000'
+
+function createApiProxy(target: string): ProxyOptions {
+  let lastLoggedAt = 0
+  return {
+    target,
+    changeOrigin: false,
+    configure(proxy) {
+      proxy.on('error', (error, req, res) => {
+        const now = Date.now()
+        if (now - lastLoggedAt > 5000) {
+          lastLoggedAt = now
+          console.warn(
+            `[vite-proxy] Backend at ${target} is unreachable (${req.url ?? '/api'}): ${error.message}. Start backend with "npm --prefix backend run dev".`,
+          )
+        }
+        if ('writeHead' in res && !res.headersSent) {
+          res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' })
+          res.end(
+            JSON.stringify({
+              message: 'سرور API در دسترس نیست؛ لطفاً سرور backend را اجرا کنید.',
+              code: 'backend_unavailable',
+            }),
+          )
+        }
+      })
+    },
+  }
+}
 
 // نام برند در index.html از همان منبع کد (src/config/brand.ts) پر می‌شود؛
 // بنابراین عنوان/توضیح اولیه برای سئو و اولین پینت درست است و نسخه‌ی دوم editable ندارد.
@@ -56,20 +86,14 @@ export default defineConfig(({ isSsrBuild }) => ({
     },
     // درخواست‌های /api به بک‌اند می‌رسد؛ همین‌طور کوکی نشست same-origin می‌ماند.
     proxy: {
-      '/api': {
-        target: process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000',
-        changeOrigin: false,
-      },
+      '/api': createApiProxy(API_PROXY_TARGET),
     },
   },
   // پیش‌نمایش باندل ساخته‌شده (هارنس UI) هم مثل dev باید /api را پروکسی کند.
   preview: {
     host: '127.0.0.1',
     proxy: {
-      '/api': {
-        target: process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000',
-        changeOrigin: false,
-      },
+      '/api': createApiProxy(API_PROXY_TARGET),
     },
   },
   build: {

@@ -54,7 +54,6 @@ export default function ChatWidget() {
         >
           <span className="chat__launcher-ring" aria-hidden="true" />
           <RobotAvatar size={58} className="chat__launcher-robot" />
-          <span className="chat__launcher-dot" aria-hidden="true" />
           <span className="chat__launcher-label" aria-hidden="true">
             {copy.agent}
           </span>

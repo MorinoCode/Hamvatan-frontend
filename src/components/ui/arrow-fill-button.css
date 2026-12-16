@@ -1,0 +1,129 @@
+/*
+ * دکمهٔ فلش‌دار با پرشدن دایره. دایره در انتهای خط (سمت چپ در RTL) است؛
+ * inset و clip-path فیزیکی‌اند، پس «چپ» = فاصلهٔ انتها و «راست» = بقیهٔ عرض.
+ */
+.afb {
+  --afb-bg: var(--brand-700);
+  --afb-text: #fff;
+  --afb-fill: var(--accent-500);
+  --afb-fill-text: var(--brand-900);
+  --afb-circle: 30px;
+  --afb-end: 5px;
+  --afb-cy: calc((100% - var(--afb-circle)) / 2);
+  --afb-ease: cubic-bezier(0.785, 0.135, 0.15, 0.86);
+  --afb-closed: var(--afb-cy) calc(100% - var(--afb-end) - var(--afb-circle)) var(--afb-cy) var(--afb-end);
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding-inline: 18px calc(var(--afb-circle) + var(--afb-end) + 12px);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--afb-bg);
+  color: var(--afb-text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.afb--light {
+  --afb-bg: var(--brand-50);
+  --afb-text: var(--brand-700);
+  --afb-fill: var(--brand-700);
+  --afb-fill-text: #fff;
+}
+
+.afb:hover {
+  text-decoration: none;
+}
+
+.afb__label {
+  position: relative;
+  z-index: 1;
+  padding-bottom: 1px;
+}
+
+.afb__fill {
+  position: absolute;
+  z-index: 2;
+  inset: var(--afb-closed);
+  border-radius: 999px;
+  background: var(--afb-fill);
+  pointer-events: none;
+  transition: inset 0.45s var(--afb-ease);
+}
+
+.afb__label--fill {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding-inline: 18px calc(var(--afb-circle) + var(--afb-end) + 12px);
+  color: var(--afb-fill-text);
+  clip-path: inset(var(--afb-closed));
+  pointer-events: none;
+  transition: clip-path 0.45s var(--afb-ease);
+}
+
+.afb__circle {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: var(--afb-end);
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--afb-circle);
+  height: var(--afb-circle);
+  border-radius: 50%;
+  background: var(--afb-fill);
+  color: var(--afb-fill-text);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.afb__circle svg {
+  transition: transform 0.45s var(--afb-ease);
+}
+
+.afb:hover .afb__fill,
+.afb:focus-visible .afb__fill,
+.afb[data-pressed='true'] .afb__fill {
+  /* ۱px بیرون‌تر تا لبهٔ رنگ زمینه دور دکمه دیده نشود */
+  inset: -1px;
+}
+
+.afb:hover .afb__label--fill,
+.afb:focus-visible .afb__label--fill,
+.afb[data-pressed='true'] .afb__label--fill {
+  clip-path: inset(0);
+}
+
+.afb:hover .afb__circle svg,
+.afb:focus-visible .afb__circle svg,
+.afb[data-pressed='true'] .afb__circle svg {
+  transform: translateX(-3px);
+}
+
+.afb:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .afb {
+    height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .afb__fill,
+  .afb__label--fill,
+  .afb__circle svg {
+    transition: none;
+  }
+}

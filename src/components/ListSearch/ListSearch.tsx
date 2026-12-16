@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import './ListSearch.css'
 
 interface ListSearchProps {
@@ -6,13 +6,15 @@ interface ListSearchProps {
   value: string
   onSearch: (value: string) => void
   placeholder: string
+  /** کنترل اضافه کنار دکمهٔ جست‌وجو، مثل منوی کشویی دسته‌ها */
+  children?: ReactNode
 }
 
 // تایپ با تأخیر کوتاه به سرور می‌رود تا هر کلید یک درخواست نسازد؛ عبارت
 // یک‌نویسه‌ای (و خالی‌نشده) فرستاده نمی‌شود چون سرور حداقل ۲ نویسه می‌خواهد.
 const DEBOUNCE_MS = 400
 
-export default function ListSearch({ value, onSearch, placeholder }: ListSearchProps) {
+export default function ListSearch({ value, onSearch, placeholder, children }: ListSearchProps) {
   const [draft, setDraft] = useState(value)
   const [syncedValue, setSyncedValue] = useState(value)
 
@@ -51,6 +53,7 @@ export default function ListSearch({ value, onSearch, placeholder }: ListSearchP
       <button type="submit" className="btn btn--ghost list-search__submit">
         جست‌وجو
       </button>
+      {children}
     </form>
   )
 }

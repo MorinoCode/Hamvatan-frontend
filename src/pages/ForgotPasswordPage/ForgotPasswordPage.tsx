@@ -6,6 +6,7 @@ import { ROUTES } from '@/config/routes'
 import { forgotPassword } from '@/services/authService'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
+import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 
 export default function ForgotPasswordPage() {
   useDocumentTitle('فراموشی رمز عبور')
@@ -40,13 +41,7 @@ export default function ForgotPasswordPage() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <div className="auth-card__brand">
-            <span className="auth-card__logo" aria-hidden="true">T</span>
-            <div>
-              <strong>Hamvatan.se</strong>
-              <span>فراموشی رمز عبور</span>
-            </div>
-          </div>
+          <AuthBrand />
           <div className="auth-card__intro">
             <h1>ایمیل بازیابی ارسال شد</h1>
             <p>
@@ -71,13 +66,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="auth-card__brand">
-          <span className="auth-card__logo" aria-hidden="true">T</span>
-          <div>
-            <strong>Hamvatan.se</strong>
-            <span>فراموشی رمز عبور</span>
-          </div>
-        </div>
+        <AuthBrand />
         <div className="auth-card__intro">
           <h1>فراموشی رمز عبور</h1>
           <p>ایمیل خود را وارد کنید تا لینک بازیابی به آن ارسال شود.</p>

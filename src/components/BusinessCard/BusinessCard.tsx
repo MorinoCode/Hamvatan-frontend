@@ -1,11 +1,11 @@
 import { Link, useLocation } from 'react-router-dom'
+import { ArrowLeft, BadgeCheck, MapPin, Store } from 'lucide-react'
 import HighlightText from '@/components/HighlightText/HighlightText'
 import ResponsiveImage from '@/components/ResponsiveImage/ResponsiveImage'
 import { ROUTES } from '@/config/routes'
 import { useBusinessDetailPrefetch } from '@/hooks/useBusinessDetailPrefetch'
 import { LOGO_WIDTHS } from '@/lib/responsiveImage'
 import type { Business } from '@/types'
-import { businessInitials } from '@/utils/business'
 import './BusinessCard.css'
 
 interface BusinessCardProps {
@@ -40,8 +40,10 @@ export default function BusinessCard({ business, highlight }: BusinessCardProps)
             loading="lazy"
           />
         ) : (
+          // بدون لوگو: آیکون فروشگاه روی زمینهٔ آبی/زرد (حروف اول فارسی به هم
+          // می‌چسبیدند و کلمهٔ بی‌معنی می‌ساختند).
           <span className="business-card__avatar" aria-hidden="true">
-            {businessInitials(business.name)}
+            <Store size={24} strokeWidth={2} />
           </span>
         )}
 
@@ -51,16 +53,15 @@ export default function BusinessCard({ business, highlight }: BusinessCardProps)
               <HighlightText text={business.name} query={highlight} />
             </Link>
           </h3>
-          <div className="business-card__meta meta">
-            {business.categoryLabel && (
-              <span className="badge">{business.categoryLabel}</span>
-            )}
-            {business.cityLabel && <span>{business.cityLabel}</span>}
-            {business.isVerified && (
-              <span className="business-card__verified">تأییدشده</span>
-            )}
-          </div>
+          {business.categoryLabel && <p className="business-card__category">{business.categoryLabel}</p>}
         </div>
+
+        {business.isVerified && (
+          <span className="badge business-card__verified">
+            <BadgeCheck size={14} aria-hidden="true" />
+            تأییدشده
+          </span>
+        )}
       </div>
 
       {summary && (
@@ -69,10 +70,28 @@ export default function BusinessCard({ business, highlight }: BusinessCardProps)
         </p>
       )}
 
-      <Link to={ROUTES.businessDetail(business.slug)} className="business-card__link">
-        مشاهده پروفایل
-        <span aria-hidden="true">←</span>
-      </Link>
+      <div className="business-card__footer">
+        {business.cityLabel ? (
+          <span className="business-card__city">
+            <MapPin size={15} aria-hidden="true" />
+            {business.cityLabel}
+          </span>
+        ) : (
+          <span />
+        )}
+        <Link to={ROUTES.businessDetail(business.slug)} className="business-card__link">
+          مشاهده پروفایل
+          <ArrowLeft size={15} aria-hidden="true" />
+        </Link>
+      </div>
+
+      {/* کل کارت در دسکتاپ کلیک‌پذیر است؛ لینک تکراری نامرئی مثل کارت آگهی کاری. */}
+      <Link
+        className="card-hit-area"
+        to={ROUTES.businessDetail(business.slug)}
+        aria-hidden="true"
+        tabIndex={-1}
+      />
     </article>
   )
 }

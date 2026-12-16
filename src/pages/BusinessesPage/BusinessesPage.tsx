@@ -2,6 +2,7 @@ import { useLocation, useSearchParams } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import BusinessCard from '@/components/BusinessCard/BusinessCard'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterDropdown from '@/components/FilterDropdown/FilterDropdown'
 import ListSearch from '@/components/ListSearch/ListSearch'
 import Pagination from '@/components/Pagination/Pagination'
 import ListErrorBoundary from '@/components/ListErrorBoundary/ListErrorBoundary'
@@ -71,31 +72,25 @@ export default function BusinessesPage() {
         </p>
       </header>
 
-      <div className="chip-row">
-        <button
-          type="button"
-          className={`chip ${!activeCategory ? 'is-active' : ''}`}
-          onClick={() => selectCategory('')}
-        >
-          همه دسته‌ها
-        </button>
-        {categoriesData.categories.map((category) => (
-          <button
-            key={category.slug}
-            type="button"
-            className={`chip ${activeCategory === category.slug ? 'is-active' : ''}`}
-            onClick={() => selectCategory(category.slug)}
-          >
-            {category.label}
-          </button>
-        ))}
-      </div>
-
       <ListSearch
         value={activeSearch}
         onSearch={(value) => paging.setFilter('q', value)}
         placeholder="جست‌وجو در کسب‌وکارها"
-      />
+      >
+        {/* دسته‌ها در منوی کشویی مشترک، کنار دکمهٔ جست‌وجو (مثل کاریابی و آگهی‌ها) */}
+        <FilterDropdown
+          label="دسته‌های کسب‌وکار"
+          items={[
+            { key: 'all', label: 'همه دسته‌ها', onSelect: () => selectCategory(''), active: !activeCategory },
+            ...categoriesData.categories.map((category) => ({
+              key: category.slug,
+              label: category.label,
+              onSelect: () => selectCategory(category.slug),
+              active: activeCategory === category.slug,
+            })),
+          ]}
+        />
+      </ListSearch>
 
       {businesses.isPending && (
         <ListSkeleton variant="business" label="در حال دریافت کسب‌وکارها…" />

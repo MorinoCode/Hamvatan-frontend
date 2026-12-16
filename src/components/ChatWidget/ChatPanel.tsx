@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { X } from 'lucide-react'
 import { useChat } from '@/hooks/useChat'
 import { CHAT_COPY } from './chatCopy'
 import RobotAvatar from './RobotAvatar'
@@ -90,11 +91,8 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
             {copy.online} · {copy.agent}
           </span>
         </div>
-        <span className="chat__badge" aria-hidden="true">
-          AI
-        </span>
         <button type="button" className="chat__close" aria-label={copy.close} onClick={onClose}>
-          ×
+          <X size={18} strokeWidth={2.6} aria-hidden="true" />
         </button>
       </header>
 

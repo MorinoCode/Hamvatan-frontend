@@ -8,6 +8,7 @@ import { ROUTES } from '@/config/routes'
 import { resetPassword } from '@/services/authService'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import PasswordField from '@/components/PasswordField/PasswordField'
+import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 
 export default function ResetPasswordPage() {
   useDocumentTitle('بازیابی رمز عبور')
@@ -51,13 +52,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="auth-card__brand">
-          <span className="auth-card__logo" aria-hidden="true">T</span>
-          <div>
-            <strong>Hamvatan.se</strong>
-            <span>بازیابی رمز عبور</span>
-          </div>
-        </div>
+        <AuthBrand />
         <div className="auth-card__intro">
           <h1>بازیابی رمز عبور</h1>
           <p>رمز عبور جدید را وارد کنید.</p>

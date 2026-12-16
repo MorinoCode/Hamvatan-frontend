@@ -172,6 +172,8 @@ describe('فهرست اخبار — تغییر صفحه/دسته با کش قب�
 
     await screen.findByText('all#1')
 
+    // دسته‌ها در منوی کشویی‌اند: اول منو باز می‌شود.
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های خبر/ }))
     fireEvent.click(screen.getByRole('link', { name: 'مهاجرت و اقامت' }))
 
     // پاسخ دستهٔ تازه هنوز نرسیده: همان کارت‌ها هستند، لودر تمام‌صفحه نیست.
@@ -272,6 +274,8 @@ describe('فهرست اخبار — تغییر صفحه/دسته با کش قب�
     // صفحهٔ اول «مهاجرت» از قبل دیده شده است؛ تغییر دسته بدون placeholder انجام می‌شود
     // و cursor صفحهٔ بعد همان cursor دستهٔ قبلی است؛ کلید تازه باید prefetch شود.
     client.setQueryData(newsKeys.list({ category: 'migration', limit: 20 }), newsPage('migration', null))
+    // دسته‌ها در منوی کشویی‌اند: اول منو باز می‌شود.
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های خبر/ }))
     fireEvent.click(screen.getByRole('link', { name: 'مهاجرت و اقامت' }))
 
     await screen.findByText('migration#1')

@@ -2,53 +2,69 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  border-radius: var(--radius-lg);
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s ease;
 }
 
+.classified-card:hover {
+  transform: translateY(-3px);
+  border-color: #cfdbe8;
+  box-shadow: var(--shadow-md);
+}
+
+/* تصویر لبه‌به‌لبه بالای کارت، مثل کاور کارت خبر */
 .classified-card__image {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-1);
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   overflow: hidden;
   background: var(--surface-muted);
 }
 
 .classified-card__image img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  transition: transform 0.5s var(--ease-out);
 }
 
 .classified-card:hover .classified-card__image img {
-  transform: scale(1.05);
+  transform: scale(1.03);
 }
 
 .classified-card__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
-.classified-card__city {
-  font-size: 0.78rem;
-  color: var(--text-400);
+.classified-card__head .badge {
+  flex: none;
+  margin-top: 3px;
 }
 
 .classified-card__title {
-  font-size: 1rem;
-}
-
-.classified-card__title a:hover {
-  color: var(--brand-600);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
 }
 
 .classified-card__title a {
   transition: color 0.18s ease;
 }
 
+.classified-card__title a:hover {
+  color: var(--brand-600);
+}
+
 .classified-card__description {
+  margin-bottom: var(--space-1);
   font-size: 0.86rem;
   color: var(--text-700);
   line-height: 1.9;
@@ -58,28 +74,22 @@
   overflow: hidden;
 }
 
-.classified-card__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
+/* قیمت مهم‌ترین مقدار آگهی است: آبی و کمی پررنگ‌تر */
+.classified-card__price dd {
+  color: var(--brand-600);
+  font-weight: 800;
 }
 
 .classified-card__price {
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--brand-50);
-  color: var(--brand-700);
-  font-size: 0.83rem;
-  font-weight: 700;
+  flex: 0 1 auto;
 }
 
-.classified-card__date {
-  font-size: 0.75rem;
-  color: var(--text-400);
+@media (prefers-reduced-motion: reduce) {
+  .classified-card,
+  .classified-card:hover {
+    transition: none;
+    transform: none;
+  }
 }
 
 /*

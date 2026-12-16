@@ -64,6 +64,13 @@ describe('useAds', () => {
     expect(fetchAdsBoard).toHaveBeenCalledWith({ placements: 'news-top', signal: expect.any(AbortSignal) })
   })
 
+  it('جایگاه خاموش (null از API) را با isPlacementOff علامت می‌زند', async () => {
+    vi.mocked(fetchAdsBoard).mockResolvedValue({ 'news-top': null } as never)
+    const { result } = renderHook(() => useAds('news-top'), { wrapper })
+    await waitFor(() => expect(result.current.isPlacementOff).toBe(true))
+    expect(result.current.data).toEqual([])
+  })
+
   it('جایگاه خالی را با آرایهٔ خالی و بدون درخواست می‌دهد', () => {
     const { result } = renderHook(() => useAds('' as never), { wrapper })
     expect(result.current.data).toEqual([])

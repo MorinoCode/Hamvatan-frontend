@@ -1,7 +1,8 @@
 import { useEffect, Fragment } from 'react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterDropdown from '@/components/FilterDropdown/FilterDropdown'
 import ListSearch from '@/components/ListSearch/ListSearch'
 import NewsCard from '@/components/NewsCard/NewsCard'
 import Pagination from '@/components/Pagination/Pagination'
@@ -151,26 +152,25 @@ export default function NewsPage() {
         </section>
       )}
 
-      <nav className="chip-row" aria-label="دسته‌های خبر">
-        <Link className={`chip ${!activeCategory ? 'is-active' : ''}`} to={chipHref('')}>
-          همه
-        </Link>
-        {categoryChips.map((category) => (
-          <Link
-            key={category.slug}
-            className={`chip ${activeCategory === category.slug ? 'is-active' : ''}`}
-            to={chipHref(category.slug)}
-          >
-            {category.label}
-          </Link>
-        ))}
-      </nav>
-
       <ListSearch
         value={activeSearch}
         onSearch={(value) => paging.setFilter('q', value)}
         placeholder="جست‌وجو در اخبار"
-      />
+      >
+        {/* دسته‌ها در منوی کشویی مشترک، کنار دکمهٔ جست‌وجو (مثل صفحهٔ کار) */}
+        <FilterDropdown
+          label="دسته‌های خبر"
+          items={[
+            { key: 'all', label: 'همه دسته‌ها', to: chipHref(''), active: !activeCategory },
+            ...categoryChips.map((category) => ({
+              key: category.slug,
+              label: category.label,
+              to: chipHref(category.slug),
+              active: activeCategory === category.slug,
+            })),
+          ]}
+        />
+      </ListSearch>
 
       {news.isPending && <ListSkeleton variant="news" label="در حال دریافت اخبار…" />}
 

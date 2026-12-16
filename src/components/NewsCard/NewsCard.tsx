@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import CardStats from '@/components/CardStats/CardStats'
 import HighlightText from '@/components/HighlightText/HighlightText'
 import ResponsiveImage from '@/components/ResponsiveImage/ResponsiveImage'
 import { ROUTES } from '@/config/routes'
@@ -31,6 +32,22 @@ export default function NewsCard({ item, variant = 'default', highlight }: NewsC
   // همان پس‌زمینهٔ آبی برند می‌ماند. کارت‌های عادی همان کاور ۱۶:۹ بالای متن را
   // دارند، چون در فهرست کنار هم می‌نشینند و پس‌زمینه‌شدن متن را ناخوانا می‌کند.
   const featuredCover = variant === 'featured' ? item.image : undefined
+
+  const meta = category ? (
+    <div className="news-card__meta meta">
+      <Link className="badge" to={ROUTES.news(category.slug)}>
+        {category.name}
+      </Link>
+    </div>
+  ) : null
+
+  const title = (
+    <h3 className="news-card__title">
+      <Link to={ROUTES.newsDetail(item.slug)}>
+        <HighlightText text={item.title} query={highlight} />
+      </Link>
+    </h3>
+  )
 
   return (
     // هندلرها روی کل کارت‌اند، نه فقط لینک عنوان: «قصد» همان لحظه‌ای است که
@@ -65,43 +82,56 @@ export default function NewsCard({ item, variant = 'default', highlight }: NewsC
         </div>
       )}
 
-      {item.image && !featuredCover && (
-        <Link
-          className="news-card__media"
-          to={ROUTES.newsDetail(item.slug)}
-          tabIndex={-1}
-        >
-          <ResponsiveImage
-            src={item.image}
-            alt={item.imageAlt ?? ''}
-            sizes={NEWS_CARD_SIZES}
-            width={1200}
-            height={675}
-          />
-        </Link>
+      {/* کارت عادی با تصویر: دسته و تیتر روی تصویر می‌نشینند و خلاصه و آمار
+          زیر آن. بدون تصویر (و در کارت ویژه) همان چیدمان ساده. */}
+      {item.image && !featuredCover ? (
+        <div className="news-card__hero">
+          <Link
+            className="news-card__media"
+            to={ROUTES.newsDetail(item.slug)}
+            tabIndex={-1}
+          >
+            <ResponsiveImage
+              src={item.image}
+              alt={item.imageAlt ?? ''}
+              sizes={NEWS_CARD_SIZES}
+              width={1200}
+              height={675}
+            />
+          </Link>
+          <div className="news-card__overlay">
+            {meta}
+            {title}
+          </div>
+        </div>
+      ) : (
+        <>
+          {meta}
+          {title}
+        </>
       )}
 
-      <div className="news-card__meta meta">
-        {category && (
-          <Link className="badge" to={ROUTES.news(category.slug)}>
-            {category.name}
-          </Link>
-        )}
-        <span>{formatDate(item.publishedAt)}</span>
-        {item.readingTime && <span>{item.readingTime} دقیقه مطالعه</span>}
-      </div>
+      {item.excerpt && (
+        <p className="news-card__excerpt">
+          <HighlightText text={item.excerpt} query={highlight} />
+        </p>
+      )}
 
-      <h3 className="news-card__title">
-        <Link to={ROUTES.newsDetail(item.slug)}>
-          <HighlightText text={item.title} query={highlight} />
-        </Link>
-      </h3>
-
-      <p className="news-card__excerpt">
-        <HighlightText text={item.excerpt} query={highlight} />
-      </p>
-
-      {item.source && <span className="news-card__source">منبع: {item.source}</span>}
+      {/* ردیف آمار پایین کارت: منبع (راست)، تاریخ، زمان مطالعه (چپ). مقدار
+          درشت و برچسب کوچک زیرش، با خط جداکننده بین ستون‌ها. */}
+      <CardStats
+        className="news-card__stats"
+        items={[
+          { label: 'منبع', value: item.source, className: 'news-card__stat--source' },
+          { label: 'انتشار', value: formatDate(item.publishedAt) },
+          {
+            label: 'مطالعه',
+            value: item.readingTime ? `${item.readingTime} دقیقه مطالعه` : null,
+            end: true,
+            className: 'news-card__stat--reading',
+          },
+        ]}
+      />
 
       {/* کل کارت در دسکتاپ کلیک‌پذیر است، نه فقط تیتر/تصویر. این لینک تکراری
           و نامرئی است و از ترتیب tab بیرون (aria-hidden + tabIndex=-1)؛ در

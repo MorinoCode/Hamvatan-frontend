@@ -207,10 +207,18 @@ describe('buildListingPayload', () => {
       employmentType: 'remote',
       companyName: 'شرکت نمونه',
       contactEmail: 'ali@example.se',
+      contactPhone: null,
       applyUrl: null,
       salaryMin: 30000,
       salaryMax: null,
     })
+  })
+
+  it('شماره تماس اختیاری آگهی کاری را می‌فرستد و طولش را می‌سنجد', () => {
+    const payload = buildListingPayload({ ...job, contactPhone: ' 070-123 45 67 ' }, null)
+    expect(payload).toMatchObject({ contactPhone: '070-123 45 67' })
+    expect(validateListingForm({ ...job, contactPhone: '1'.repeat(41) }, null).contactPhone).toBeTruthy()
+    expect(validateListingForm(job, null).contactPhone).toBeUndefined()
   })
 
   it('برای حقوق نامعتبر null می‌گذارد', () => {

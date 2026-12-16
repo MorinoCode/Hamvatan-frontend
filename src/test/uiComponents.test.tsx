@@ -149,8 +149,11 @@ describe('NewsCard', () => {
       </MemoryRouter>,
     )
     expect(screen.getByAltText('تصویر خبر')).toBeInTheDocument()
-    expect(screen.getByText(/3 دقیقه مطالعه/)).toBeInTheDocument()
-    expect(screen.getByText(/منبع:/)).toBeInTheDocument()
+    // ردیف آمار پایین کارت: منبع، تاریخ انتشار و زمان مطالعه
+    expect(screen.getByText('3 دقیقه مطالعه')).toBeInTheDocument()
+    expect(screen.getByText('مطالعه')).toBeInTheDocument()
+    expect(container.querySelector('.news-card__stat--source dd')).toHaveTextContent('منبع')
+    expect(container.querySelector('.news-card__stat--reading')).not.toBeNull()
     expect(container.querySelector('.news-card--default')).not.toBeNull()
   })
 
@@ -172,8 +175,8 @@ describe('NewsCard', () => {
       </MemoryRouter>,
     )
     expect(container.querySelector('.news-card__media')).toBeNull()
-    expect(screen.queryByText(/دقیقه مطالعه/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/منبع:/)).not.toBeInTheDocument()
+    expect(container.querySelector('.news-card__stat--reading')).toBeNull()
+    expect(container.querySelector('.news-card__stat--source')).toBeNull()
     expect(container.querySelector('.news-card__meta .badge')).toBeNull()
   })
 })

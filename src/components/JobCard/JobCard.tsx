@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import CardStats from '@/components/CardStats/CardStats'
 import HighlightText from '@/components/HighlightText/HighlightText'
 import { ROUTES } from '@/config/routes'
 import { CITIES, JOB_TYPES, findLabel } from '@/constants/categories'
@@ -30,6 +31,7 @@ export default function JobCard({ job, highlight }: JobCardProps) {
       onPointerDown={prefetch.onPress}
       onTouchStart={prefetch.onPress}
     >
+      {/* تیتر و نوع همکاری در یک خط: برچسب روبه‌روی تیتر، تا بالای کارت فضای اضافه نگیرد */}
       <div className="job-card__head">
         <h3 className="job-card__title">
           <Link to={ROUTES.jobDetail(job.slug)}>
@@ -41,16 +43,20 @@ export default function JobCard({ job, highlight }: JobCardProps) {
 
       <p className="job-card__company">{job.company}</p>
 
-      <div className="job-card__meta meta">
-        {cityLabel && <span>{cityLabel}</span>}
-        {job.salary && <span>{job.salary}</span>}
-        <span>{formatDate(job.publishedAt)}</span>
-      </div>
-
       {/* فهرست فقط summary می‌آورد؛ description برای کش/پاسخ قدیمی fallback است. */}
       <p className="job-card__description">
         <HighlightText text={job.summary ?? job.description} query={highlight} />
       </p>
+
+      {/* ردیف آمار مشترک با کارت خبر: شهر، حقوق، و تاریخ انتشار در انتها (چپ) */}
+      <CardStats
+        className="job-card__meta"
+        items={[
+          { label: 'شهر', value: cityLabel },
+          { label: 'حقوق', value: job.salary, className: 'job-card__salary' },
+          { label: 'انتشار', value: formatDate(job.publishedAt), end: true },
+        ]}
+      />
 
       {/* کل کارت در دسکتاپ کلیک‌پذیر است (نه فقط تیتر). لینک تکراری و نامرئی
           است: aria-hidden و tabIndex=-1 تا صفحه‌خوان/صفحه‌کلید یک توقف

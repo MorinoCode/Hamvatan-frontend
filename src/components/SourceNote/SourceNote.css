@@ -1,0 +1,42 @@
+.source-note {
+  max-width: 100%;
+  color: var(--text-500);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.source-note:hover {
+  text-decoration: none;
+}
+
+.source-note__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-note strong {
+  color: var(--brand-700);
+  font-weight: 700;
+}
+
+.source-note__icon {
+  flex: 0 0 auto;
+  color: var(--brand-500);
+}
+
+.source-note__ext {
+  flex: 0 0 auto;
+  color: var(--text-400);
+}
+
+/* بدون نشانی منبع: همان ظاهر، ولی نه دکمهٔ قابل‌کلیک */
+.source-note--static {
+  cursor: default;
+}
+
+.source-note--static:hover {
+  transform: none;
+  border-color: var(--border);
+  box-shadow: var(--shadow-xs);
+}

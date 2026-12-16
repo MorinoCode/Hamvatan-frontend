@@ -59,18 +59,6 @@
   }
 }
 
-.chat__launcher-dot {
-  position: absolute;
-  inset-block-end: 1px;
-  inset-inline-start: 1px;
-  width: 13px;
-  height: 13px;
-  border: 2px solid var(--surface);
-  border-radius: 50%;
-  background: var(--success-600);
-  box-shadow: 0 0 0 3px rgba(31, 122, 77, 0.16);
-}
-
 .chat__launcher-label {
   position: absolute;
   left: calc(100% + 12px);

@@ -1,4 +1,11 @@
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { ArrowLeft, CalendarDays, Clock3, Languages } from 'lucide-react'
+import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
+import CompactNewsList from '@/components/CompactNewsList/CompactNewsList'
+import DetailLayout from '@/components/DetailLayout/DetailLayout'
+import RelatedSection from '@/components/RelatedSection/RelatedSection'
+import SourceNote from '@/components/SourceNote/SourceNote'
+import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import DetailErrorBoundary from '@/components/DetailErrorBoundary/DetailErrorBoundary'
 import DetailBreadcrumb from '@/components/DetailBreadcrumb/DetailBreadcrumb'
@@ -21,7 +28,6 @@ import { latestNewsQuery,
 } from '@/lib/relatedNews'
 import { formatDate } from '@/utils/format'
 import { ApiError } from '@/services/apiClient'
-import type { NewsItem } from '@/types'
 import './NewsDetailPage.css'
 
 /**
@@ -128,6 +134,9 @@ export default function NewsDetailPage() {
     )
   }
 
+  const svAttrs = isSv ? ({ lang: 'sv', dir: 'ltr' } as const) : undefined
+  const hasRelated = relatedItems.length > 0 || latestItems.length > 0 || Boolean(item.category)
+
   return (
     <article className="container page news-detail">
       <AdSlot placement={PLACEMENT.ARTICLE_TOP} />
@@ -138,41 +147,59 @@ export default function NewsDetailPage() {
         <DetailBreadcrumb kind="news" current={copy!.title} />
       </div>
 
-      <div className="news-detail__meta meta" {...persianMark}>
-        {/* برچسب دسته حالا لینک hub همان موضوع است: پیوند دوطرفهٔ فهرست↔جزئیات
-            (فهرست دسته هم به همین خبر لینک دارد) و یک مسیر خزش موضوعی. */}
-        {categoryName && item.category && (
-          <Link className="badge news-detail__category-link" to={ROUTES.news(item.category)}>
-            {categoryName}
-          </Link>
-        )}
-        <span>{formatDate(item.publishedAt)}</span>
-        {item.readingTime && (
-          <span>{isSv ? `${item.readingTime} min läsning` : `${item.readingTime} دقیقه مطالعه`}</span>
-        )}
-      </div>
-
-      <h1
-        className="news-detail__title"
-        {...(locale === 'sv' && copy?.hasSwedish ? { lang: 'sv', dir: 'ltr' as const } : {})}
-      >
-        {copy!.title}
-      </h1>
-      <p
-        className="news-detail__lead"
-        {...(locale === 'sv' && copy?.hasSwedish ? { lang: 'sv', dir: 'ltr' as const } : {})}
-      >
-        {copy?.excerpt || item.excerpt}
-      </p>
+      <ArticleHeader
+        className="news-detail__header"
+        title={copy!.title}
+        titleAttrs={svAttrs}
+        lead={copy?.excerpt || item.excerpt}
+        leadAttrs={svAttrs}
+        metaAttrs={persianMark}
+        eyebrow={
+          // برچسب دسته لینک hub همان موضوع است: پیوند دوطرفهٔ فهرست↔جزئیات.
+          categoryName && item.category ? (
+            <Link className="badge news-detail__category-link" to={ROUTES.news(item.category)}>
+              {categoryName}
+            </Link>
+          ) : null
+        }
+        meta={[
+          { key: 'date', icon: <CalendarDays size={16} aria-hidden="true" />, text: formatDate(item.publishedAt) },
+          ...(item.readingTime
+            ? [
+                {
+                  key: 'reading',
+                  icon: <Clock3 size={16} aria-hidden="true" />,
+                  text: isSv ? `${item.readingTime} min läsning` : `${item.readingTime} دقیقه مطالعه`,
+                },
+              ]
+            : []),
+        ]}
+        aside={
+          // «همهٔ اخبار» بالای صفحه و روبه‌روی متا/تیتر تا برگشت به فهرست همیشه دم دست باشد.
+          <div className="news-detail__header-actions" {...persianMark}>
+            {copy?.hasSwedish && (
+              <Link
+                className="news-detail__locale-link"
+                to={newsDetailPath(item.slug, locale === 'sv' ? 'fa' : 'sv')}
+                lang={locale === 'sv' ? 'fa' : 'sv'}
+                hrefLang={locale === 'sv' ? 'fa' : 'sv'}
+              >
+                <Languages size={16} aria-hidden="true" />
+                {locale === 'sv' ? 'نسخهٔ فارسی' : 'Svensk version'}
+              </Link>
+            )}
+            <ArrowFillButton to={ROUTE_PATTERNS.news} tone="light" className="news-detail__back-link">
+              همهٔ اخبار
+            </ArrowFillButton>
+          </div>
+        }
+      />
 
       {/* کاور همان تصویری است که og:image، twitter:image، NewsArticle.image و
-          image sitemap اعلام می‌کنند. alt از فرم پنل می‌آید (وقتی کاور هست
-          الزامی است)؛ ردیف‌های قدیمی که alt ندارند تزئینی می‌مانند تا صفحه‌خوان
-          تیتر بالای تصویر را دو بار نخواند.
-          بالای صفحه است، پس eager و با fetchpriority بالا (LCP)؛ ابعاد اسمی
-          ۱۶:۹ همان قابی است که CSS با aspect-ratio رزرو می‌کند، پس چیدمان
-          نمی‌پرد (CLS صفر). srcset/sizes از `NEWS_COVER_SIZES` می‌آید و
-          `<link rel="preload">` سرور همان کاندید AVIF را با همان sizes اعلام
+          image sitemap اعلام می‌کنند. alt از فرم پنل می‌آید؛ ردیف‌های قدیمی
+          بدون alt تزئینی می‌مانند. بالای صفحه است، پس eager و با fetchpriority
+          بالا (LCP)؛ ابعاد اسمی ۱۶:۹ همان قابی است که CSS رزرو می‌کند (CLS صفر).
+          srcset/sizes از `NEWS_COVER_SIZES` می‌آید و preload سرور همان را اعلام
           می‌کند؛ `src/test/newsCoverPreload.test.ts` برابری دو طرف را می‌سنجد. */}
       {item.image && (
         <ResponsiveImage
@@ -187,84 +214,64 @@ export default function NewsDetailPage() {
         />
       )}
 
-      {copy?.hasSwedish && (
-        <Link
-          className="news-detail__locale-link"
-          to={newsDetailPath(item.slug, locale === 'sv' ? 'fa' : 'sv')}
-          lang={locale === 'sv' ? 'fa' : 'sv'}
-          hrefLang={locale === 'sv' ? 'fa' : 'sv'}
-        >
-          {locale === 'sv' ? 'نسخهٔ فارسی' : 'Svensk version'}
-        </Link>
-      )}
-
-      <div className="news-detail__body" {...(isSv ? { lang: 'sv', dir: 'ltr' } : {})}>
-        {(copy?.body ?? item.body)?.map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
-      </div>
-
-      {item.source && (
-        <p className="news-detail__source" {...(isSv ? { dir: 'auto' } : persianMark)}>
-          {isSv ? 'Källa' : 'منبع'}: {item.source}
-        </p>
-      )}
+      {/* ستون کناری: منبع و زیرش «گزارش این محتوا». */}
+      <DetailLayout
+        asideAttrs={persianMark}
+        aside={
+          <>
+            {item.source && (
+              <SourceNote
+                className="news-detail__source"
+                label={isSv ? 'Källa' : 'منبع'}
+                name={item.source}
+                url={item.sourceUrl}
+                textAttrs={isSv ? { lang: 'sv', dir: 'auto' } : undefined}
+              />
+            )}
+            <ReportContent targetType="news" targetId={item.id} targetTitle={item.title} />
+          </>
+        }
+      >
+        <div className="news-detail__body" {...(isSv ? { lang: 'sv', dir: 'ltr' } : {})}>
+          {(copy?.body ?? item.body)?.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
+        </div>
+      </DetailLayout>
 
       {/* لینک‌سازی داخلی موضوعی: ۳–۵ خبر هم‌دسته + بازگشت به hub همان دسته.
-          همهٔ متن‌ها فارسی‌اند، پس در صفحهٔ سوئدی هم lang/dir فارسی می‌گیرند. */}
-      {(relatedItems.length > 0 || latestItems.length > 0 || item.category) && (
-        <section className="news-detail__related" aria-labelledby="news-related" {...persianMark}>
-          <div className="news-detail__related-head">
-            <h2 className="news-detail__related-title" id="news-related">
-              {relatedItems.length > 0 ? 'اخبار مرتبط' : 'تازه‌ترین اخبار'}
-            </h2>
-            {categoryName && item.category && (
+          همهٔ متن‌ها فارسی‌اند، پس در صفحهٔ سوئدی هم lang/dir فارسی می‌گیرند.
+          در صفحهٔ پهن کارت‌ها کنار هم و در موبایل زیر هم‌اند. */}
+      {hasRelated && (
+        <RelatedSection
+          id="news-related"
+          attrs={persianMark}
+          title={relatedItems.length > 0 ? 'اخبار مرتبط' : 'تازه‌ترین اخبار'}
+          action={
+            categoryName && item.category ? (
               <Link className="news-detail__related-hub" to={ROUTES.news(item.category)}>
                 بیشتر از دستهٔ {categoryName}
+                <ArrowLeft size={16} aria-hidden="true" />
               </Link>
-            )}
-          </div>
-
-          {relatedItems.length > 0 && <RelatedList items={relatedItems} />}
+            ) : null
+          }
+        >
+          {relatedItems.length > 0 && (
+            <CompactNewsList items={relatedItems} layout="grid" className="news-detail__related-list" />
+          )}
 
           {latestItems.length > 0 && (
             <>
               {relatedItems.length > 0 && (
                 <h3 className="news-detail__related-subtitle">تازه‌ترین اخبار</h3>
               )}
-              <RelatedList items={latestItems} />
+              <CompactNewsList items={latestItems} layout="grid" className="news-detail__related-list" />
             </>
           )}
-        </section>
+        </RelatedSection>
       )}
 
-      <div {...persianMark}>
-        <ReportContent targetType="news" targetId={item.id} targetTitle={item.title} />
-      </div>
-
       <AdSlot placement={PLACEMENT.ARTICLE_BOTTOM} />
-
-      <Link to={ROUTE_PATTERNS.news} className="news-detail__back-link" {...persianMark}>
-        ← بازگشت به فهرست اخبار
-      </Link>
     </article>
-  )
-}
-
-/**
- * فهرست لینک‌های داخلی صفحهٔ خبر؛ فشرده و بدون تصویر تا صفحه سبک بماند.
- * همیشه نسخهٔ فارسیِ خبر لینک می‌شود: نسخهٔ سوئدی ممکن است وجود نداشته باشد و
- * آن نشانی ۳۰۲ بخورد.
- */
-function RelatedList({ items }: { items: NewsItem[] }) {
-  return (
-    <ul className="news-detail__related-list">
-      {items.map((entry) => (
-        <li key={entry.id}>
-          <Link to={newsDetailPath(entry.slug, 'fa')}>{entry.title}</Link>
-          <span className="news-detail__related-date">{formatDate(entry.publishedAt)}</span>
-        </li>
-      ))}
-    </ul>
   )
 }

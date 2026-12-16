@@ -309,6 +309,7 @@ export default function ListingStatusPage() {
             employmentType: draft.employmentType as ListingEmploymentType,
             companyName: draft.companyName,
             contactEmail: draft.contactEmail,
+            contactPhone: draft.contactPhone.trim() || null,
             applyUrl: draft.applyUrl.trim() || null,
             // اعتبارسنجی بالا undefined را رد کرده؛ فقط عدد یا null می‌ماند.
             salaryMin: salaryMin as number | null,
@@ -553,6 +554,15 @@ export default function ListingStatusPage() {
                   dir="ltr"
                   value={draft.contactEmail}
                   onChange={(event) => update('contactEmail', event.target.value)}
+                />
+              </Field>
+              <Field label="شماره تماس (اختیاری)" error={fieldErrors.contactPhone}>
+                <input
+                  type="tel"
+                  dir="ltr"
+                  value={draft.contactPhone}
+                  onChange={(event) => update('contactPhone', event.target.value)}
+                  maxLength={40}
                 />
               </Field>
               <Field label="نشانی درخواست (اختیاری)" error={fieldErrors.applyUrl}>

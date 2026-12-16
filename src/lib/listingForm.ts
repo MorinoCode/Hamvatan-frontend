@@ -79,6 +79,7 @@ export interface JobAdPayload {
   employmentType: ListingEmploymentType
   companyName: string
   contactEmail: string
+  contactPhone: string | null
   applyUrl: string | null
   salaryMin: number | null
   salaryMax: number | null
@@ -147,7 +148,6 @@ export function validateListingForm(
     if (lengthOf(values.contactName) < 2) errors.contactName = 'نام تماس را وارد کنید'
     else if (lengthOf(values.contactName) > 120) errors.contactName = 'نام تماس حداکثر ۱۲۰ نویسه است'
 
-    if (lengthOf(values.contactPhone) > 40) errors.contactPhone = 'شماره تماس حداکثر ۴۰ نویسه است'
 
     const amount = parseMoney(values.priceAmount)
     if (amount === undefined) {
@@ -190,6 +190,8 @@ export function validateListingForm(
       errors.salaryMin = 'حداقل حقوق نباید بیشتر از حداکثر باشد'
     }
   }
+
+  if (lengthOf(values.contactPhone) > 40) errors.contactPhone = 'شماره تماس حداکثر ۴۰ نویسه است'
 
   const email = values.contactEmail.trim().toLowerCase()
   if (email.length < 6 || email.length > 254 || !EMAIL_PATTERN.test(email)) {
@@ -243,6 +245,7 @@ export function buildListingPayload(
     employmentType: values.employmentType,
     companyName: values.companyName.trim(),
     contactEmail: values.contactEmail.trim().toLowerCase(),
+    contactPhone: optionalText(values.contactPhone),
     applyUrl: optionalText(values.applyUrl),
     salaryMin: typeof salaryMin === 'number' ? salaryMin : null,
     salaryMax: typeof salaryMax === 'number' ? salaryMax : null,

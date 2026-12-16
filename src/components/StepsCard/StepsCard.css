@@ -1,0 +1,77 @@
+/* کارت مراحل شماره‌دار */
+.steps-card {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.steps-card__title {
+  margin: 0 0 var(--space-4);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--brand-900);
+}
+
+.steps-card__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.steps-card__list li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-inline-start: 44px;
+  counter-increment: step;
+}
+
+.steps-card__list li::before {
+  content: counter(step, persian);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-50);
+  color: var(--brand-600);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.steps-card__list li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 14px;
+  top: 34px;
+  bottom: calc(-1 * var(--space-4) + 4px);
+  width: 2px;
+  background: var(--border);
+}
+
+.steps-card__list li:last-child::before {
+  background: var(--accent-500);
+  color: var(--brand-900);
+}
+
+.steps-card__list strong {
+  font-size: 14px;
+  color: var(--text-900);
+}
+
+.steps-card__list span {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-500);
+}

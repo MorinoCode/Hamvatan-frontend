@@ -36,6 +36,9 @@ export default function AdSlot({ placement, limit, className = '', priority = fa
   const ads = (query.data ?? []).filter((ad: Ad) => ad.id && (!meta || meta.formats.includes(ad.type)))
   const { isError, isPlaceholderData, refetch, isServerError } = useQueryError(query)
 
+  // جایگاهی که مدیر در پنل خاموش کرده: نه تبلیغ، نه جای‌خالی «اینجا جای تبلیغ شماست».
+  if (query.isPlacementOff) return null
+
   if (isError) {
     // در حالت خطا، قاب خالی با امکان تلاش دوباره نمایش می‌دهیم
     // placeholder نمایش نمی‌دهیم چون ممکن است فریب‌دهنده باشد (unsold inventory vs outage)
@@ -56,6 +59,10 @@ export default function AdSlot({ placement, limit, className = '', priority = fa
       </div>
     )
   }
+
+  // بدون تبلیغ و بدون جای‌خالی، قاب نسبت‌دار بنر فضای خالی بزرگی بالای صفحه
+  // می‌گذاشت؛ پس چیزی رندر نمی‌شود.
+  if (!query.isLoading && !ads.length && !showPlaceholder) return null
 
   return (
     <div className={`ad-slot ${className}`.trim()}>

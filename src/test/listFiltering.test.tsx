@@ -134,6 +134,7 @@ describe('فیلتر دسته روی فهرست‌های summary-only', () => {
     const signal = (fetchJobsMock.mock.calls[0][1] as { signal?: AbortSignal } | undefined)?.signal
     expect(signal).toBeInstanceOf(AbortSignal)
 
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های آگهی کاری/ }))
     fireEvent.click(screen.getByRole('button', { name: 'IT و برنامه‌نویسی' }))
 
     expect(await screen.findByText('خلاصهٔ it')).toBeInTheDocument()
@@ -149,6 +150,7 @@ describe('فیلتر دسته روی فهرست‌های summary-only', () => {
 
     expect(await screen.findByText('خلاصهٔ همه')).toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های آگهی متفرقه/ }))
     fireEvent.click(screen.getByRole('button', { name: 'خرید و فروش' }))
 
     expect(await screen.findByText('خلاصهٔ market')).toBeInTheDocument()

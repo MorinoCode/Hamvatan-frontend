@@ -78,3 +78,26 @@
   color: var(--danger-600);
   line-height: 1.6;
 }
+
+/* select: فلش سفارشی در انتهای خط (چپ در RTL، راست در LTR) تا با متن روی هم
+   نیفتد و در همهٔ مرورگرها یکی باشد. */
+select.form-field__input {
+  appearance: none;
+  padding-inline-end: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2324618f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+[dir='ltr'] select.form-field__input,
+select.form-field__input[dir='ltr'] {
+  background-position: right 14px center;
+}
+
+textarea.form-field__input {
+  min-height: 120px;
+  line-height: 1.9;
+  resize: vertical;
+}

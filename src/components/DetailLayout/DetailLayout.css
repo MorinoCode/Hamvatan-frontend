@@ -1,0 +1,58 @@
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-6, 32px) 48px;
+  align-items: start;
+  margin-top: var(--space-6, 32px);
+}
+
+.detail-layout--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.detail-layout__main {
+  min-width: 0;
+  max-width: 760px;
+}
+
+/* ستون کناری: بلوک‌ها زیر هم، دکمه‌ها تمام‌عرض، چسبان زیر هدر */
+.detail-layout__aside {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.detail-layout__aside > .btn,
+.detail-layout__aside > .report-content > .btn {
+  width: 100%;
+}
+
+/* خط/فاصلهٔ پیش‌فرض گزارش این‌جا لازم نیست */
+.detail-layout__aside > .report-content {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@media (max-width: 960px) {
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-layout__main {
+    max-width: none;
+  }
+
+  .detail-layout__aside {
+    position: static;
+    margin-top: var(--space-2);
+  }
+}
+
+@media (max-width: 640px) {
+  .detail-layout {
+    margin-top: var(--space-5);
+  }
+}

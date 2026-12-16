@@ -261,6 +261,18 @@ button {
   box-shadow: 0 14px 28px -14px rgba(18, 58, 99, 0.9);
 }
 
+.btn--gold {
+  background-image: linear-gradient(145deg, #f8ce56, var(--accent-500) 55%, var(--accent-600));
+  color: var(--brand-900);
+  box-shadow: 0 10px 22px -14px rgba(138, 100, 16, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn--gold:hover {
+  background-image: linear-gradient(145deg, #fbd96f, var(--accent-500) 50%, var(--accent-600));
+  color: var(--brand-900);
+  box-shadow: 0 14px 28px -14px rgba(138, 100, 16, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
 .btn--ghost {
   background: var(--surface);
   border-color: var(--border);

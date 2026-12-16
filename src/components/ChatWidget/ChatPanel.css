@@ -86,33 +86,32 @@
   box-shadow: 0 0 0 3px rgba(110, 231, 168, 0.18);
 }
 
-.chat__badge {
-  flex: 0 0 auto;
-  padding: 2px 7px;
-  border: 1px solid rgba(226, 178, 60, 0.55);
-  border-radius: 999px;
-  background: rgba(226, 178, 60, 0.16);
-  color: #f3d27a;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
 .chat__close {
   flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: none;
   border-radius: 50%;
-  background: transparent;
+  background: #e5484d;
   color: #fff;
-  font-size: 1.25rem;
-  line-height: 1;
+  box-shadow: 0 3px 10px rgba(229, 72, 77, 0.35);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .chat__close:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: #cc3a3f;
+  transform: scale(1.06);
+}
+
+.chat__close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 /* --- پیام‌ها -------------------------------------------------------------- */
@@ -136,14 +135,15 @@
   gap: var(--space-2);
 }
 
+/* RTL: دستیار در سمت شروع (راست) و کاربر در سمت پایان (چپ) */
 .chat__message--assistant {
-  align-self: flex-end;
+  align-self: flex-start;
   flex-direction: row;
   align-items: flex-end;
 }
 
 .chat__message--user {
-  align-self: flex-start;
+  align-self: flex-end;
 }
 
 .chat__message-robot {
@@ -223,7 +223,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  align-self: flex-end;
+  align-self: flex-start;
   padding: 8px 12px;
   border-radius: var(--radius-md);
   background: var(--surface);

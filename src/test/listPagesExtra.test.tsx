@@ -159,9 +159,11 @@ describe('JobsPage', () => {
     fetchJobsMock.mockResolvedValue(page([]))
     renderAt('/jobs?category=it&q=ab', <JobsPage />)
     expect(await screen.findByText('آگهی‌ای با این عبارت پیدا نشد')).toBeInTheDocument()
-    // chip دستهٔ فعال کلاس فعال دارد و کلیک «همه» فیلتر را برمی‌دارد.
+    // دسته‌ها در منوی کشویی‌اند: منو باز می‌شود و «همه» فیلتر را برمی‌دارد.
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های آگهی کاری/ }))
     fireEvent.click(screen.getByRole('button', { name: 'همه دسته‌ها' }))
     await waitFor(() => expect(fetchJobsMock.mock.calls.at(-1)?.[0]).toMatchObject({ category: undefined }))
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های آگهی کاری/ }))
     fireEvent.click(screen.getAllByRole('button', { name: /IT|فناوری/ })[0]!)
     await waitFor(() => expect(fetchJobsMock.mock.calls.at(-1)?.[0]).toMatchObject({ category: 'it' }))
   })
@@ -190,6 +192,7 @@ describe('ClassifiedsPage', () => {
     fetchClassifiedsMock.mockResolvedValue(page([]))
     renderAt('/classifieds?category=market', <ClassifiedsPage />)
     expect(await screen.findByText('آگهی‌ای در این دسته نیست')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های آگهی متفرقه/ }))
     fireEvent.click(screen.getByRole('button', { name: 'همه دسته‌ها' }))
     await waitFor(() =>
       expect(fetchClassifiedsMock.mock.calls.at(-1)?.[0]).toMatchObject({ category: undefined }),
@@ -224,10 +227,12 @@ describe('BusinessesPage', () => {
     fetchBusinessesMock.mockResolvedValue(page([]))
     renderAt('/businesses?q=zz', <BusinessesPage />)
     expect(await screen.findByText('کسب‌وکاری با این عبارت پیدا نشد')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های کسب‌وکار/ }))
     fireEvent.click(screen.getAllByRole('button', { name: /خدمات|سایر/ })[0]!)
     await waitFor(() => expect(fetchBusinessesMock.mock.calls.at(-1)?.[0].category).toBeTruthy())
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '50' } })
     await waitFor(() => expect(fetchBusinessesMock.mock.calls.at(-1)?.[0].limit).toBe(50))
+    fireEvent.click(screen.getByRole('button', { name: /دسته‌های کسب‌وکار/ }))
     fireEvent.click(screen.getByRole('button', { name: 'همه دسته‌ها' }))
   })
 })

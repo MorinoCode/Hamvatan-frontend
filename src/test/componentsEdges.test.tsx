@@ -65,6 +65,12 @@ describe('ad components', () => {
     expect(screen.getByRole('img')).toBeInTheDocument()
   })
 
+  it('AdSlot برای جایگاه خاموش هیچ قاب و جای‌خالی‌ای نمی‌سازد', () => {
+    vi.mocked(useAds).mockReturnValue({ data: [], isLoading: false, isPlacementOff: true } as never)
+    const { container } = render(<AdSlot placement="news-top" />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('AdSlot با دادهٔ undefined جایگاه خالی نشان می‌دهد', () => {
     vi.mocked(useAds).mockReturnValue({ data: undefined, isLoading: false } as never)
     const { container } = render(

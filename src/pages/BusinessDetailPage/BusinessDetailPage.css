@@ -1,152 +1,112 @@
+/* پروفایل کسب‌وکار: سرصفحه با لوگو (ArticleHeader)، دو ستون متن/کناری
+   (DetailLayout) و کسب‌وکارهای مشابه (RelatedSection)؛ همان زبان بصری صفحه‌های
+   خبر و آگهی. */
+
 .business-detail {
-  max-width: 980px;
+  max-width: 1120px;
 }
 
 .business-detail__header {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding-bottom: var(--space-5);
-  margin-bottom: var(--space-5);
-  border-bottom: 1px solid var(--border);
+  margin-block: var(--space-4) 0;
 }
 
 .business-detail__logo,
 .business-detail__avatar {
-  flex-shrink: 0;
-  width: 96px;
-  height: 96px;
+  width: 80px;
+  height: 80px;
   border-radius: var(--radius-lg);
 }
 
 .business-detail__logo {
   object-fit: cover;
   border: 1px solid var(--border);
-  background: var(--surface-muted);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .business-detail__avatar {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--brand-50);
-  color: var(--brand-600);
-  font-size: 1.6rem;
-  font-weight: 700;
+  overflow: hidden;
+  background: linear-gradient(145deg, var(--brand-500), var(--brand-700));
+  color: #fff;
+  box-shadow: 0 12px 24px -14px rgba(18, 58, 99, 0.8);
 }
 
-.business-detail__headline {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.business-detail__badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+/* گوشهٔ زرد: امضای آبی/زرد سایت، مثل کارت کسب‌وکار */
+.business-detail__avatar::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -14px;
+  inset-inline-start: -14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent-500);
 }
 
 .business-detail__verified {
+  gap: 4px;
+  background: #e7f5ee;
   color: var(--success-600);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.business-detail__title {
-  font-size: 1.7rem;
-  line-height: 1.5;
-}
-
-.business-detail__tagline {
-  color: var(--text-700);
-  font-size: 0.95rem;
-}
-
-.business-detail__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.business-detail__body {
-  font-size: 0.95rem;
-  line-height: 2.1;
-}
-
-.business-detail__body p {
-  margin-bottom: var(--space-4);
-}
-
-.business-detail__back-link {
-  display: inline-block;
-  margin-top: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px dashed var(--border);
-  color: var(--brand-600);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.business-detail__aside {
-  position: sticky;
-  top: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.business-detail__aside-title {
-  font-size: 0.95rem;
 }
 
 .business-detail__website {
-  width: 100%;
+  gap: var(--space-2);
 }
 
-.business-detail__aside-note {
-  font-size: 0.78rem;
-  color: var(--text-400);
-  line-height: 1.8;
+.business-detail__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: var(--text-900);
+  font-size: 1.04rem;
+  line-height: 2.15;
 }
 
-.business-detail__contact {
-  display: block;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-muted);
-  font-size: 0.82rem;
-  text-align: center;
-  word-break: break-all;
+.business-detail__section p {
+  margin: 0;
 }
 
-.business-detail__contact:hover {
-  border-color: var(--brand-500);
-  color: var(--brand-600);
+.business-detail__section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  color: var(--brand-900);
+  font-size: 1.1rem;
+  font-weight: 800;
 }
 
+.business-detail__section-title::before {
+  content: '';
+  width: 4px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--accent-500);
+}
+
+.business-detail__section .business-detail__empty {
+  color: var(--text-500);
+  font-size: 0.92rem;
+}
+
+/* حالت «پیدا نشد» */
 .business-detail__back {
-  padding-top: var(--space-4);
+  margin-top: var(--space-5);
 }
 
-@media (max-width: 800px) {
-  .business-detail__layout {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 640px) {
+  .business-detail__logo,
+  .business-detail__avatar {
+    width: 60px;
+    height: 60px;
   }
 
-  .business-detail__aside {
-    position: static;
-  }
-
-  .business-detail__header {
-    flex-direction: column;
-  }
-
-  .business-detail__title {
-    font-size: 1.3rem;
+  .business-detail__section {
+    font-size: 1rem;
+    line-height: 2.05;
   }
 }

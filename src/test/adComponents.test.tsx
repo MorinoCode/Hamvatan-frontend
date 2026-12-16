@@ -57,6 +57,11 @@ describe('AdSlot', () => {
     expect(screen.getByLabelText('جایگاه تبلیغات')).toBeInTheDocument()
   })
 
+  it('بدون آگهی و با showPlaceholder=false هیچ قابی (و فضای خالی) نمی‌گذارد', () => {
+    const { container } = render(<AdSlot placement="news-top" showPlaceholder={false} />)
+    expect(container.querySelector('.ad-slot')).toBeNull()
+  })
+
   it('آگهی‌های ناسازگار با فرمت جایگاه و بدون شناسه را دور می‌ریزد', () => {
     vi.mocked(useAds).mockReturnValue({
       data: [ad({ id: '' }), ad({ type: 'text-link' })],

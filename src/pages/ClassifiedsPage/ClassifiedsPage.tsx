@@ -4,6 +4,7 @@ import AdSlot from '@/components/AdSlot/AdSlot'
 import ClassifiedAdRequestForm from '@/components/ClassifiedAdRequestForm/ClassifiedAdRequestForm'
 import ClassifiedCard from '@/components/ClassifiedCard/ClassifiedCard'
 import EmptyState from '@/components/EmptyState/EmptyState'
+import FilterDropdown from '@/components/FilterDropdown/FilterDropdown'
 import ListSearch from '@/components/ListSearch/ListSearch'
 import Pagination from '@/components/Pagination/Pagination'
 import ListErrorBoundary from '@/components/ListErrorBoundary/ListErrorBoundary'
@@ -84,31 +85,25 @@ export default function ClassifiedsPage() {
         <ClassifiedAdRequestForm />
       </header>
 
-      <div className="chip-row">
-        <button
-          type="button"
-          className={`chip ${!activeCategory ? 'is-active' : ''}`}
-          onClick={() => selectCategory('')}
-        >
-          همه دسته‌ها
-        </button>
-        {categoriesData.categories.map((category) => (
-          <button
-            key={category.slug}
-            type="button"
-            className={`chip ${activeCategory === category.slug ? 'is-active' : ''}`}
-            onClick={() => selectCategory(category.slug)}
-          >
-            {category.label}
-          </button>
-        ))}
-      </div>
-
       <ListSearch
         value={activeSearch}
         onSearch={(value) => paging.setFilter('q', value)}
         placeholder="جست‌وجو در آگهی‌های متفرقه"
-      />
+      >
+        {/* دسته‌ها در منوی کشویی مشترک، کنار دکمهٔ جست‌وجو (مثل اخبار و کار) */}
+        <FilterDropdown
+          label="دسته‌های آگهی متفرقه"
+          items={[
+            { key: 'all', label: 'همه دسته‌ها', onSelect: () => selectCategory(''), active: !activeCategory },
+            ...categoriesData.categories.map((category) => ({
+              key: category.slug,
+              label: category.label,
+              onSelect: () => selectCategory(category.slug),
+              active: activeCategory === category.slug,
+            })),
+          ]}
+        />
+      </ListSearch>
 
       <SavedSearchAlert
         kind="classified"

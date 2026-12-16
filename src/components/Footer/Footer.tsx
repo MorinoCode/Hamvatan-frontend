@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { CLASSIFIED_CATEGORIES, NEWS_CATEGORIES } from '@/constants/categories'
+import { BRAND_WORDMARK } from '@/components/BrandLogo/BrandLogo'
 import { env } from '@/config/env'
 import { useNewsCategories } from '@/hooks/useNews'
 import './Footer.css'
@@ -19,7 +20,7 @@ export default function Footer() {
     <footer className="footer" lang="fa" dir="rtl">
       <div className="container footer__grid">
         <div className="footer__brand">
-          <span className="footer__logo">{env.appName}</span>
+          <span className="footer__logo">{BRAND_WORDMARK}</span>
           <p className="footer__text">
             خبر روز سوئد به فارسی، آگهی‌های کاریابی و آگهی‌های متفرقه برای جامعه ایرانی
             سوئد.

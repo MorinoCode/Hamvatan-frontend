@@ -1,0 +1,52 @@
+.card-stats {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-4);
+  margin: auto 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.card-stats__item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.card-stats__item + .card-stats__item {
+  padding-inline-start: var(--space-4);
+  border-inline-start: 1px solid var(--border);
+}
+
+.card-stats__item dd {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-700);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* برچسب‌ها (منبع، شهر، حقوق…) دیده نمی‌شوند و فقط مقدار نمایش داده می‌شود؛
+   برای صفحه‌خوان در DOM می‌مانند تا معنی هر مقدار گم نشود. */
+.card-stats__item dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ستون آخر (مثلاً زمان مطالعه یا تاریخ) به انتهای ردیف می‌رود، بدون خط جداکننده */
+.card-stats__item--end {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.card-stats__item.card-stats__item--end {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}

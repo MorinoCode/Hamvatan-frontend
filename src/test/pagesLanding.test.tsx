@@ -169,10 +169,9 @@ describe('HomePage', () => {
     expect(screen.getByText('خبر دوم')).toBeInTheDocument()
     expect(screen.getByText('شغل تست')).toBeInTheDocument()
     expect(screen.getByText('آگهی تست')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /خبر روز سوئد/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /کسب‌وکار ایرانیان سوئد/ })).toBeInTheDocument()
     // متن معرفی هر چهار بخش سایت را نام می‌برد: اخبار، کسب‌وکار، آگهی کاری و متفرقه.
-    expect(screen.getByText(/کسب‌وکارهای ایرانیان را بشناسید/)).toBeInTheDocument()
-    expect(screen.getByText(/آگهی‌های کاری و متفرقه/)).toBeInTheDocument()
+    expect(screen.getByText(/معرفی کسب‌وکارها و خرید و فروش/)).toBeInTheDocument()
   })
 
   it('حالت لودینگ هر سه بخش را نشان می‌دهد', () => {
@@ -506,10 +505,114 @@ describe('AdvertisePage و HomeHero', () => {
     expect(screen.getByRole('button', { name: 'ارسال درخواست' })).toBeInTheDocument()
   })
 
-  it('هیرو لینک اخبار دارد', () => {
+  it('هیرو دکمهٔ اخبار و نشان پلتفرم ندارد', () => {
     renderAt('/', <HomeHero />)
-    const links = screen.getAllByRole('link', { name: 'خواندن اخبار' })
-    expect(links.length).toBeGreaterThanOrEqual(1)
-    expect(links[0]).toHaveAttribute('href', '/news')
+    expect(screen.queryByRole('link', { name: 'خواندن اخبار' })).not.toBeInTheDocument()
+    expect(screen.queryByText('پلتفرم فارسی‌زبانان سوئد')).not.toBeInTheDocument()
+  })
+
+  it('ویدیوی تعاملی هِرو در دسکتاپ جهت نگاه را با حرکت نشانگر تنظیم می‌کند', () => {
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb) => {
+        cb(0)
+        return 1
+      })
+    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
+    const matchMediaOrig = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    try {
+      const { container } = renderAt('/', <HomeHero />)
+      const wrapper = container.querySelector('.home-hero__media')
+      const video = container.querySelector('.home-hero__media video') as HTMLVideoElement | null
+      expect(wrapper).toHaveAttribute('aria-hidden', 'true')
+      expect(video).not.toBeNull()
+      expect(video).toHaveAttribute('src', '/hero-scrub.mp4')
+      expect(video).toHaveAttribute('preload', 'auto')
+      expect(video).not.toHaveAttribute('controls')
+      expect(video!.muted).toBe(true)
+
+      Object.defineProperty(video!, 'readyState', { value: 4, configurable: true })
+      Object.defineProperty(video!, 'duration', { value: 7.041667, configurable: true })
+      Object.defineProperty(video!, 'seeking', { value: false, configurable: true })
+      vi.spyOn(video!, 'getBoundingClientRect').mockReturnValue({
+        left: 0,
+        top: 0,
+        width: 1920,
+        height: 1080,
+        right: 1920,
+        bottom: 1080,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      })
+      const pauseMock = vi.spyOn(video!, 'pause').mockImplementation(() => {})
+
+      fireEvent(video!, new Event('loadeddata'))
+      expect(pauseMock).toHaveBeenCalled()
+
+      // مرکز چشم‌ها در فریم 1920x1080 نقطهٔ (948, 418) است.
+      const cases: Array<[string, number, number, number]> = [
+        ['راست', 1248, 418, 2.54167 + 1 / 240],
+        ['پایین', 948, 718, 0.33333 + 1 / 240],
+        ['چپ', 648, 418, 1.0 + 1 / 240],
+        ['بالا', 948, 118, 1.70833 + 1 / 240],
+      ]
+
+      for (const [, x, y, expectedTime] of cases) {
+        const ev = new Event('pointermove') as PointerEvent
+        Object.defineProperty(ev, 'clientX', { value: x })
+        Object.defineProperty(ev, 'clientY', { value: y })
+        window.dispatchEvent(ev)
+        expect(video!.currentTime).toBeCloseTo(expectedTime, 2)
+      }
+    } finally {
+      window.matchMedia = matchMediaOrig
+      rafSpy.mockRestore()
+      cancelSpy.mockRestore()
+    }
+  })
+
+  it('در موبایل پخش حلقه فعال می‌شود و با prefers-reduced-motion متوقف می‌ماند', () => {
+    const matchMediaOrig = window.matchMedia
+    let reduced = false
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width: 700px') ? true : query.includes('reduced-motion') ? reduced : false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+
+    try {
+      const { container, unmount } = renderAt('/', <HomeHero />)
+      const video = container.querySelector('.home-hero__media video') as HTMLVideoElement
+      Object.defineProperty(video, 'readyState', { value: 4, configurable: true })
+      const playMock = vi.spyOn(video, 'play').mockResolvedValue()
+
+      fireEvent(video, new Event('loadeddata'))
+      expect(video.loop).toBe(true)
+      expect(playMock).toHaveBeenCalled()
+      unmount()
+
+      reduced = true
+      const second = renderAt('/', <HomeHero />)
+      const video2 = second.container.querySelector('.home-hero__media video') as HTMLVideoElement
+      Object.defineProperty(video2, 'readyState', { value: 4, configurable: true })
+      const playMock2 = vi.spyOn(video2, 'play').mockResolvedValue()
+      const pauseMock2 = vi.spyOn(video2, 'pause').mockImplementation(() => {})
+      fireEvent(video2, new Event('loadeddata'))
+      expect(playMock2).not.toHaveBeenCalled()
+      expect(pauseMock2).toHaveBeenCalled()
+    } finally {
+      window.matchMedia = matchMediaOrig
+    }
   })
 })

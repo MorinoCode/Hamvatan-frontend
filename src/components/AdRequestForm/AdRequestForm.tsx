@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { CheckCircle2, Megaphone } from 'lucide-react'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
+import FormSection from '@/components/FormSection/FormSection'
 import { ROUTES } from '@/config/routes'
 import { submitAdRequest } from '@/services/adRequestsService'
 import { ApiError } from '@/services/apiClient'
@@ -69,6 +71,9 @@ export default function AdRequestForm() {
   if (receipt) {
     return (
       <div className="advertise__success" role="status">
+        <span className="advertise__success-icon" aria-hidden="true">
+          <CheckCircle2 size={40} />
+        </span>
         <span className="advertise__success-badge">ثبت شد</span>
         <h2 className="advertise__success-title">درخواست تبلیغ شما ثبت شد</h2>
         <p className="advertise__success-text">{receipt.message}</p>
@@ -116,13 +121,12 @@ export default function AdRequestForm() {
 
   return (
     <form className="advertise__form" onSubmit={handleSubmit} noValidate>
-      <section className="advertise__section">
-        <h2 className="advertise__section-title">اطلاعات تماس</h2>
-        <p className="advertise__hint">
-          فرم را پر کنید؛ بعد از تماس، جایگاه و نحوهٔ نمایش تبلیغ را با هم نهایی می‌کنیم.
-        </p>
-
-        <div className="advertise__row">
+      <FormSection
+        title="اطلاعات تماس"
+        description="فرم را پر کنید؛ بعد از تماس، جایگاه و نحوهٔ نمایش تبلیغ را با هم نهایی می‌کنیم."
+        icon={<Megaphone size={20} />}
+      >
+        <div className="form-grid">
           <FormField
             id="ad-request-contact-name"
             label="نام"
@@ -143,7 +147,7 @@ export default function AdRequestForm() {
           />
         </div>
 
-        <div className="advertise__row">
+        <div className="form-grid">
           <FormField
             id="ad-request-phone"
             label="تلفن"
@@ -170,30 +174,28 @@ export default function AdRequestForm() {
           />
         </div>
 
-        <div className="advertise__field">
-          <label htmlFor="ad-request-message">پیام (اختیاری)</label>
+        <div className={`form-field${fieldErrors.message ? ' form-field--invalid' : ''}`}>
+          <label className="form-field__label" htmlFor="ad-request-message">
+            پیام (اختیاری)
+          </label>
           <textarea
             id="ad-request-message"
+            className="form-field__input"
             value={values.message}
             onChange={(event) => setValue('message', event.target.value)}
             rows={4}
             maxLength={1000}
             placeholder="دربارهٔ کسب‌وکار یا زمان مناسب تماس بنویسید"
           />
-          {fieldErrors.message && <p className="advertise__error">{fieldErrors.message}</p>}
+          {fieldErrors.message && <p className="form-field__error">{fieldErrors.message}</p>}
         </div>
-      </section>
+      </FormSection>
 
       <FormAlert>{formError}</FormAlert>
 
-      <div className="advertise__actions">
-        <button type="submit" className="btn btn--primary" disabled={submitting}>
-          {submitting ? 'در حال ارسال…' : 'ارسال درخواست'}
-        </button>
-        <p className="advertise__hint">
-          درخواست شما در پنل مدیریت ثبت می‌شود و بعد از تماس، جایگاه تبلیغ مشخص خواهد شد.
-        </p>
-      </div>
+      <button type="submit" className="btn btn--primary btn--block advertise__submit" disabled={submitting}>
+        {submitting ? 'در حال ارسال…' : 'ارسال درخواست'}
+      </button>
     </form>
   )
 }

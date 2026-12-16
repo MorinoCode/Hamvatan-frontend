@@ -1,0 +1,99 @@
+.article-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.article-header__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.article-header__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  color: var(--text-500);
+  font-size: 0.84rem;
+}
+
+.article-header__aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.article-header__meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.article-header__meta-item svg {
+  flex: 0 0 auto;
+  color: var(--brand-400);
+}
+
+/* تیتر: همان زبان بصری hero، سنگین و تیره با خط کوتاه آبی/زرد زیرش */
+.article-header__title {
+  position: relative;
+  margin: 0;
+  padding-block-end: var(--space-4);
+  color: var(--brand-900);
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.55;
+  max-width: 820px;
+  text-wrap: balance;
+}
+
+.article-header__title::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 72px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-500) 0 50%, var(--brand-500) 50% 100%);
+}
+
+.article-header__title[dir='ltr']::after {
+  background: linear-gradient(90deg, var(--brand-500) 0 50%, var(--accent-500) 50% 100%);
+}
+
+.article-header__lead {
+  margin: 0;
+  color: var(--text-700);
+  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.14rem);
+  line-height: 2.05;
+  max-width: min(62ch, 820px);
+}
+
+/* تیتر با تصویر کنارش (لوگوی کسب‌وکار) */
+.article-header__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.article-header__media {
+  flex: 0 0 auto;
+  display: inline-flex;
+}
+
+.article-header__title-row .article-header__title {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .article-header__title-row {
+    gap: var(--space-3);
+  }
+}

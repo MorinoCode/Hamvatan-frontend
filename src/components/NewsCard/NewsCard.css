@@ -66,11 +66,67 @@
   overflow: hidden;
 }
 
-.news-card__source {
-  margin-top: auto;
-  padding-top: var(--space-3);
-  font-size: 0.75rem;
-  color: var(--text-400);
+/* کارت عادی با تصویر: تیتر و دسته روی تصویر، روی گرادیان تیرهٔ پایین آن */
+.news-card__hero {
+  position: relative;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.news-card__hero .news-card__media {
+  margin: 0;
+  border-radius: 0;
+}
+
+.news-card__hero .news-card__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 27, 46, 0.35) 0%, rgba(7, 27, 46, 0) 30%),
+    linear-gradient(0deg, rgba(7, 27, 46, 0.92) 0%, rgba(7, 27, 46, 0.6) 45%, rgba(7, 27, 46, 0) 85%);
+  pointer-events: none;
+}
+
+.news-card__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-4);
+  pointer-events: none;
+}
+
+.news-card__overlay a {
+  pointer-events: auto;
+}
+
+.news-card__overlay .news-card__title {
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(7, 27, 46, 0.5);
+}
+
+.news-card__overlay .news-card__title a:hover {
+  color: var(--accent-500);
+}
+
+.news-card__overlay .badge {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--brand-700);
+  backdrop-filter: blur(6px);
+}
+
+.news-card__overlay .news-card__meta {
+  margin: 0;
+}
+
+/* در موبایل تصویر کمی بلندتر است تا تیتر دوخطی روی آن جا شود */
+@media (max-width: 600px) {
+  .news-card__hero .news-card__media img {
+    aspect-ratio: 4 / 3;
+  }
 }
 
 /* حالت ویژه برای تیتر اصلی صفحه اول */
@@ -129,8 +185,26 @@
   font-size: 1.35rem;
 }
 
-.news-card--featured .news-card__source,
 .news-card--featured .meta {
+  color: #b9c8d8;
+}
+
+/* آمار کارت ویژه روی کاور تیره: متن سفید و خطوط نیمه‌شفاف */
+.news-card--featured .card-stats,
+.news-card--featured .card-stats__item + .card-stats__item {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.news-card--featured .card-stats {
+  padding-top: var(--space-4);
+}
+
+.news-card--featured .card-stats__item dd {
+  font-size: 0.95rem;
+  color: #fff;
+}
+
+.news-card--featured .card-stats__item dt {
   color: #b9c8d8;
 }
 

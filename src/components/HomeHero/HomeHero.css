@@ -1,140 +1,186 @@
 .home-hero {
   position: relative;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
+  display: flex;
   align-items: center;
-  padding: var(--space-6);
-  margin-bottom: var(--space-7);
+  min-height: clamp(390px, 34vw, 470px);
+  padding: var(--space-6) var(--space-5);
+  margin-bottom: var(--space-6);
   overflow: hidden;
-  border-radius: var(--radius-lg);
-  color: #fff;
-  /* آبی پرچم سوئد به‌عنوان زمینهٔ اصلی کارت */
-  background:
-    radial-gradient(90% 120% at 88% 8%, rgba(120, 200, 255, 0.28), rgba(120, 200, 255, 0) 55%),
-    radial-gradient(80% 100% at 10% 100%, rgba(0, 20, 40, 0.45), rgba(0, 20, 40, 0) 60%),
-    linear-gradient(150deg, #0a72b4 0%, #00568c 52%, #003a5e 100%);
-  box-shadow: var(--shadow-lg);
+  color: var(--text-900);
+  background: transparent;
 }
 
-/* صلیب زرد پرچم سوئد؛ نیمه‌شفاف است تا متن روی آن خوانا بماند. */
-.home-hero::before {
-  content: '';
+.home-hero__media {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: -14%;
+  width: 114%;
   z-index: -1;
   pointer-events: none;
-  background:
-    linear-gradient(
-      90deg,
-      transparent 0 26%,
-      rgba(254, 204, 0, 0.16) 26% 36%,
-      transparent 36%
-    ),
-    linear-gradient(
-      180deg,
-      transparent 0 44%,
-      rgba(254, 204, 0, 0.16) 44% 56%,
-      transparent 56%
-    );
-  /* لبه‌های صلیب نرم می‌شوند تا مثل نوار خاکستری روی متن دیده نشود. */
-  filter: blur(10px);
+  /* محو نرم لبه‌های ویدیو تا کاملاً با پس‌زمینهٔ سایت یکی شود */
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-composite: intersect;
 }
 
-/* پردهٔ تیرهٔ ملایم از سمت متن (راست در RTL) برای کنتراست بیشتر. */
-.home-hero::after {
-  content: '';
+.home-hero__media video {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(
-    to left,
-    rgba(0, 28, 48, 0.42) 0%,
-    rgba(0, 28, 48, 0.18) 45%,
-    rgba(0, 28, 48, 0.04) 100%
-  );
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 .home-hero__content {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
+  width: 100%;
+  max-width: min(440px, 44%);
   min-width: 0;
 }
 
 .home-hero__title {
-  font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.15rem);
-  line-height: 1.4;
-  letter-spacing: -0.015em;
+  margin: 0;
+  font-size: clamp(1.9rem, 1.2rem + 2.6vw, 2.9rem);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--brand-900);
   text-wrap: balance;
 }
 
-/* نشان بالای عنوان: شیشهٔ نیمه‌شفاف روی گرادیان، بدون تغییر کپی. */
+/* خط کوتاه آبی‌وزرد زیر عنوان، برگرفته از پرچم سوئد */
+.home-hero__title::after {
+  content: '';
+  display: block;
+  width: 72px;
+  height: 5px;
+  margin-top: var(--space-4);
+  border-radius: 3px;
+  background: linear-gradient(to left, var(--accent-500) 0 60%, var(--brand-500) 60% 100%);
+}
+
+/* نشان بالای عنوان هم‌تراز با تم روشن و رنگ آبی سوئد */
 .home-hero .badge--accent {
-  padding: 4px 12px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  letter-spacing: 0.02em;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  padding: 5px 13px;
+  border-radius: 100px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #005587;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(0, 106, 167, 0.16);
 }
 
 .home-hero__text {
-  max-width: 46ch;
-  font-size: 0.95rem;
+  max-width: 36ch;
+  margin: 0;
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.12rem);
   line-height: 2;
-  color: #dbe9f4;
+  color: var(--text-700);
 }
 
 .home-hero__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-
-.home-hero__actions .btn--ghost {
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #fff;
-}
-
-.home-hero__actions .btn--ghost:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: #fff;
-  color: #fff;
+  margin-top: var(--space-1);
 }
 
 .home-hero__actions .btn--primary {
-  background-image: linear-gradient(145deg, #f3cd63, var(--accent-500));
-  color: #241a00;
-  box-shadow: 0 12px 26px -14px rgba(0, 0, 0, 0.7);
+  background-image: linear-gradient(145deg, #0a74b5, #005a92);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 10px 22px -12px rgba(0, 74, 122, 0.55);
 }
 
 .home-hero__actions .btn--primary:hover {
-  background-image: linear-gradient(145deg, #f7d780, var(--accent-500));
+  background-image: linear-gradient(145deg, #0c82ca, #006aa7);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) and (min-width: 701px) {
   .home-hero {
-    gap: var(--space-5);
-    padding: var(--space-5);
+    min-height: 360px;
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .home-hero__media {
+    left: -18%;
+    width: 118%;
+  }
+
+  .home-hero__content {
+    max-width: min(380px, 50%);
   }
 
   .home-hero__title {
-    font-size: clamp(1.4rem, 1.1rem + 2.2vw, 1.75rem);
+    font-size: clamp(1.38rem, 1.05rem + 2vw, 1.75rem);
+  }
+}
+
+@media (max-width: 700px) {
+  .home-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+    min-height: auto;
+    padding: var(--space-4) var(--space-3) 0;
+  }
+
+  .home-hero__content {
+    order: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .home-hero__title {
+    font-size: clamp(1.38rem, 1.1rem + 2.2vw, 1.72rem);
+  }
+
+  .home-hero__media {
+    position: relative;
+    inset: auto;
+    left: auto;
+    order: 1;
+    z-index: auto;
+    flex: none;
+    align-self: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    margin-top: -8px;
+    -webkit-mask-image:
+      linear-gradient(to bottom, transparent 0%, #000 12%, #000 84%, transparent 100%),
+      linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to bottom, transparent 0%, #000 12%, #000 84%, transparent 100%),
+      linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+    mask-composite: intersect;
+  }
+
+  .home-hero__media video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
   }
 }
 
 @media (max-width: 560px) {
-  .home-hero {
-    padding: var(--space-4);
-    border-radius: var(--radius-md);
-  }
-
   .home-hero__actions {
     width: 100%;
   }
@@ -143,58 +189,5 @@
     flex: 1 1 10rem;
     justify-content: center;
     text-align: center;
-  }
-}
-
-/* جعبهٔ جست‌وجوی هِرو */
-.home-hero__search {
-  width: 100%;
-  max-width: 520px;
-  margin-top: var(--space-3);
-}
-
-.home-hero__search-form {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.home-hero__search-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 0 var(--space-3);
-  height: 44px;
-  font-size: 1rem;
-  line-height: 1.5;
-  color: var(--text-900);
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.home-hero__search-input::placeholder {
-  color: var(--text-400);
-}
-
-.home-hero__search-input:focus {
-  border-color: var(--brand-500);
-  box-shadow: 0 0 0 3px rgba(36, 97, 143, 0.18);
-}
-
-.home-hero__search-btn {
-  flex-shrink: 0;
-  white-space: nowrap;
-  padding: 0 var(--space-4);
-  height: 44px;
-}
-
-@media (max-width: 560px) {
-  .home-hero__search-form {
-    flex-direction: column;
-  }
-
-  .home-hero__search-btn {
-    width: 100%;
   }
 }

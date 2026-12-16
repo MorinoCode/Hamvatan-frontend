@@ -43,6 +43,7 @@ const baselineArg = process.argv.find((arg) => arg.startsWith('--baseline='))?.s
 const outputArg = process.argv.find((arg) => arg.startsWith('--output='))?.split('=')[1]
 
 const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|avif|gif|svg)$/i
+const VIDEO_EXTENSIONS = /\.(mp4|webm)$/i
 const JS_EXTENSIONS = /\.js$/i
 
 const problems = []
@@ -145,12 +146,17 @@ async function checkBundleBudget(budget) {
   let distBytes = 0
   let totalImageBytes = 0
   let installUiBytes = 0
+  let heroVideoBytes = 0
   const images = []
 
   for (const file of allFiles) {
     const info = await stat(file)
     if (file.startsWith(installUiDir)) {
       installUiBytes += info.size
+      continue
+    }
+    if (VIDEO_EXTENSIONS.test(file)) {
+      heroVideoBytes += info.size
       continue
     }
     distBytes += info.size
@@ -171,6 +177,9 @@ async function checkBundleBudget(budget) {
   console.log(`  بزرگ‌ترین فایل: ${path.relative(distDir, largestAsset.file)} (${formatBytes(largestAsset.bytes)})`)
   if (installUiBytes) {
     console.log(`  اسکرین‌شات‌های رابط نصب (بیرون از بودجه، فقط در رابط نصب بارگذاری می‌شوند): ${formatBytes(installUiBytes)}`)
+  }
+  if (heroVideoBytes) {
+    console.log(`  ویدیوی تعاملی هِرو (all-intra، بارگذاری مستقل از باندل JS/CSS): ${formatBytes(heroVideoBytes)}`)
   }
 
   for (const image of images) {

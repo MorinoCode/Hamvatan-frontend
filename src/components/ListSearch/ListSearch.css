@@ -28,3 +28,14 @@
 .list-search__submit {
   white-space: nowrap;
 }
+
+/* منوی کشویی کنار دکمهٔ جست‌وجو: هم‌قد و هم‌گوشهٔ فیلد جست‌وجو */
+.list-search .filter-dropdown {
+  align-self: stretch;
+}
+
+.list-search .filter-dropdown__trigger {
+  height: 100%;
+  min-height: 44px;
+  border-radius: var(--radius-sm, 10px);
+}

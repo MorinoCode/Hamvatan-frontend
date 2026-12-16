@@ -130,6 +130,19 @@ describe('JobDetailPage', () => {
     const link = await screen.findByRole('link', { name: 'ارسال درخواست با ایمیل' })
     expect(link).toHaveAttribute('href', 'mailto:hr%40example.se')
     expect(document.querySelector('a[href^="javascript:"]')).toBeNull()
+    // ایمیل آگهی‌دهنده در کارت مشخصات هم مستقیم قابل‌کلیک است.
+    expect(screen.getByRole('link', { name: 'hr@example.se' })).toHaveAttribute(
+      'href',
+      'mailto:hr%40example.se',
+    )
+  })
+
+  it('تلفن اختیاری آگهی‌دهنده در کارت مشخصات با لینک tel نمایش داده می‌شود', async () => {
+    fetchJobItemMock.mockResolvedValue({ ...job, contactPhone: '+46701234567' })
+    fetchSimilarJobsMock.mockResolvedValue([])
+    renderJob()
+    const phone = await screen.findByRole('link', { name: '+46701234567' })
+    expect(phone).toHaveAttribute('href', 'tel:+46701234567')
   })
 
   it('بدون حقوق، زبان و درخواست، به ایمیل و مقادیر جایگزین برمی‌گردد', async () => {

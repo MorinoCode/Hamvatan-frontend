@@ -1,11 +1,15 @@
 import AdRequestForm from '@/components/AdRequestForm/AdRequestForm'
 import AdSlot from '@/components/AdSlot/AdSlot'
+import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
+import DetailLayout from '@/components/DetailLayout/DetailLayout'
+import StepsCard from '@/components/StepsCard/StepsCard'
 import { PLACEMENT } from '@/constants/adPlacements'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 
 /**
  * صفحه عمومی درخواست تبلیغ. فرم فقط اطلاعات تماس می‌گیرد؛ جایگاه و جزئیات نمایش
  * بعد از تماس در پنل تعیین می‌شود. درخواست در تب «درخواست‌های آگهی» دیده می‌شود.
+ * چیدمان همان صفحهٔ ثبت آگهی است: سربرگ مشترک، فرم در کارت و مراحل در ستون کناری.
  */
 export default function AdvertisePage() {
   useDocumentTitle('درخواست تبلیغات')
@@ -14,15 +18,26 @@ export default function AdvertisePage() {
     <div className="container page advertise">
       <AdSlot placement={PLACEMENT.ADVERTISE_TOP} priority showPlaceholder={false} />
 
-      <header className="page-header">
-        <h1 className="page-title">درخواست تبلیغات</h1>
-        <p className="page-description">
-          شماره تماس یا ایمیل خود را بگذارید تا برای هماهنگی جایگاه و جزئیات تبلیغ با شما
-          تماس بگیریم. درخواست شما در پنل مدیریت ثبت می‌شود.
-        </p>
-      </header>
+      <ArticleHeader
+        title="درخواست تبلیغات"
+        lead="شماره تماس یا ایمیل خود را بگذارید تا برای هماهنگی جایگاه و جزئیات تبلیغ با شما تماس بگیریم. درخواست شما در پنل مدیریت ثبت می‌شود."
+      />
 
-      <AdRequestForm />
+      <DetailLayout
+        className="advertise__layout"
+        aside={
+          <StepsCard
+            title="بعد از ارسال چه می‌شود؟"
+            steps={[
+              { title: 'ثبت درخواست', text: 'کد پیگیری می‌گیرید تا وضعیت درخواست را ببینید.' },
+              { title: 'تماس با شما', text: 'تیم تبلیغات با تلفن یا ایمیلی که داده‌اید تماس می‌گیرد.' },
+              { title: 'انتشار تبلیغ', text: 'جایگاه و زمان نمایش را با هم نهایی می‌کنیم و تبلیغ منتشر می‌شود.' },
+            ]}
+          />
+        }
+      >
+        <AdRequestForm />
+      </DetailLayout>
     </div>
   )
 }

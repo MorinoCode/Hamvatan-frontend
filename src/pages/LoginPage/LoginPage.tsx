@@ -1,6 +1,7 @@
 import './LoginPage.css'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { ROUTES } from '@/config/routes'
 import { useAuth, useLogin, useVerifyTwoFactor, getFieldErrors } from '@/hooks/useAuth'
@@ -83,15 +84,7 @@ export default function LoginPage() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <div className="login-card__brand">
-          <span className="login-card__logo" aria-hidden="true">
-            T
-          </span>
-          <div>
-            <strong>Hamvatan.se</strong>
-            <span>ورود به حساب کاربری</span>
-          </div>
-        </div>
+        <AuthBrand />
 
         <div className="login-card__intro">
           <h1>ورود</h1>

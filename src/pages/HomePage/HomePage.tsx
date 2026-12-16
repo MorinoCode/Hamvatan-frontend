@@ -1,8 +1,8 @@
-import { Link } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import ClassifiedCard from '@/components/ClassifiedCard/ClassifiedCard'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import HomeHero from '@/components/HomeHero/HomeHero'
+import HubCard from '@/components/HubCard/HubCard'
 import JobCard from '@/components/JobCard/JobCard'
 import ListErrorBoundary from '@/components/ListErrorBoundary/ListErrorBoundary'
 import ListSkeleton from '@/components/ListSkeleton/ListSkeleton'
@@ -17,6 +17,14 @@ import { useJobsList } from '@/hooks/useJobs'
 import { useNewsList } from '@/hooks/useNews'
 import { homeHead } from '@/lib/sectionCopy'
 import './HomePage.css'
+
+// چهار بخش سایت؛ هر کدام با همان کامپوننت HubCard ساخته می‌شود.
+const HUBS: { to: string; title: string; hint: string; tone: 'blue' | 'yellow' }[] = [
+  { to: ROUTES.news(), title: 'اخبار', hint: 'خبرهای سوئد به فارسی', tone: 'blue' },
+  { to: ROUTES.businesses(), title: 'کسب‌وکار', hint: 'معرفی کسب‌وکارهای ایرانیان', tone: 'yellow' },
+  { to: ROUTES.jobs(), title: 'کاریابی', hint: 'آگهی‌های کاری و استخدام', tone: 'blue' },
+  { to: ROUTES.classifieds(), title: 'متفرقه', hint: 'خانه، خرید و فروش و خدمات', tone: 'yellow' },
+]
 
 export default function HomePage() {
   useDocumentTitle('اخبار سوئد به فارسی')
@@ -40,30 +48,11 @@ export default function HomePage() {
           چهار کارتی دست‌نخورده می‌ماند. */}
       <nav className="home__hubs" aria-label="بخش‌های سایت">
         <ul className="home__hubs-list">
-          <li>
-            <Link className="home__hub" to={ROUTES.news()}>
-              <span className="home__hub-title">اخبار</span>
-              <span className="home__hub-hint">خبرهای سوئد به فارسی</span>
-            </Link>
-          </li>
-          <li>
-            <Link className="home__hub" to={ROUTES.businesses()}>
-              <span className="home__hub-title">کسب‌وکار</span>
-              <span className="home__hub-hint">معرفی کسب‌وکارهای ایرانیان</span>
-            </Link>
-          </li>
-          <li>
-            <Link className="home__hub" to={ROUTES.jobs()}>
-              <span className="home__hub-title">کاریابی</span>
-              <span className="home__hub-hint">آگهی‌های کاری و استخدام</span>
-            </Link>
-          </li>
-          <li>
-            <Link className="home__hub" to={ROUTES.classifieds()}>
-              <span className="home__hub-title">متفرقه</span>
-              <span className="home__hub-hint">خانه، خرید و فروش و خدمات</span>
-            </Link>
-          </li>
+          {HUBS.map((hub) => (
+            <li key={hub.to}>
+              <HubCard {...hub} />
+            </li>
+          ))}
         </ul>
       </nav>
 

@@ -20,8 +20,11 @@ import type { Ad } from '@/types'
  *   اگر خالی باشد، همه جایگاه‌ها برگردانده می‌شوند (برای سازگاری با کلاینت‌های قبلی).
  */
 
-/** آگهی‌های هر جایگاه؛ جایگاه بی‌آگهی کلید ندارد یا آرایهٔ خالی دارد. */
-export type AdBoard = Partial<Record<AdPlacement, Ad[]>>
+/**
+ * آگهی‌های هر جایگاه؛ جایگاه بی‌آگهی کلید ندارد یا آرایهٔ خالی دارد.
+ * `null` یعنی مدیر جایگاه را در پنل خاموش کرده و قاب آن نباید دیده شود.
+ */
+export type AdBoard = Partial<Record<AdPlacement, Ad[] | null>>
 
 export function fetchAdsBoard({
   placements,

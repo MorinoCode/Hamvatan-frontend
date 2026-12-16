@@ -12,11 +12,12 @@ export const businessKeys = {
   taxonomy: ['businesses', 'taxonomy'] as const,
 }
 
-export function useBusinessesList(params: ListQuery = {}) {
+export function useBusinessesList(params: ListQuery = {}, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: businessKeys.list(params),
     queryFn: ({ signal }) => fetchBusinesses(params, { signal }),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

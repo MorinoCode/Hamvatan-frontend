@@ -1,90 +1,106 @@
-/* چهرهٔ ربات: در دکمهٔ شناور (چانک اولیه) و در پنل چت (چانک تنبل) هر دو
-   استفاده می‌شود، پس استایلش کنار خود کامپوننت است و یک بار می‌آید. */
+/* چهرهٔ دستیار (مَسکات آبی/زرد hero به سبک تخت): در دکمهٔ شناور (چانک اولیه)
+   و در پنل چت (چانک تنبل) هر دو استفاده می‌شود، پس استایلش کنار خود
+   کامپوننت است و یک بار می‌آید. */
 
 .robot {
   position: relative;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex: 0 0 auto;
+  overflow: hidden;
   border-radius: 50%;
-  background: radial-gradient(120% 120% at 32% 18%, #2f6fa5 0%, #17426e 62%, #123a63 100%);
+  background: radial-gradient(110% 110% at 30% 15%, #ffffff 0%, #eef1fb 55%, #dce5f5 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-    0 2px 8px rgba(18, 58, 99, 0.28);
-  color: #fff;
+    inset 0 0 0 1px rgba(36, 97, 143, 0.14),
+    0 2px 8px rgba(18, 58, 99, 0.22);
 }
 
 .robot svg {
-  width: 80%;
-  height: 80%;
-  overflow: visible;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.robot__glow {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(70% 55% at 50% 0%, rgba(255, 255, 255, 0.22), transparent 70%);
-  pointer-events: none;
+.robot__body {
+  transform-box: view-box;
+  transform-origin: 24px 48px;
+  animation: robot-breathe 4.6s ease-in-out infinite;
 }
 
-.robot__stem {
-  stroke: rgba(255, 255, 255, 0.72);
-  stroke-width: 1.6;
+.robot__brows path,
+.robot__smile {
+  fill: none;
   stroke-linecap: round;
 }
 
-.robot__bulb {
-  fill: var(--accent-500);
-  filter: drop-shadow(0 0 3px rgba(226, 178, 60, 0.9));
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: robot-bulb 3.4s ease-in-out infinite;
+.robot__brows path {
+  stroke: var(--accent-500, #e2b23c);
+  stroke-width: 1.3;
 }
 
-.robot__ear {
-  fill: #cfdded;
-}
-
-.robot__head {
-  fill: #f3f8fd;
-}
-
-.robot__face {
-  fill: #123a63;
+.robot__brows {
+  transition: transform 0.25s var(--ease-out, ease);
 }
 
 .robot__eye {
-  fill: #8ce6ff;
+  fill: #fff;
+}
+
+.robot__eyes {
   transform-box: fill-box;
   transform-origin: center;
   animation: robot-blink 5.2s infinite;
 }
 
-.robot__mouth {
-  fill: #8ce6ff;
-  opacity: 0.8;
+.robot__pupils {
+  fill: #14181f;
+  transition: transform 0.25s var(--ease-out, ease);
 }
 
-.robot--thinking .robot__eye {
+.robot__smile {
+  stroke: #f4c63d;
+  stroke-width: 1.9;
+}
+
+.robot__belly {
+  fill: rgba(255, 255, 255, 0.12);
+}
+
+.robot__arm rect,
+.robot__arm circle {
+  stroke: rgba(18, 58, 99, 0.3);
+  stroke-width: 0.7;
+}
+
+/* دست چپ آرام کنار بدن؛ دست راست هر چند ثانیه بالا می‌آید و تکان می‌خورد */
+.robot__arm--rest {
+  transform: rotate(14deg);
+}
+
+.robot__arm--wave {
+  transform: rotate(-14deg);
+  animation: robot-wave 7s ease-in-out infinite;
+}
+
+/* «در حال فکر»: نگاه بالا، ابروها بالا و دست تکان نمی‌دهد */
+.robot--thinking .robot__pupils {
+  transform: translate(0.4px, -1.1px);
+}
+
+.robot--thinking .robot__brows {
+  transform: translateY(-1.1px);
+}
+
+.robot--thinking .robot__arm--wave {
   animation: none;
-  transform: scaleY(0.32);
 }
 
-.robot--thinking .robot__bulb {
-  animation-duration: 0.85s;
-}
-
-@keyframes robot-bulb {
+@keyframes robot-breathe {
   0%,
   100% {
-    opacity: 0.65;
-    transform: scale(0.9);
+    transform: scale(1, 1);
   }
   50% {
-    opacity: 1;
-    transform: scale(1.15);
+    transform: scale(1.02, 0.985);
   }
 }
 
@@ -96,13 +112,33 @@
     transform: scaleY(1);
   }
   92% {
-    transform: scaleY(0.12);
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes robot-wave {
+  0%,
+  62%,
+  96%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  70%,
+  78%,
+  86% {
+    transform: rotate(-168deg);
+  }
+  74%,
+  82%,
+  90% {
+    transform: rotate(-138deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .robot__bulb,
-  .robot__eye {
+  .robot__body,
+  .robot__eyes,
+  .robot__arm--wave {
     animation: none;
   }
 }

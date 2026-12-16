@@ -1,6 +1,11 @@
 import './PostAdPage.css'
 import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Briefcase, CheckCircle2, FileText, ImagePlus, Tag } from 'lucide-react'
+import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
+import DetailLayout from '@/components/DetailLayout/DetailLayout'
+import FormSection from '@/components/FormSection/FormSection'
+import StepsCard from '@/components/StepsCard/StepsCard'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
@@ -250,7 +255,9 @@ export default function PostAdPage() {
     return (
       <div className="postad-receipt">
         <div className="postad-receipt__card">
-          <div className="postad-receipt__icon">OK</div>
+          <div className="postad-receipt__icon" aria-hidden="true">
+            <CheckCircle2 size={40} />
+          </div>
           <h2>آگهی شما ثبت شد</h2>
           <p className="postad-receipt__status">
             وضعیت: {receipt.status === 'pending_review' ? 'در انتظار بررسی' : receipt.status}
@@ -300,45 +307,61 @@ export default function PostAdPage() {
   }
 
   return (
-    <div className="postad-page">
-      <div className="postad-card">
-        <div className="postad-card__header">
-          <span className="postad-card__logo" aria-hidden="true">
-            T
-          </span>
-          <div>
-            <strong>Hamvatan.se</strong>
-            <span>آگهی جدید</span>
-          </div>
-        </div>
+    <div className="container page postad-page">
+      <ArticleHeader
+        className="postad-page__header"
+        title="ثبت آگهی"
+        lead="نوع آگهی را انتخاب کنید و فرم را کامل کنید. آگهی پس از تأیید مدیریت منتشر می‌شود."
+      />
 
-        <div className="postad-card__intro">
-          <h1>ثبت آگهی</h1>
-          <p>نوع آگهی را انتخاب کرده و فرم را تکمیل کنید. آگهی پس از تأیید مدیریت منتشر می‌شود.</p>
-        </div>
+      {/* انتخاب نوع آگهی: دو گزینهٔ هم‌اندازه مثل کنترل بخش‌بندی */}
+      <div className="postad-kind" role="group" aria-label="نوع آگهی">
+        <button
+          type="button"
+          className={`postad-kind__option${kind === 'job' ? ' is-active' : ''}`}
+          aria-pressed={kind === 'job'}
+          onClick={() => setKind('job')}
+        >
+          <Briefcase size={20} aria-hidden="true" />
+          <span className="postad-kind__label">آگهی کاری</span>
+          <span className="postad-kind__hint">استخدام و فرصت شغلی</span>
+        </button>
+        <button
+          type="button"
+          className={`postad-kind__option${kind === 'classified' ? ' is-active' : ''}`}
+          aria-pressed={kind === 'classified'}
+          onClick={() => setKind('classified')}
+        >
+          <Tag size={20} aria-hidden="true" />
+          <span className="postad-kind__label">آگهی متفرقه</span>
+          <span className="postad-kind__hint">خرید و فروش، مسکن و خدمات</span>
+        </button>
+      </div>
 
-        <div className="postad-card__tabs">
-          <button
-            type="button"
-            className={`tab ${kind === 'job' ? 'tab--active' : ''}`}
-            onClick={() => setKind('job')}
-          >
-            آگهی کاری
-          </button>
-          <button
-            type="button"
-            className={`tab ${kind === 'classified' ? 'tab--active' : ''}`}
-            onClick={() => setKind('classified')}
-          >
-            آگهی متفرقه
-          </button>
-        </div>
-
-        <form className="postad-card__form" onSubmit={handleSubmit} noValidate>
+      <DetailLayout
+        className="postad-page__layout"
+        aside={
+          <StepsCard
+            title="بعد از ثبت چه می‌شود؟"
+            steps={[
+              { title: 'ثبت فرم', text: 'کد پیگیری و لینک مدیریت آگهی را می‌گیرید.' },
+              { title: 'بررسی', text: 'تیم هموطن آگهی را بررسی می‌کند.' },
+              {
+                title: 'انتشار',
+                text: 'آگهی منتشر می‌شود و با همان لینک ویرایش، تمدید یا بسته می‌شود.',
+              },
+            ]}
+          />
+        }
+      >
+        <form className="postad-form" onSubmit={handleSubmit} noValidate>
           {formError && <FormAlert>{formError}</FormAlert>}
 
-          <div className="form-section">
-            <h3 className="form-section__title">مشخصات اصلی</h3>
+          <FormSection
+            title="مشخصات اصلی"
+            description="عنوان روشن و توضیح کامل، آگهی را زودتر به نتیجه می‌رساند."
+            icon={<FileText size={20} />}
+          >
             <FormField
               id="title"
               label="عنوان آگهی"
@@ -358,88 +381,108 @@ export default function PostAdPage() {
               required
               rows={4}
             />
-            <SelectField
-              id="categorySlug"
-              label="دسته‌بندی"
-              value={values.categorySlug}
-              onChange={(event) => setValue('categorySlug', event.target.value)}
-              error={fieldErrors.categorySlug}
-              required
-            >
-              <option value="">انتخاب دسته‌بندی</option>
-              {kind === 'job'
-                ? jobCategories.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.label}
-                    </option>
-                  ))
-                : classifiedCategories.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.label}
-                    </option>
-                  ))}
-            </SelectField>
-            <SelectField
-              id="citySlug"
-              label="شهر"
-              value={values.citySlug}
-              onChange={(event) => setValue('citySlug', event.target.value)}
-            >
-              <option value="">انتخاب شهر (اختیاری)</option>
-              {cities.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-
-          {kind === 'job' && (
-            <div className="form-section">
-              <h3 className="form-section__title">جزئیات آگهی کاری</h3>
-              <FormField
-                id="companyName"
-                label="نام کارفرما"
-                value={values.companyName}
-                onChange={(event) => setValue('companyName', event.target.value)}
-                error={fieldErrors.companyName}
-                required
-                maxLength={120}
-              />
+            <div className="form-grid">
               <SelectField
-                id="employmentType"
-                label="نوع همکاری"
-                value={values.employmentType as ListingEmploymentType}
-                onChange={(event) => setValue('employmentType', event.target.value as ListingEmploymentType)}
-                error={fieldErrors.employmentType}
+                id="categorySlug"
+                label="دسته‌بندی"
+                value={values.categorySlug}
+                onChange={(event) => setValue('categorySlug', event.target.value)}
+                error={fieldErrors.categorySlug}
                 required
               >
-                {JOB_TYPES.map((t) => (
-                  <option key={t.slug} value={t.slug}>
-                    {t.label}
+                <option value="">انتخاب دسته‌بندی</option>
+                {kind === 'job'
+                  ? jobCategories.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.label}
+                      </option>
+                    ))
+                  : classifiedCategories.map((c) => (
+                      <option key={c.slug} value={c.slug}>
+                        {c.label}
+                      </option>
+                    ))}
+              </SelectField>
+              <SelectField
+                id="citySlug"
+                label="شهر"
+                value={values.citySlug}
+                onChange={(event) => setValue('citySlug', event.target.value)}
+              >
+                <option value="">انتخاب شهر (اختیاری)</option>
+                {cities.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.label}
                   </option>
                 ))}
               </SelectField>
-              <FormField
-                id="contactEmail"
-                label="ایمیل تماس"
-                type="email"
-                value={values.contactEmail}
-                onChange={(event) => setValue('contactEmail', event.target.value)}
-                error={fieldErrors.contactEmail}
-                dir="ltr"
-                required
-              />
-              <FormField
-                id="applyUrl"
-                label="نشانی درخواست (اختیاری)"
-                type="url"
-                value={values.applyUrl}
-                onChange={(event) => setValue('applyUrl', event.target.value)}
-                error={fieldErrors.applyUrl}
-                dir="ltr"
-              />
-              <div className="salary-row">
+            </div>
+          </FormSection>
+
+          {kind === 'job' && (
+            <FormSection
+              title="جزئیات آگهی کاری"
+              description="کارفرما، نوع همکاری و راه درخواست."
+              icon={<Briefcase size={20} />}
+            >
+              <div className="form-grid">
+                <FormField
+                  id="companyName"
+                  label="نام کارفرما"
+                  value={values.companyName}
+                  onChange={(event) => setValue('companyName', event.target.value)}
+                  error={fieldErrors.companyName}
+                  required
+                  maxLength={120}
+                />
+                <SelectField
+                  id="employmentType"
+                  label="نوع همکاری"
+                  value={values.employmentType as ListingEmploymentType}
+                  onChange={(event) => setValue('employmentType', event.target.value as ListingEmploymentType)}
+                  error={fieldErrors.employmentType}
+                  required
+                >
+                  {JOB_TYPES.map((t) => (
+                    <option key={t.slug} value={t.slug}>
+                      {t.label}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+              <div className="form-grid">
+                <FormField
+                  id="contactEmail"
+                  label="ایمیل تماس"
+                  type="email"
+                  value={values.contactEmail}
+                  onChange={(event) => setValue('contactEmail', event.target.value)}
+                  error={fieldErrors.contactEmail}
+                  dir="ltr"
+                  required
+                />
+                <FormField
+                  id="jobContactPhone"
+                  label="شماره تماس (اختیاری)"
+                  type="tel"
+                  value={values.contactPhone}
+                  onChange={(event) => setValue('contactPhone', event.target.value)}
+                  error={fieldErrors.contactPhone}
+                  dir="ltr"
+                />
+              </div>
+              <div className="form-grid">
+                <FormField
+                  id="applyUrl"
+                  label="نشانی درخواست (اختیاری)"
+                  type="url"
+                  value={values.applyUrl}
+                  onChange={(event) => setValue('applyUrl', event.target.value)}
+                  error={fieldErrors.applyUrl}
+                  dir="ltr"
+                />
+              </div>
+              <div className="form-grid">
                 <FormField
                   id="salaryMin"
                   label="حداقل حقوق (اختیاری)"
@@ -461,12 +504,15 @@ export default function PostAdPage() {
                   dir="ltr"
                 />
               </div>
-            </div>
+            </FormSection>
           )}
 
           {kind === 'classified' && (
-            <div className="form-section">
-              <h3 className="form-section__title">جزئیات آگهی متفرقه</h3>
+            <FormSection
+              title="جزئیات آگهی متفرقه"
+              description="راه تماس، قیمت و یک تصویر."
+              icon={<Tag size={20} />}
+            >
               <FormField
                 id="contactName"
                 label="نام تماس"
@@ -476,26 +522,28 @@ export default function PostAdPage() {
                 required
                 maxLength={120}
               />
-              <FormField
-                id="contactEmail"
-                label="ایمیل تماس"
-                type="email"
-                value={values.contactEmail}
-                onChange={(event) => setValue('contactEmail', event.target.value)}
-                error={fieldErrors.contactEmail}
-                dir="ltr"
-                required
-              />
-              <FormField
-                id="contactPhone"
-                label="شماره تماس (اختیاری)"
-                type="tel"
-                value={values.contactPhone}
-                onChange={(event) => setValue('contactPhone', event.target.value)}
-                error={fieldErrors.contactPhone}
-                dir="ltr"
-              />
-              <div className="price-row">
+              <div className="form-grid">
+                <FormField
+                  id="contactEmail"
+                  label="ایمیل تماس"
+                  type="email"
+                  value={values.contactEmail}
+                  onChange={(event) => setValue('contactEmail', event.target.value)}
+                  error={fieldErrors.contactEmail}
+                  dir="ltr"
+                  required
+                />
+                <FormField
+                  id="contactPhone"
+                  label="شماره تماس (اختیاری)"
+                  type="tel"
+                  value={values.contactPhone}
+                  onChange={(event) => setValue('contactPhone', event.target.value)}
+                  error={fieldErrors.contactPhone}
+                  dir="ltr"
+                />
+              </div>
+              <div className="form-grid">
                 <SelectField
                   id="priceType"
                   label="نوع قیمت"
@@ -536,7 +584,15 @@ export default function PostAdPage() {
                     {imageUploading && <span className="uploading">در حال آپلود…</span>}
                   </div>
                 ) : (
+                  <label className="postad-upload" htmlFor="classifiedImage">
+                    <ImagePlus size={26} aria-hidden="true" />
+                    <span className="postad-upload__title">انتخاب تصویر</span>
+                    <span className="postad-upload__hint">JPG، PNG یا WebP</span>
+                  </label>
+                )}
+                {!imagePreview && (
                   <input
+                    className="postad-upload__input"
                     type="file"
                     id="classifiedImage"
                     accept="image/jpeg,image/png,image/webp"
@@ -549,7 +605,7 @@ export default function PostAdPage() {
                   <p className="form-field__error" id="classifiedImage-error">{fieldErrors.imageUrl}</p>
                 )}
               </div>
-            </div>
+            </FormSection>
           )}
 
           <button
@@ -561,13 +617,7 @@ export default function PostAdPage() {
             {submitting ? 'در حال ثبت…' : 'ثبت آگهی'}
           </button>
         </form>
-
-        <div className="postad-card__footer">
-          <p className="postad-card__note">
-            پس از ثبت آگهی، کد پیگیری و لینک مدیریت برای ویرایش، تمدید یا بستن آگهی به شما داده می‌شود.
-          </p>
-        </div>
-      </div>
+      </DetailLayout>
     </div>
   )
 }

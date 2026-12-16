@@ -1,5 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { CalendarDays, Mail, MapPin, Phone, UserRound } from 'lucide-react'
+import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
+import DetailFacts from '@/components/DetailFacts/DetailFacts'
+import DetailLayout from '@/components/DetailLayout/DetailLayout'
+import RelatedSection from '@/components/RelatedSection/RelatedSection'
+import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import ClassifiedCard from '@/components/ClassifiedCard/ClassifiedCard'
 import DetailErrorBoundary from '@/components/DetailErrorBoundary/DetailErrorBoundary'
@@ -76,20 +82,36 @@ export default function ClassifiedDetailPage() {
     )
   }
 
-  // تماس آگهی‌دهنده بخش جداست؛ آگهی بدون تماس هم باید منتشر شود.
-  const hasContact = Boolean(item.contactName || item.contactPhone || item.contactEmail)
-
   // یک خط خالی بین پاراگراف‌ها، متن کامل آگهی را در صفحه جزئیات می‌شکند.
   const paragraphs = (item.description ?? '')
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean)
 
+  const categoryLabel = findLabel(CLASSIFIED_CATEGORIES, item.category)
+  const cityLabel = findLabel(CITIES, item.city?.toLowerCase(), item.city ?? '—')
+
   return (
     <div className="container page classified-detail">
       <AdSlot placement={PLACEMENT.CLASSIFIED_TOP} priority />
 
       <DetailBreadcrumb kind="classifieds" current={item.title} />
+
+      <ArticleHeader
+        className="classified-detail__header"
+        title={item.title}
+        eyebrow={categoryLabel ? <span className="badge">{categoryLabel}</span> : null}
+        meta={[
+          { key: 'city', icon: <MapPin size={16} aria-hidden="true" />, text: cityLabel },
+          { key: 'date', icon: <CalendarDays size={16} aria-hidden="true" />, text: formatDate(item.publishedAt) },
+        ]}
+        aside={
+          // بازگشت به فهرست بالای صفحه و روبه‌روی تیتر، مثل صفحهٔ خبر و آگهی کاری
+          <ArrowFillButton to={ROUTE_PATTERNS.classifieds} tone="light" className="classified-detail__back-link">
+            بازگشت به آگهی‌ها
+          </ArrowFillButton>
+        }
+      />
 
       {item.image && (
         <div className="classified-detail__image">
@@ -103,120 +125,87 @@ export default function ClassifiedDetailPage() {
         </div>
       )}
 
-      {/* سرصفحه: دسته و عنوان در یک ستون، کارت قیمت جدا و پررنگ کنارشان. */}
-      <header className="classified-detail__header">
-        <div className="classified-detail__headline">
-          <span className="badge">{findLabel(CLASSIFIED_CATEGORIES, item.category)}</span>
-          <h1 className="classified-detail__title">{item.title}</h1>
-        </div>
-
-        {item.price && (
-          <div className="classified-detail__price-card">
-            <span className="classified-detail__price-label">قیمت</span>
-            <p className="classified-detail__price">{item.price}</p>
-          </div>
-        )}
-      </header>
-
-      <dl className="classified-detail__facts">
-        <div>
-          <dt>دسته</dt>
-          <dd>{findLabel(CLASSIFIED_CATEGORIES, item.category)}</dd>
-        </div>
-        <div>
-          <dt>شهر</dt>
-          <dd>{findLabel(CITIES, item.city?.toLowerCase(), item.city ?? '—')}</dd>
-        </div>
-        <div>
-          <dt>تاریخ انتشار</dt>
-          <dd>{formatDate(item.publishedAt)}</dd>
-        </div>
-      </dl>
-
-      <section className="classified-detail__section" aria-labelledby="classified-description">
-        <h2 id="classified-description" className="classified-detail__section-title">
-          توضیحات
-        </h2>
-        {paragraphs.length ? (
-          <div className="classified-detail__description">
-            {paragraphs.map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
-          </div>
-        ) : (
-          <p className="classified-detail__empty">توضیحی برای این آگهی ثبت نشده است.</p>
-        )}
-      </section>
-
-      <section className="classified-detail__contact" aria-label="تماس با آگهی‌دهنده">
-        <h2 className="classified-detail__contact-title">تماس با آگهی‌دهنده</h2>
-
-        {hasContact ? (
-          <dl className="classified-detail__contact-list">
-            {item.contactName && (
-              <div className="classified-detail__contact-row">
-                <dt>نام</dt>
-                <dd className="classified-detail__contact-name">{item.contactName}</dd>
+      {/* ستون کناری: قیمت پررنگ، کارت تماس با آگهی‌دهنده و زیرش «گزارش این محتوا». */}
+      <DetailLayout
+        asideClassName="classified-detail__actions"
+        aside={
+          <>
+            {item.price && (
+              <div className="classified-detail__price-card">
+                <span className="classified-detail__price-label">قیمت</span>
+                <p className="classified-detail__price">{item.price}</p>
               </div>
             )}
 
-            {item.contactPhone && (
-              <div className="classified-detail__contact-row">
-                <dt>تلفن</dt>
-                <dd>
-                  <a
-                    className="classified-detail__contact-link"
-                    href={`tel:${item.contactPhone}`}
-                    dir="ltr"
-                  >
-                    {item.contactPhone}
-                  </a>
-                </dd>
-              </div>
-            )}
+            {/* آگهی بدون تماس هم منتشر می‌شود؛ آن وقت فقط یک یادداشت می‌آید. */}
+            <DetailFacts
+              className="classified-detail__contact"
+              title="تماس با آگهی‌دهنده"
+              empty="راه تماس مستقیمی برای این آگهی ثبت نشده است."
+              items={[
+                ...(item.contactName
+                  ? [{ key: 'name', label: 'نام', value: item.contactName, icon: <UserRound size={17} /> }]
+                  : []),
+                ...(item.contactPhone
+                  ? [
+                      {
+                        key: 'phone',
+                        label: 'تلفن',
+                        value: (
+                          <a className="detail-facts__link" href={`tel:${item.contactPhone}`} dir="ltr">
+                            {item.contactPhone}
+                          </a>
+                        ),
+                        icon: <Phone size={17} />,
+                      },
+                    ]
+                  : []),
+                ...(item.contactEmail
+                  ? [
+                      {
+                        key: 'email',
+                        label: 'ایمیل',
+                        value: (
+                          <a
+                            className="detail-facts__link"
+                            href={`mailto:${encodeURIComponent(item.contactEmail)}`}
+                            dir="ltr"
+                          >
+                            {item.contactEmail}
+                          </a>
+                        ),
+                        icon: <Mail size={17} />,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
 
-            {item.contactEmail && (
-              <div className="classified-detail__contact-row">
-                <dt>ایمیل</dt>
-                <dd>
-                  <a
-                    className="classified-detail__contact-link"
-                    href={`mailto:${encodeURIComponent(item.contactEmail)}`}
-                    dir="ltr"
-                  >
-                    {item.contactEmail}
-                  </a>
-                </dd>
-              </div>
-            )}
-          </dl>
-        ) : (
-          <p className="classified-detail__contact-note">
-            راه تماس مستقیمی برای این آگهی ثبت نشده است.
-          </p>
-        )}
-      </section>
-
-      <div className="classified-detail__actions">
-        <ReportContent targetType="classified" targetId={item.id} targetTitle={item.title} />
-
-        <Link to={ROUTE_PATTERNS.classifieds} className="btn btn--ghost">
-          بازگشت به آگهی‌ها
-        </Link>
-      </div>
-
-      {/* «آگهی‌های مشابه» پایین‌ترین بخش صفحه است: بعد از دکمه‌ها/لینک بازگشت. */}
-      {Boolean(similar.data?.length) && (
-        <section className="classified-detail__similar" aria-labelledby="classified-similar">
-          <h2 id="classified-similar" className="classified-detail__section-title">
-            آگهی‌های مشابه
+            <ReportContent targetType="classified" targetId={item.id} targetTitle={item.title} />
+          </>
+        }
+      >
+        <section className="classified-detail__section" aria-labelledby="classified-description">
+          <h2 id="classified-description" className="classified-detail__section-title">
+            توضیحات
           </h2>
+          {paragraphs.length ? (
+            paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+          ) : (
+            <p className="classified-detail__empty">توضیحی برای این آگهی ثبت نشده است.</p>
+          )}
+        </section>
+      </DetailLayout>
+
+      {/* «آگهی‌های مشابه» تمام‌عرض پایین صفحه؛ در صفحهٔ پهن کنار هم، در موبایل زیر هم. */}
+      {Boolean(similar.data?.length) && (
+        <RelatedSection id="classified-similar" title="آگهی‌های مشابه">
           <div className="card-grid">
             {similar.data!.map((related) => (
               <ClassifiedCard key={related.id} item={related} />
             ))}
           </div>
-        </section>
+        </RelatedSection>
       )}
     </div>
   )

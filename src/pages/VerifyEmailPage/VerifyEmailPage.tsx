@@ -7,6 +7,7 @@ import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
 import { authKeys, useAuth } from '@/hooks/useAuth'
 import { verifyEmail, resendVerification } from '@/services/authService'
+import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 
 export default function VerifyEmailPage() {
   useDocumentTitle('تأیید ایمیل')
@@ -66,13 +67,7 @@ export default function VerifyEmailPage() {
     return (
       <div className="auth-page">
         <div className="auth-card">
-          <div className="auth-card__brand">
-            <span className="auth-card__logo" aria-hidden="true">T</span>
-            <div>
-              <strong>Hamvatan.se</strong>
-              <span>تأیید ایمیل</span>
-            </div>
-          </div>
+          <AuthBrand />
           <div className="auth-card__intro">
             <h1>ایمیل تأیید شد</h1>
             <p>حساب شما با موفقیت فعال شد.</p>
@@ -94,13 +89,7 @@ export default function VerifyEmailPage() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="auth-card__brand">
-          <span className="auth-card__logo" aria-hidden="true">T</span>
-          <div>
-            <strong>Hamvatan.se</strong>
-            <span>تأیید ایمیل</span>
-          </div>
-        </div>
+        <AuthBrand />
         <div className="auth-card__intro">
           <h1>تأیید ایمیل</h1>
           <p>{verifying ? 'در حال تأیید…' : error ? 'نتیجهٔ تأیید ایمیل' : 'لطفاً منتظر بمانید…'}</p>

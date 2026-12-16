@@ -2,7 +2,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  border-radius: var(--radius-lg);
+  transition:
+    transform 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    border-color 0.22s ease;
+}
+
+.job-card:hover {
+  transform: translateY(-3px);
+  border-color: #cfdbe8;
+  box-shadow: var(--shadow-md);
 }
 
 .job-card__head {
@@ -12,8 +22,16 @@
   gap: var(--space-3);
 }
 
+.job-card__head .badge {
+  flex: none;
+  margin-top: 3px;
+}
+
 .job-card__title {
-  font-size: 1rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
 }
 
 .job-card__title a {
@@ -25,12 +43,14 @@
 }
 
 .job-card__company {
+  margin-top: -2px;
   font-size: 0.85rem;
-  color: var(--text-500);
   font-weight: 600;
+  color: var(--brand-500);
 }
 
 .job-card__description {
+  margin-bottom: var(--space-1);
   font-size: 0.86rem;
   color: var(--text-700);
   line-height: 1.9;
@@ -38,6 +58,19 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* حقوق ممکن است طولانی باشد؛ بقیهٔ فضا را می‌گیرد و با … کوتاه می‌شود */
+.job-card__salary {
+  flex: 0 1 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .job-card,
+  .job-card:hover {
+    transition: none;
+    transform: none;
+  }
 }
 
 /*
