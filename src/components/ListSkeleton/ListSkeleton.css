@@ -11,13 +11,7 @@
 .list-skeleton__bar {
   height: 12px;
   border-radius: 6px;
-  background: linear-gradient(
-    90deg,
-    var(--surface-muted) 0%,
-    #e8eef5 50%,
-    var(--surface-muted) 100%
-  );
-  background-size: 200% 100%;
+  background: #e8eef5;
   animation: list-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
@@ -43,11 +37,12 @@
 }
 
 @keyframes list-skeleton-shimmer {
-  0% {
-    background-position: 100% 0;
-  }
+  0%,
   100% {
-    background-position: -100% 0;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.48;
   }
 }
 

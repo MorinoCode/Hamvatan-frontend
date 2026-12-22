@@ -30,6 +30,7 @@
   mask-composite: intersect;
 }
 
+.home-hero__media img,
 .home-hero__media video {
   position: absolute;
   inset: 0;

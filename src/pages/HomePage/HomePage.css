@@ -69,3 +69,11 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+@supports (content-visibility: auto) {
+  .home > .section,
+  .home > .ad-slot {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 560px;
+  }
+}

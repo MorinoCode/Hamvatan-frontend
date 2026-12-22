@@ -30,7 +30,7 @@ export const NEWS_CARD_SIZES = '(max-width: 720px) calc(100vw - 32px), 480px'
  * عرض نمایش کاور کارت ویژه (تیتر اصلی صفحهٔ اول): ستون `1.15fr` از عرض ۱۱۴۸px
  * منهای gap، یعنی ~۶۰۵px؛ زیر ۹۰۰px تک‌ستون و تمام‌عرض (منهای padding).
  */
-export const NEWS_FEATURED_SIZES = '(max-width: 900px) calc(100vw - 32px), 605px'
+export const NEWS_FEATURED_SIZES = '(max-width: 720px) 320px, (max-width: 900px) calc(100vw - 32px), 605px'
 
 export interface PreloadImage {
   /** همان `src` تصویر؛ fallback مرورگرهای بدون `imagesrcset`. */

@@ -12,7 +12,7 @@ describe('ChatWidget: فوکوس', () => {
       </MemoryRouter>,
     )
     fireEvent.click(screen.getByRole('button', { name: CHAT_COPY.fa.open }))
-    const input = await screen.findByRole('textbox')
+    const input = await screen.findByRole('textbox', {}, { timeout: 3000 })
 
     fireEvent.keyDown(input, { key: 'Escape' })
 

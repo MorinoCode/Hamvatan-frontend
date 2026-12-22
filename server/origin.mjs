@@ -333,14 +333,16 @@ function cacheControlFor(pathname) {
     pathname === '/apple-touch-icon.png' ||
     pathname === '/og-default.png' ||
     pathname === '/hero-poster.webp' ||
+    pathname === '/hero-poster-640.webp' ||
     pathname === '/hero-scrub.mp4' ||
+    pathname === '/hero-mobile.mp4' ||
     pathname === '/logo.svg' ||
     pathname === '/logo-icon.svg' ||
     pathname.startsWith('/screenshots/') ||
     /^\/icon-[^/]+\.png$/i.test(pathname) ||
     /^\/favicon(?:-[^/]+)?\.[^/]+$/i.test(pathname)
   ) {
-    return 'public, max-age=604800, stale-while-revalidate=2592000'
+    return 'public, max-age=2592000, stale-while-revalidate=2592000'
   }
   return 'public, max-age=0, must-revalidate'
 }
@@ -352,16 +354,78 @@ function cacheControlFor(pathname) {
 const templatePath = path.join(distDir, 'index.html')
 const manifestPath = path.join(distDir, '.vite', 'manifest.json')
 let template = null
+let ssrTemplate = null
+let baseCssFiles = new Set()
+let baseCssText = ''
 let ssrRender = null
 let viteManifest = null
+const manifestCssText = new Map()
+
+async function readDistCss(file) {
+  const rel = String(file).replace(/^\/+/, '')
+  const resolved = path.resolve(distDir, rel)
+  if (!resolved.startsWith(distDir + path.sep)) return null
+  try {
+    return (await readFile(resolved, 'utf8')).replace(/<\/style/gi, '<\\/style')
+  } catch {
+    return null
+  }
+}
 
 async function loadTemplate() {
   template = await readFile(templatePath, 'utf8')
+  const matchedFiles = new Set()
+  const cssParts = []
+  let stripped = template
+  for (const match of template.matchAll(/<link\s+rel="stylesheet"[^>]*href="([^"]+)"[^>]*>\s*/gi)) {
+    const css = await readDistCss(match[1])
+    if (css === null) continue
+    matchedFiles.add(match[1].replace(/^\/+/, ''))
+    cssParts.push(css)
+    stripped = stripped.replace(match[0], '')
+  }
+  baseCssFiles = matchedFiles
+  // در سند SSR، HTML و CSS کامل در پاسخ اول آمده است؛ نگه داشتن modulepreloadهای
+  // ۱۳۵KB جاوااسکریپت و اسکریپت ورودی در <head> روی شبکه‌های کند موبایل پهنای باند
+  // دریافت پوستر هِرو و فونت را اشغال می‌کند. در SSR اسکریپت ورودی به انتهای <body>
+  // منتقل می‌شود و modulepreloadها حذف می‌شوند (پوستهٔ SPA دست‌نخورده می‌ماند).
+  stripped = stripped.replace(/<link\s+rel="modulepreload"[^>]*>\s*/gi, '')
+  const entrySources = []
+  stripped = stripped.replace(
+    /<script\s+type="module"[^>]*src="([^"]+)"[^>]*><\/script>\s*/gi,
+    (_full, src) => {
+      entrySources.push(src)
+      return ''
+    },
+  )
+  if (entrySources.length) {
+    // پس از ثبت اولین پینت معنادار مرورگر (FCP) باندل کلاینت لود می‌شود تا
+    // دریافت و اجرای جاوااسکریپت هرگز با FCP/LCP رقابت نکند (به‌جای تایمر
+    // حدسی از PerformanceObserver قطعی استفاده می‌شود).
+    const srcsJson = JSON.stringify(entrySources)
+    const loader = `<script>(function(){var s=${srcsJson},d=0;function go(){if(d)return;d=1;for(var i=0;i<s.length;i++){var el=document.createElement('script');el.type='module';el.crossOrigin='anonymous';el.src=s[i];document.body.appendChild(el)}}function arm(){if('PerformanceObserver'in window){try{var o=new PerformanceObserver(function(l){var e=l.getEntries();for(var i=0;i<e.length;i++){if(e[i].name==='first-contentful-paint'){o.disconnect();setTimeout(go,0);return}}});o.observe({type:'paint',buffered:true})}catch(x){}}setTimeout(go,350)}if(document.readyState==='complete')arm();else addEventListener('load',arm,{once:true});addEventListener('pointerdown',go,{once:true,passive:true});addEventListener('keydown',go,{once:true,passive:true})})()</script>`
+    stripped = stripped.replace('</body>', () => `    ${loader}\n  </body>`)
+  }
+  baseCssText = cssParts.join('\n')
+  ssrTemplate = stripped
 }
 
 async function loadSsr() {
+  manifestCssText.clear()
   try {
     viteManifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+    const allCss = new Set()
+    for (const entry of Object.values(viteManifest)) {
+      for (const file of Array.isArray(entry?.css) ? entry.css : []) {
+        allCss.add(file)
+      }
+    }
+    await Promise.all(
+      [...allCss].map(async (file) => {
+        const css = await readDistCss(file)
+        if (css !== null) manifestCssText.set(file, css)
+      }),
+    )
   } catch {
     viteManifest = null
   }
@@ -376,13 +440,16 @@ async function loadSsr() {
   }
 }
 
-function collectManifestCss(key, seen, cssFiles) {
+function collectManifestDeps(key, seen, cssFiles, jsFiles) {
   if (!viteManifest || !key || seen.has(key)) return
   seen.add(key)
   const entry = viteManifest[key]
   if (!entry || typeof entry !== 'object') return
+  if (typeof entry.file === 'string' && entry.file.endsWith('.js')) {
+    jsFiles.add(entry.file.replace(/^\/+/, ''))
+  }
   for (const dep of Array.isArray(entry.imports) ? entry.imports : []) {
-    collectManifestCss(dep, seen, cssFiles)
+    collectManifestDeps(dep, seen, cssFiles, jsFiles)
   }
   for (const file of Array.isArray(entry.css) ? entry.css : []) {
     cssFiles.add(file)
@@ -390,16 +457,33 @@ function collectManifestCss(key, seen, cssFiles) {
 }
 
 function routeStylesHtml(pageFile) {
-  if (!viteManifest || !pageFile) return ''
-  const cssFiles = new Set()
-  collectManifestCss(pageFile, new Set(), cssFiles)
-  const links = []
-  for (const file of cssFiles) {
-    const href = `/${String(file).replace(/^\/+/, '')}`
-    if (template?.includes(href)) continue
-    links.push(`<link rel="stylesheet" crossorigin href="${escapeHtml(href)}">`)
+  const inlineParts = baseCssText ? [baseCssText] : []
+  const inlinedUrls = [...baseCssFiles].map((f) => '/' + String(f).replace(/^\/+/, ''))
+  const fallbackLinks = []
+  if (viteManifest && pageFile) {
+    const cssFiles = new Set()
+    const jsFiles = new Set()
+    collectManifestDeps(pageFile, new Set(), cssFiles, jsFiles)
+    for (const file of cssFiles) {
+      const normalized = String(file).replace(/^\/+/, '')
+      if (baseCssFiles.has(normalized)) continue
+      const css = manifestCssText.get(file)
+      if (css !== undefined) {
+        inlineParts.push(css)
+        inlinedUrls.push('/' + normalized)
+      } else {
+        fallbackLinks.push(`<link rel="stylesheet" crossorigin href="${escapeHtml('/' + normalized)}">`)
+      }
+    }
   }
-  return links.length ? `    ${links.join('\n    ')}\n` : ''
+  const blocks = []
+  if (inlineParts.length) {
+    blocks.push(
+      `<style data-ssr-css data-css="${escapeHtml(inlinedUrls.join(','))}">${inlineParts.join('\n')}</style>`,
+    )
+  }
+  blocks.push(...fallbackLinks)
+  return blocks.length ? `    ${blocks.join('\n    ')}\n` : ''
 }
 
 const htmlCache = new Map() // url -> { result, at }
@@ -474,7 +558,7 @@ function buildDocument(result, requestOrigin, url) {
   const head = headTagsHtml(result, { origin: requestOrigin ?? '', url })
   const routeCss = routeStylesHtml(result.pageFile)
 
-  return template
+  return (ssrTemplate ?? template)
     // زبان/جهت خود سند از همان locale صفحه (منبع: `newsHead().locale`) می‌آید.
     // قالب استاتیک `lang="fa" dir="rtl"` دارد؛ بدون این، `/sv` با H1 سوئدی
     // هنوز fa/rtl اعلام می‌شد و hreflang=sv و inLanguage=sv-SE را نقض می‌کرد.
@@ -1271,6 +1355,11 @@ server.listen(PORT, HOST, () => {
     sitemapTtlMs: SITEMAP_TTL_MS,
     cacheMaxBytes: CACHE_MAX_BYTES,
   })
+  // پیش‌گرم‌کردن صفحهٔ خانه در آغاز به‌کار سرور تا اولین بازدیدکننده هم TTFB چند میلی‌ثانیه‌ای بگیرد.
+  if (ssrRender) {
+    const warmOrigin = SITE_ORIGIN || `http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${PORT}`
+    void renderFresh('/', warmOrigin)
+  }
 })
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

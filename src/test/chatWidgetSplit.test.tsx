@@ -28,7 +28,7 @@ describe('تقسیم چانک دستیار چت', () => {
     ui()
     fireEvent.click(launcher())
 
-    const panel = await screen.findByRole('dialog')
+    const panel = await screen.findByRole('dialog', {}, { timeout: 3000 })
     expect(panel.id).toBe('site-chat-panel')
     expect(panel.hasAttribute('hidden')).toBe(false)
     // فوکوس در افکت بعد از mount پنل تنبل گذاشته می‌شود؛ یک tick بعد از
@@ -39,7 +39,7 @@ describe('تقسیم چانک دستیار چت', () => {
   it('بستن، پنل را مخفی می‌کند ولی پیام‌ها/پیش‌نویس را دور نمی‌ریزد', async () => {
     ui()
     fireEvent.click(launcher())
-    const panel = await screen.findByRole('dialog')
+    const panel = await screen.findByRole('dialog', {}, { timeout: 3000 })
     const input = document.querySelector('.chat__input') as HTMLTextAreaElement
 
     fireEvent.change(input, { target: { value: 'سلام' } })

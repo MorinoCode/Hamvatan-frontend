@@ -286,11 +286,6 @@ export async function prefetchRoute(
   const pathname = normalize(url.pathname)
   const search = url.searchParams
 
-  // فهرست دستهٔ خبر یک‌بار برای هر رندر گرفته می‌شود: کارت‌ها، پابرگ، صفحهٔ ۴۰۴
-  // و JSON-LD همه برچسب را از همین داده می‌خوانند (نه از ثابت کد). یک کوئری
-  // سبک و همان کلید کلاینت است، پس HTML اولیه و hydration یکی می‌مانند.
-  await prefetchNewsCategories(queryClient)
-
   // پیشوند `/sv/...` عمداً مسیر نیست (تصمیم بند ۹): تنها نشانی سوئدی همان
   // `/news/<slug>/sv` است. بدون این شاخه، هر `/sv/...` پوستهٔ SPA با کد ۲۰۰
   // برمی‌گرداند — یک soft-404 قابل ایندکس برای نشانی‌ای که معنایی ندارد.
@@ -308,6 +303,7 @@ export async function prefetchRoute(
 
   if (pathname === '/') {
     await Promise.all([
+      prefetchNewsCategories(queryClient),
       prefetch(queryClient, newsKeys.list({ limit: 5 }), () => fetchNews({ limit: 5 })),
       prefetch(queryClient, jobKeys.list({ limit: 3 }), () => fetchJobs({ limit: 3 })),
       prefetch(queryClient, classifiedKeys.list({ limit: 3 }), () => fetchClassifieds({ limit: 3 })),
@@ -320,10 +316,23 @@ export async function prefetchRoute(
     // می‌دهند. هر دو فقط از صفحهٔ خانه می‌آیند تا تکرار داده ساختاریافته
     // در هر صفحه ایجاد نشود.
     return {
-      meta: genericMeta(head.title, head.description),
+      meta: {
+        ...genericMeta(head.title, head.description),
+        preloadImage: {
+          href: '/hero-poster.webp',
+          srcSet: '/hero-poster-640.webp 640w, /hero-poster.webp 960w',
+          sizes: '(max-width: 700px) 100vw, 960px',
+          type: 'image/webp',
+        },
+      },
       jsonLd: [websiteNode(origin), organizationNode(origin)],
     }
   }
+
+  // فهرست دستهٔ خبر یک‌بار برای هر رندر گرفته می‌شود: کارت‌ها، پابرگ، صفحهٔ ۴۰۴
+  // و JSON-LD همه برچسب را از همین داده می‌خوانند (نه از ثابت کد). یک کوئری
+  // سبک و همان کلید کلاینت است، پس HTML اولیه و hydration یکی می‌مانند.
+  await prefetchNewsCategories(queryClient)
 
   const newsCategoryMatch = pathname.match(NEWS_CATEGORY_PATTERN)
   if (newsCategoryMatch) {

@@ -88,7 +88,7 @@ export default function HomePage() {
 
         {featuredNews && (
           <div className="home__news">
-            <NewsCard item={featuredNews} variant="featured" priority />
+            <NewsCard item={featuredNews} variant="featured" />
             <div className="home__news-list">
               {otherNews.map((item) => (
                 <NewsCard key={item.id} item={item} />

@@ -193,6 +193,31 @@ function brandHtml(): Plugin {
   }
 }
 
+function skipInlinedSsrCss(): Plugin {
+  return {
+    name: 'skip-inlined-ssr-css',
+    apply(config, env) {
+      return env.command === 'build' && !config.build?.ssr
+    },
+    generateBundle(_options, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk' || !chunk.isEntry) continue
+        if (!chunk.code.includes('.styles.add(')) continue
+        const pattern =
+          /([a-zA-Z_$][\w$]*)\.rel===(['"`])stylesheet\2&&([a-zA-Z_$][\w$]*)\.styles\.add\(\1\.href\)\}\}/
+        if (!pattern.test(chunk.code)) {
+          throw new Error(`skip-inlined-ssr-css: unexpected Vite preload helper in ${chunk.fileName}`)
+        }
+        chunk.code = chunk.code.replace(
+          pattern,
+          (_match, item: string, quote: string, seen: string) =>
+            `${item}.rel===${quote}stylesheet${quote}&&${seen}.styles.add(${item}.href)};for(const _c of(document.querySelector('style[data-ssr-css]')?.dataset.css||'').split(','))_c&&${seen}.styles.add(new URL(_c,location.origin).href)}`,
+        )
+      }
+    },
+  }
+}
+
 // مانیفست برای خوانایی در `public/` چندخطی می‌ماند؛ نسخهٔ ساخته‌شده فشرده است تا
 // فاصله/خط‌های تکراری از بودجهٔ بایت `dist` کم نکنند (مرورگر همیشه مانیفست را
 // می‌گیرد، پس این بایت‌ها در مسیر واقعی هزینه‌اند).
@@ -211,12 +236,13 @@ function compactManifest(): Plugin {
       try {
         const raw = JSON.parse(readFileSync(viteManifestFile, 'utf8')) as Record<
           string,
-          { css?: string[]; imports?: string[] }
+          { file?: string; css?: string[]; imports?: string[] }
         >
-        const slim: Record<string, { css?: string[]; imports?: string[] }> = {}
+        const slim: Record<string, { file?: string; css?: string[]; imports?: string[] }> = {}
         for (const [key, entry] of Object.entries(raw)) {
-          if (!entry?.css?.length && !entry?.imports?.length) continue
+          if (!entry?.file && !entry?.css?.length && !entry?.imports?.length) continue
           slim[key] = {
+            ...(entry.file ? { file: entry.file } : {}),
             ...(entry.css?.length ? { css: entry.css } : {}),
             ...(entry.imports?.length ? { imports: entry.imports } : {}),
           }
@@ -231,7 +257,7 @@ function compactManifest(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [react(), brandHtml(), seoDevRoutes(), compactManifest()],
+  plugins: [react(), brandHtml(), seoDevRoutes(), compactManifest(), skipInlinedSsrCss()],
   resolve: {
     // ایمپورت مطلق: import HomePage from '@/pages/HomePage/HomePage'
     alias: {

@@ -35,6 +35,8 @@ export default function HeroBackground() {
     let desiredTime = 0
     let pointer: { x: number; y: number } | null = null
     let disposed = false
+    let mobileIdleId: number | null = null
+    let mobileTimerId: ReturnType<typeof setTimeout> | null = null
 
     const hasMatchMedia = typeof window.matchMedia === 'function'
     const mobile = hasMatchMedia ? window.matchMedia('(max-width: 700px)') : null
@@ -43,8 +45,16 @@ export default function HeroBackground() {
     const isMobile = () => Boolean(mobile?.matches)
     const isReducedMotion = () => Boolean(reducedMotion?.matches)
 
-    const ensureLoaded = () => {
-      if (disposed || video.preload === 'auto' || video.readyState >= 1) return
+    const ensureLoaded = (preferMobile = isMobile()) => {
+      if (disposed) return
+      const desiredSrc = preferMobile ? '/hero-mobile.mp4' : '/hero-scrub.mp4'
+      if (video.getAttribute('src') !== desiredSrc) {
+        video.setAttribute('src', desiredSrc)
+        video.preload = 'auto'
+        if (typeof video.load === 'function') video.load()
+        return
+      }
+      if (video.preload === 'auto' || video.readyState >= 1) return
       video.preload = 'auto'
       if (typeof video.load === 'function') video.load()
     }
@@ -91,19 +101,38 @@ export default function HeroBackground() {
     }
 
     const ready = () => {
-      video.loop = isMobile()
-      if (isMobile() && !isReducedMotion()) {
-        ensureLoaded()
+      const mobileNow = isMobile()
+      video.loop = mobileNow
+      if (mobileNow && !isReducedMotion()) {
+        ensureLoaded(true)
         void video.play().catch(() => {
           // اگر مرورگر پخش خودکار را ببندد، فریم اول بی‌صدا و سالم نمایش داده می‌شود.
         })
       } else {
         video.pause()
-        if (!isMobile()) {
+        if (!mobileNow) {
+          if (video.getAttribute('src') !== '/hero-scrub.mp4' && !video.seeking) {
+            video.setAttribute('src', '/hero-scrub.mp4')
+            video.preload = pointer ? 'auto' : 'none'
+            if (pointer && typeof video.load === 'function') video.load()
+          }
           updateTarget()
           schedule()
         }
       }
+    }
+
+    const startMobileDeferred = () => {
+      if (disposed || !isMobile() || isReducedMotion() || video.readyState >= 2) return
+      if (typeof window.requestIdleCallback === 'function') {
+        mobileIdleId = window.requestIdleCallback(() => ensureLoaded(true), { timeout: 1500 })
+      } else {
+        mobileTimerId = setTimeout(() => ensureLoaded(true), 200)
+      }
+    }
+
+    const onWindowLoad = () => {
+      startMobileDeferred()
     }
 
     video.addEventListener('seeked', schedule)
@@ -116,12 +145,18 @@ export default function HeroBackground() {
     if (video.readyState >= 2) {
       ready()
     } else if (isMobile() && !isReducedMotion()) {
-      ensureLoaded()
+      if (document.readyState === 'complete') startMobileDeferred()
+      else window.addEventListener('load', onWindowLoad, { once: true })
     }
 
     return () => {
       disposed = true
       cancelAnimationFrame(frame)
+      if (mobileIdleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(mobileIdleId)
+      }
+      if (mobileTimerId !== null) clearTimeout(mobileTimerId)
+      window.removeEventListener('load', onWindowLoad)
       video.removeEventListener('seeked', schedule)
       video.removeEventListener('loadeddata', ready)
       mobile?.removeEventListener('change', ready)
@@ -134,6 +169,18 @@ export default function HeroBackground() {
 
   return (
     <div className="home-hero__media" aria-hidden="true">
+      <img
+        className="home-hero__poster"
+        src="/hero-poster.webp"
+        srcSet="/hero-poster-640.webp 640w, /hero-poster.webp 960w"
+        sizes="(max-width: 700px) 100vw, 960px"
+        alt=""
+        width={960}
+        height={540}
+        loading="eager"
+        decoding="sync"
+        fetchPriority="high"
+      />
       <video ref={videoRef} muted playsInline preload="none" poster="/hero-poster.webp" src="/hero-scrub.mp4" />
     </div>
   )

@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, startTransition } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { QueryClientProvider, hydrate, type DehydratedState } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
@@ -41,7 +41,9 @@ async function boot(root: HTMLElement) {
     // چانک همان صفحه قبل از hydration بارگذاری می‌شود تا درخت دقیقاً با HTML
     // سرور یکی باشد (بدون Suspense و بدون دور ریختن محتوا).
     await preloadRoute(window.location.pathname)
-    hydrateRoot(root, tree)
+    startTransition(() => {
+      hydrateRoot(root, tree)
+    })
   } else {
     createRoot(root).render(tree)
   }

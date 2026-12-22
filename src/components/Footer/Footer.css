@@ -2,6 +2,7 @@
   position: relative;
   margin-top: var(--space-8);
   padding-top: var(--space-7);
+  background-color: var(--brand-900);
   background:
     radial-gradient(100% 90% at 50% 0%, rgba(63, 128, 176, 0.28), rgba(63, 128, 176, 0) 55%),
     linear-gradient(180deg, var(--brand-700), var(--brand-900));
