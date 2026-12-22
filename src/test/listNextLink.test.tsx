@@ -103,11 +103,12 @@ describe('لینک خزیدنی صفحهٔ بعد در فهرست‌های keyse
     expect(onNext).toHaveBeenCalledWith('next-cursor')
   })
 
-  it('بدون صفحهٔ بعد، لینک href ندارد و غیرفعال است', () => {
+  it('بدون صفحهٔ بعد، لنگر <a> نمی‌سازد و غیرفعال است', () => {
     const { onNext } = renderPagination('/businesses', { hasMore: false, nextCursor: null })
 
-    // بدون href، مرورگر نقش link نمی‌دهد؛ خود لنگر را می‌سنجیم.
-    const next = screen.getByText('بعدی').closest('a') as HTMLAnchorElement
+    // کنترل غیرفعال نباید <a> بدون href باشد (خطای crawlable-anchors).
+    const next = screen.getByText('بعدی')
+    expect(next.closest('a')).toBeNull()
     expect(next).not.toHaveAttribute('href')
     expect(next.getAttribute('aria-disabled')).toBe('true')
 
@@ -141,7 +142,8 @@ describe('لینک خزیدنی صفحهٔ بعد در فهرست‌های keyse
   it('صفحهٔ اول «قبلی» بدون href و بدون rel منتشر می‌شود', () => {
     const { onPrevious } = renderPagination('/jobs', { hasPrevious: false })
 
-    const prev = screen.getByText('قبلی').closest('a') as HTMLAnchorElement
+    const prev = screen.getByText('قبلی')
+    expect(prev.closest('a')).toBeNull()
     expect(prev).not.toHaveAttribute('href')
     expect(prev).not.toHaveAttribute('rel')
     expect(prev.getAttribute('aria-disabled')).toBe('true')

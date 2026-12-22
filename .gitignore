@@ -4,7 +4,12 @@ node_modules/
 # Build & coverage outputs
 dist/
 dist-ssr/
+dist-app/
 coverage/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
 
 # Test & audit artifacts
 playwright-report/

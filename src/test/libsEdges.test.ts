@@ -77,10 +77,16 @@ describe('structuredData', () => {
     expect(absoluteUrl(undefined as never, '/jobs')).toBe('/jobs')
   })
 
-  it('بدون دورهٔ حقوق یا شهر، فیلدهای ساخت‌یافته حذف می‌شوند', () => {
+  it('بدون دورهٔ حقوق، baseSalary حذف و مکان به سوئد fallback می‌شود', () => {
     const node = jobPostingNode({ ...job, salaryPeriod: undefined }, target) as Record<string, unknown>
     expect(node.baseSalary).toBeUndefined()
-    expect(node.jobLocation).toBeUndefined()
+    expect(node.jobLocation).toEqual({
+      '@type': 'Place',
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'SE',
+      },
+    })
   })
 })
 
@@ -133,7 +139,12 @@ describe('pageHead', () => {
     const tags = pageHeadTags({ title: 't', description: 'd' })
     const canonical = tags.find((tag) => tag.kind === 'link' && tag.rel === 'canonical')
     expect(canonical && 'href' in canonical && canonical.href).toBe('/')
-    expect(tags.some((tag) => tag.kind === 'meta' && tag.name === 'robots')).toBe(false)
+    expect(tags).toContainEqual({
+      kind: 'meta',
+      attr: 'name',
+      name: 'robots',
+      content: 'index, follow, max-image-preview:large',
+    })
   })
 
   it('set/reset بدون document (SSR) امن برمی‌گردند', () => {

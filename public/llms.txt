@@ -1,0 +1,16 @@
+# Hamvatan.se
+
+> Persian-language news from Sweden, job listings, classifieds, and an Iranian business directory for the Persian-speaking community in Sweden, with bilingual Persian/Swedish coverage on Swedish news articles.
+
+## Main Sections
+
+- [Home](https://hamvatan.se/): Latest news highlights, jobs, classifieds, and featured Iranian businesses in Sweden.
+- [News](https://hamvatan.se/news): Persian-language news from Sweden (`/news/:slug`), with Swedish bilingual editions available at `/news/:slug/sv`.
+- [Jobs](https://hamvatan.se/jobs): Job openings across Sweden, browsable by city and category.
+- [Classifieds](https://hamvatan.se/classifieds): Community classifieds in Sweden across housing, services, buy & sell, and announcements.
+- [Businesses](https://hamvatan.se/businesses): Directory of Iranian and Persian-speaking businesses in Sweden.
+
+## Feeds & Sitemaps
+
+- [XML Sitemap](https://hamvatan.se/sitemap.xml): Sitemap index covering static pages, news, news categories, jobs, classifieds, and businesses.
+- [Atom Feed](https://hamvatan.se/feed.xml): Atom feed of recently published news articles.

@@ -3,8 +3,10 @@ import AdSlot from '@/components/AdSlot/AdSlot'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
 import DetailLayout from '@/components/DetailLayout/DetailLayout'
 import StepsCard from '@/components/StepsCard/StepsCard'
+import { ROUTE_PATTERNS } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 
 /**
  * صفحه عمومی درخواست تبلیغ. فرم فقط اطلاعات تماس می‌گیرد؛ جایگاه و جزئیات نمایش
@@ -13,6 +15,13 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
  */
 export default function AdvertisePage() {
   useDocumentTitle('درخواست تبلیغات')
+  usePageHead({
+    title: 'درخواست تبلیغات',
+    description:
+      'شماره تماس یا ایمیل خود را بگذارید تا برای هماهنگی جایگاه و جزئیات تبلیغ با شما تماس بگیریم.',
+    path: ROUTE_PATTERNS.advertise,
+    type: 'website',
+  })
 
   return (
     <div className="container page advertise">

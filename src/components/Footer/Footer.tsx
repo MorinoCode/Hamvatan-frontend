@@ -1,12 +1,24 @@
 import { Link } from 'react-router-dom'
 import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
-import { CLASSIFIED_CATEGORIES, NEWS_CATEGORIES } from '@/constants/categories'
+import {
+  BUSINESS_CATEGORIES,
+  CLASSIFIED_CATEGORIES,
+  JOB_CATEGORIES,
+  NEWS_CATEGORIES,
+} from '@/constants/categories'
 import { BRAND_WORDMARK } from '@/components/BrandLogo/BrandLogo'
 import { env } from '@/config/env'
 import { useNewsCategories } from '@/hooks/useNews'
 import './Footer.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
+
+const TOP_CITY_HUBS = [
+  { to: ROUTES.jobCity('stockholm', 'it'), label: 'کار IT در استکهلم' },
+  { to: ROUTES.businessCity('stockholm', 'restaurant'), label: 'رستوران ایرانی استکهلم' },
+  { to: ROUTES.jobCity('goteborg', 'restaurant'), label: 'کار رستوران در گوتنبرگ' },
+  { to: ROUTES.businessCity('goteborg', 'restaurant'), label: 'رستوران ایرانی گوتنبرگ' },
+]
 
 export default function Footer() {
   // فهرست دیتابیسی است؛ ثابت فقط تا رسیدن داده برای رنگ‌آمیزی اولیه می‌ماند.
@@ -22,8 +34,8 @@ export default function Footer() {
         <div className="footer__brand">
           <span className="footer__logo">{BRAND_WORDMARK}</span>
           <p className="footer__text">
-            خبر روز سوئد به فارسی، آگهی‌های کاریابی و آگهی‌های متفرقه برای جامعه ایرانی
-            سوئد.
+            خبر روز سوئد به فارسی، کاریابی و استخدام، نیازمندی‌ها و معرفی کسب‌وکارهای ایرانی
+            در سوئد.
           </p>
         </div>
 
@@ -41,14 +53,11 @@ export default function Footer() {
         </div>
 
         <div className="footer__column">
-          <h3 className="footer__title">آگهی‌ها</h3>
+          <h3 className="footer__title">آگهی‌ها و نیازمندی‌ها</h3>
           <ul>
-            {CLASSIFIED_CATEGORIES.slice(0, 5).map((category) => (
+            {CLASSIFIED_CATEGORIES.map((category) => (
               <li key={category.slug}>
-                <Link
-                  to={`${ROUTE_PATTERNS.classifieds}?category=${category.slug}`}
-                  className="footer__link"
-                >
+                <Link to={ROUTES.classifieds(category.slug)} className="footer__link">
                   {category.label}
                 </Link>
               </li>
@@ -57,16 +66,43 @@ export default function Footer() {
         </div>
 
         <div className="footer__column">
-          <h3 className="footer__title">دسترسی سریع</h3>
+          <h3 className="footer__title">کاریابی و کسب‌وکار</h3>
           <ul>
+            {JOB_CATEGORIES.slice(0, 4).map((category) => (
+              <li key={`job-${category.slug}`}>
+                <Link to={ROUTES.jobs(category.slug)} className="footer__link">
+                  استخدام {category.label}
+                </Link>
+              </li>
+            ))}
+            {BUSINESS_CATEGORIES.slice(0, 4).map((category) => (
+              <li key={`biz-${category.slug}`}>
+                <Link to={ROUTES.businesses(category.slug)} className="footer__link">
+                  کسب‌وکارهای {category.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="footer__column">
+          <h3 className="footer__title">شهرهای سوئد و دسترسی سریع</h3>
+          <ul>
+            {TOP_CITY_HUBS.map((hub) => (
+              <li key={hub.to}>
+                <Link to={hub.to} className="footer__link">
+                  {hub.label}
+                </Link>
+              </li>
+            ))}
             <li>
               <Link to={ROUTE_PATTERNS.jobs} className="footer__link">
-                آگهی‌های کاری
+                همه آگهی‌های کاری
               </Link>
             </li>
             <li>
               <Link to={ROUTE_PATTERNS.businesses} className="footer__link">
-                کسب‌وکارهای ایرانی
+                همه کسب‌وکارهای ایرانی
               </Link>
             </li>
             <li>

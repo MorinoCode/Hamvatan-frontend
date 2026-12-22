@@ -13,6 +13,12 @@ vi.mock('@/hooks/useJobs', () => ({
 vi.mock('@/hooks/useClassifieds', () => ({
   useClassifiedsList: () => ({ data: { items: [] }, isLoading: false }),
 }))
+vi.mock('@/hooks/useBusinesses', () => ({
+  useBusinessesList: () => ({ data: { items: [] }, isLoading: false }),
+}))
+vi.mock('@/hooks/useBusinessDetailPrefetch', () => ({
+  useBusinessDetailPrefetch: () => ({ onHover: () => {}, onPress: () => {} }),
+}))
 vi.mock('@/hooks/useNewsDetailPrefetch', () => ({ useNewsDetailPrefetch: () => vi.fn() }))
 vi.mock('@/hooks/useAds', () => ({ useAds: vi.fn(() => ({ data: [], isLoading: false })) }))
 vi.mock('@/hooks/useAdImpression', () => ({ useAdImpression: vi.fn(() => vi.fn()) }))

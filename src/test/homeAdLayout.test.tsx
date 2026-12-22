@@ -15,6 +15,12 @@ vi.mock('@/hooks/useJobs', () => ({
 vi.mock('@/hooks/useClassifieds', () => ({
   useClassifiedsList: () => ({ data: { items: [] }, isLoading: false }),
 }))
+vi.mock('@/hooks/useBusinesses', () => ({
+  useBusinessesList: () => ({ data: { items: [] }, isLoading: false }),
+}))
+vi.mock('@/hooks/useBusinessDetailPrefetch', () => ({
+  useBusinessDetailPrefetch: () => ({ onHover: () => {}, onPress: () => {} }),
+}))
 vi.mock('@/hooks/useNewsDetailPrefetch', () => ({ useNewsDetailPrefetch: () => vi.fn() }))
 vi.mock('@/hooks/useAds', () => ({ useAds: vi.fn() }))
 vi.mock('@/hooks/useAdImpression', () => ({ useAdImpression: vi.fn(() => vi.fn()) }))
@@ -77,7 +83,7 @@ describe('چیدمان تبلیغ صفحهٔ اصلی', () => {
     expect(container.querySelectorAll('.ad-slot')).toHaveLength(1)
 
     const { children, slotIndex, sectionIndexes } = layout(container)
-    expect(sectionIndexes).toHaveLength(3)
+    expect(sectionIndexes).toHaveLength(4)
     // اسلات بلافاصله بعد از بخش اخبار و پیش از بخش آگهی‌های کاری است.
     expect(slotIndex).toBe(sectionIndexes[0]! + 1)
     expect(slotIndex).toBeLessThan(sectionIndexes[1]!)

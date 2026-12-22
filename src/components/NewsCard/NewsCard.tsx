@@ -16,9 +16,10 @@ interface NewsCardProps {
   item: NewsItem
   variant?: NewsCardVariant
   highlight?: string
+  priority?: boolean
 }
 
-export default function NewsCard({ item, variant = 'default', highlight }: NewsCardProps) {
+export default function NewsCard({ item, variant = 'default', highlight, priority = false }: NewsCardProps) {
   // برچسب از همان فهرست دیتابیسی می‌آید که آرشیو/نقشه را می‌سازد؛ کارتی که
   // دسته‌اش در فهرست نیست بج نمی‌گیرد (نه متن خالی، نه لینک ۴۰۴).
   const categories = useNewsCategories()
@@ -78,6 +79,7 @@ export default function NewsCard({ item, variant = 'default', highlight }: NewsC
             sizes={NEWS_FEATURED_SIZES}
             width={1200}
             height={675}
+            priority={priority}
           />
         </div>
       )}
@@ -97,6 +99,7 @@ export default function NewsCard({ item, variant = 'default', highlight }: NewsC
               sizes={NEWS_CARD_SIZES}
               width={1200}
               height={675}
+              priority={priority}
             />
           </Link>
           <div className="news-card__overlay">

@@ -24,10 +24,13 @@ vi.mock('@/hooks/useClassifieds', () => ({
   },
   useClassifiedsList: () => listState,
   useClassifiedCategories: () => ({
-    data: [
-      { slug: 'market', name_fa: 'خرید و فروش' },
-      { slug: 'services', name_fa: 'خدمات' },
-    ],
+    data: {
+      categories: [
+        { slug: 'market', label: 'خرید و فروش' },
+        { slug: 'services', label: 'خدمات' },
+      ],
+      locations: [],
+    },
     isPending: false,
   }),
 }))

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { CalendarDays, Mail, MapPin, Phone, UserRound } from 'lucide-react'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
 import DetailFacts from '@/components/DetailFacts/DetailFacts'
@@ -14,15 +14,17 @@ import EmptyState from '@/components/EmptyState/EmptyState'
 import ExpiredListing from '@/components/ExpiredListing/ExpiredListing'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import ReportContent from '@/components/ReportContent/ReportContent'
-import { ROUTE_PATTERNS } from '@/config/routes'
+import ResponsiveImage from '@/components/ResponsiveImage/ResponsiveImage'
+import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
 import { CITIES, CLASSIFIED_CATEGORIES, findLabel } from '@/constants/categories'
 import { classifiedKeys, useClassifiedItem, useSimilarClassifieds } from '@/hooks/useClassifieds'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { expiredListingDetails } from '@/lib/listingExpiry'
+import { summarizeDescription } from '@/lib/pageHead'
+import { NEWS_COVER_SIZES } from '@/lib/responsiveImage'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
-import { createResponsiveImgProps } from '@/utils/responsiveImage'
 import type { Classified, ExpiredListingContext } from '@/types'
 import { formatDate } from '@/utils/format'
 import './ClassifiedDetailPage.css'
@@ -46,7 +48,10 @@ export default function ClassifiedDetailPage() {
     title: expired ? `${expired.title} — آگهی منقضی شده` : (item?.title ?? ''),
     description: expired
       ? 'این آگهی دیگر فعال نیست. آگهی‌های تازه و مشابه همان دسته را ببینید.'
-      : (item?.description ?? '').slice(0, 160) || SITE_DESCRIPTION,
+      : summarizeDescription(item?.description) || SITE_DESCRIPTION,
+    path: expired ? null : undefined,
+    type: expired ? 'website' : 'article',
+    image: expired ? undefined : (item?.image?.url ?? item?.imageUrl),
     noindex: Boolean(expired),
   })
 
@@ -100,7 +105,13 @@ export default function ClassifiedDetailPage() {
       <ArticleHeader
         className="classified-detail__header"
         title={item.title}
-        eyebrow={categoryLabel ? <span className="badge">{categoryLabel}</span> : null}
+        eyebrow={
+          categoryLabel ? (
+            <Link className="badge classified-detail__category-link" to={ROUTES.classifieds(item.category)}>
+              {categoryLabel}
+            </Link>
+          ) : null
+        }
         meta={[
           { key: 'city', icon: <MapPin size={16} aria-hidden="true" />, text: cityLabel },
           { key: 'date', icon: <CalendarDays size={16} aria-hidden="true" />, text: formatDate(item.publishedAt) },
@@ -115,12 +126,14 @@ export default function ClassifiedDetailPage() {
 
       {item.image && (
         <div className="classified-detail__image">
-          <img
-            {...createResponsiveImgProps(item.image.url, item.title, { width: item.image.width ?? 800, height: item.image.height ?? 450 })}
-            loading="lazy"
-            decoding="async"
+          <ResponsiveImage
+            src={item.image.url}
+            alt={item.title}
+            sizes={NEWS_COVER_SIZES}
+            naturalWidth={item.image.width ?? undefined}
             width={item.image.width ?? 800}
             height={item.image.height ?? 450}
+            priority
           />
         </div>
       )}

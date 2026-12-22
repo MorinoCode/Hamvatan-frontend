@@ -106,7 +106,7 @@ describe('صفحهٔ اصلی', () => {
   it('WebSite + SearchAction و Organization با @id مشترک می‌دهد', async () => {
     const result = await prefetchRoute(createQueryClient(), '/', ORIGIN)
     const types = result.jsonLd.map((node) => node['@type'])
-    expect(types).toEqual(['WebSite', 'Organization'])
+    expect(types).toEqual(['WebSite', ['Organization', 'NewsMediaOrganization']])
 
     const website = result.jsonLd[0]
     expect(website.url).toBe(ORIGIN)
@@ -122,6 +122,7 @@ describe('صفحهٔ اصلی', () => {
     })
 
     const organization = result.jsonLd[1]
+    expect(organization['@type']).toEqual(['Organization', 'NewsMediaOrganization'])
     expect(organization['@id']).toBe(`${ORIGIN}/#organization`)
     expect(organization.name).toBe('Hamvatan.se')
   })
@@ -133,7 +134,7 @@ describe('ItemList در فهرست‌ها', () => {
     const list = result.jsonLd[0]
 
     expect(list['@type']).toBe('ItemList')
-    expect(list.name).toBe('اخبار سوئد')
+    expect(list.name).toBe('اخبار سوئد به فارسی')
     expect(list.url).toBe(`${ORIGIN}/news`)
     expect(list.numberOfItems).toBe(1)
     expect(list.itemListElement).toEqual([
@@ -172,6 +173,25 @@ describe('ItemList در فهرست‌ها', () => {
     expect(result.jsonLd[0].itemListElement).toEqual([
       { '@type': 'ListItem', position: 1, url: `${ORIGIN}/classifieds/sofa`, name: 'مبل دست‌دوم' },
     ])
+  })
+
+  it('ItemList.url در فهرست‌های فیلترشده query category را نگه می‌دارد و cursor را حذف می‌کند', async () => {
+    const jobs = await prefetchRoute(createQueryClient(), '/jobs?category=transport&cursor=abc', ORIGIN)
+    expect(jobs.jsonLd[0].url).toBe(`${ORIGIN}/jobs?category=transport`)
+
+    const classifieds = await prefetchRoute(
+      createQueryClient(),
+      '/classifieds?category=market&limit=50',
+      ORIGIN,
+    )
+    expect(classifieds.jsonLd[0].url).toBe(`${ORIGIN}/classifieds?category=market`)
+
+    const businesses = await prefetchRoute(
+      createQueryClient(),
+      '/businesses?category=restaurant&cursor=z',
+      ORIGIN,
+    )
+    expect(businesses.jsonLd[0].url).toBe(`${ORIGIN}/businesses?category=restaurant`)
   })
 
   it('فهرست خالی ItemList نمی‌سازد', async () => {

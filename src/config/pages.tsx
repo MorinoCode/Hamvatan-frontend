@@ -99,42 +99,76 @@ export const PAGES = {
   notFound: lazyPage(() => import('@/pages/NotFoundPage/NotFoundPage')),
 } as const
 
+type PageKey = keyof typeof PAGES
+
+const PAGE_SOURCES: Record<PageKey, string> = {
+  home: 'src/pages/HomePage/HomePage.tsx',
+  news: 'src/pages/NewsPage/NewsPage.tsx',
+  newsDetail: 'src/pages/NewsDetailPage/NewsDetailPage.tsx',
+  jobs: 'src/pages/JobsPage/JobsPage.tsx',
+  jobCity: 'src/pages/JobsCityPage/JobsCityPage.tsx',
+  jobDetail: 'src/pages/JobDetailPage/JobDetailPage.tsx',
+  classifieds: 'src/pages/ClassifiedsPage/ClassifiedsPage.tsx',
+  classifiedDetail: 'src/pages/ClassifiedDetailPage/ClassifiedDetailPage.tsx',
+  businesses: 'src/pages/BusinessesPage/BusinessesPage.tsx',
+  businessCity: 'src/pages/BusinessesCityPage/BusinessesCityPage.tsx',
+  businessDetail: 'src/pages/BusinessDetailPage/BusinessDetailPage.tsx',
+  postAd: 'src/pages/PostAdPage/PostAdPage.tsx',
+  listingStatus: 'src/pages/ListingStatusPage/ListingStatusPage.tsx',
+  alertManage: 'src/pages/AlertManagePage/AlertManagePage.tsx',
+  advertise: 'src/pages/AdvertisePage/AdvertisePage.tsx',
+  advertiseStatus: 'src/pages/AdRequestStatusPage/AdRequestStatusPage.tsx',
+  login: 'src/pages/LoginPage/LoginPage.tsx',
+  signup: 'src/pages/SignupPage/SignupPage.tsx',
+  forgotPassword: 'src/pages/ForgotPasswordPage/ForgotPasswordPage.tsx',
+  resetPassword: 'src/pages/ResetPasswordPage/ResetPasswordPage.tsx',
+  verifyEmail: 'src/pages/VerifyEmailPage/VerifyEmailPage.tsx',
+  account: 'src/pages/AccountPage/AccountPage.tsx',
+  notFound: 'src/pages/NotFoundPage/NotFoundPage.tsx',
+}
+
 // الگوها باید با `ROUTE_PATTERNS` هم‌خوان بمانند؛ فقط برای preload/hydration
 // استفاده می‌شوند و مسیردهی واقعی همان <Routes> است.
-const ROUTE_LOADERS: Array<[RegExp, PageEntry]> = [
-  [/^\/$/, PAGES.home],
-  [/^\/news\/category\/[^/]+\/?$/, PAGES.news],
-  [/^\/news\/[^/]+\/sv\/?$/, PAGES.newsDetail],
-  [/^\/news\/[^/]+\/?$/, PAGES.newsDetail],
-  [/^\/news\/?$/, PAGES.news],
-  [/^\/jobs\/[^/]+\/[^/]+\/?$/, PAGES.jobCity],
-  [/^\/jobs\/[^/]+\/?$/, PAGES.jobDetail],
-  [/^\/jobs\/?$/, PAGES.jobs],
-  [/^\/classifieds\/[^/]+\/?$/, PAGES.classifiedDetail],
-  [/^\/classifieds\/?$/, PAGES.classifieds],
-  [/^\/businesses\/[^/]+\/[^/]+\/?$/, PAGES.businessCity],
-  [/^\/businesses\/[^/]+\/?$/, PAGES.businessDetail],
-  [/^\/businesses\/?$/, PAGES.businesses],
-  [/^\/post-ad\/status\//, PAGES.listingStatus],
-  [/^\/post-ad\/?$/, PAGES.postAd],
-  [/^\/alerts\/[^/]+\/?$/, PAGES.alertManage],
-  [/^\/advertise\/status(\/|$)/, PAGES.advertiseStatus],
-  [/^\/advertise\/?$/, PAGES.advertise],
-  [/^\/login\/?$/, PAGES.login],
-  [/^\/signup\/?$/, PAGES.signup],
-  [/^\/forgot-password\/?$/, PAGES.forgotPassword],
-  [/^\/reset-password\/[^/]+\/?$/, PAGES.resetPassword],
-  [/^\/reset-password\/?$/, PAGES.resetPassword],
-  [/^\/verify-email\/[^/]+\/?$/, PAGES.verifyEmail],
-  [/^\/verify-email\/?$/, PAGES.verifyEmail],
-  [/^\/account\/?$/, PAGES.account],
+const ROUTE_LOADERS: Array<[RegExp, PageKey]> = [
+  [/^\/$/, 'home'],
+  [/^\/news\/category\/[^/]+\/?$/, 'news'],
+  [/^\/news\/[^/]+\/sv\/?$/, 'newsDetail'],
+  [/^\/news\/[^/]+\/?$/, 'newsDetail'],
+  [/^\/news\/?$/, 'news'],
+  [/^\/jobs\/[^/]+\/[^/]+\/?$/, 'jobCity'],
+  [/^\/jobs\/[^/]+\/?$/, 'jobDetail'],
+  [/^\/jobs\/?$/, 'jobs'],
+  [/^\/classifieds\/[^/]+\/?$/, 'classifiedDetail'],
+  [/^\/classifieds\/?$/, 'classifieds'],
+  [/^\/businesses\/[^/]+\/[^/]+\/?$/, 'businessCity'],
+  [/^\/businesses\/[^/]+\/?$/, 'businessDetail'],
+  [/^\/businesses\/?$/, 'businesses'],
+  [/^\/post-ad\/status\//, 'listingStatus'],
+  [/^\/post-ad\/?$/, 'postAd'],
+  [/^\/alerts\/[^/]+\/?$/, 'alertManage'],
+  [/^\/advertise\/status(\/|$)/, 'advertiseStatus'],
+  [/^\/advertise\/?$/, 'advertise'],
+  [/^\/login\/?$/, 'login'],
+  [/^\/signup\/?$/, 'signup'],
+  [/^\/forgot-password\/?$/, 'forgotPassword'],
+  [/^\/reset-password\/[^/]+\/?$/, 'resetPassword'],
+  [/^\/reset-password\/?$/, 'resetPassword'],
+  [/^\/verify-email\/[^/]+\/?$/, 'verifyEmail'],
+  [/^\/verify-email\/?$/, 'verifyEmail'],
+  [/^\/account\/?$/, 'account'],
 ]
+
+function matchedPageKey(pathname: string): PageKey {
+  const match = ROUTE_LOADERS.find(([pattern]) => pattern.test(pathname))
+  return match ? match[1] : 'notFound'
+}
+
+/** مسیر فایل صفحه برای تزریق CSS مسیر در SSR. */
+export function pageSourceFor(pathname: string): string {
+  return PAGE_SOURCES[matchedPageKey(pathname)]
+}
 
 /** چانک صفحهٔ همان مسیر را بارگذاری می‌کند (برای hydration و prefetch ناوبری). */
 export function preloadRoute(pathname: string): Promise<unknown> {
-  const match = ROUTE_LOADERS.find(([pattern]) => pattern.test(pathname))
-  if (match) return match[1].load()
-  // مسیر ناشناخته ← صفحهٔ ۴۰۴. بدون این، چانک ۴۰۴ در رندر سرور معلق می‌شود
-  // و به‌جای ۴۰۴، پوستهٔ SPA با کد ۲۰۰ به خزنده می‌رسد (soft-404).
-  return PAGES.notFound.load()
+  return PAGES[matchedPageKey(pathname)].load()
 }

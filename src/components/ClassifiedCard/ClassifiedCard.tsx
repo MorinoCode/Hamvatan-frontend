@@ -1,10 +1,11 @@
 import { Link, useLocation } from 'react-router-dom'
 import CardStats from '@/components/CardStats/CardStats'
 import HighlightText from '@/components/HighlightText/HighlightText'
+import ResponsiveImage from '@/components/ResponsiveImage/ResponsiveImage'
 import { ROUTES } from '@/config/routes'
 import { CITIES, CLASSIFIED_CATEGORIES, findLabel } from '@/constants/categories'
 import { useClassifiedDetailPrefetch } from '@/hooks/useClassifiedDetailPrefetch'
-import { createResponsiveImgProps } from '@/utils/responsiveImage'
+import { NEWS_CARD_SIZES } from '@/lib/responsiveImage'
 import type { Classified } from '@/types'
 import { formatDate } from '@/utils/format'
 import './ClassifiedCard.css'
@@ -31,10 +32,11 @@ export default function ClassifiedCard({ item, highlight }: ClassifiedCardProps)
     >
       {item.image && (
         <div className="classified-card__image">
-          <img
-            {...createResponsiveImgProps(item.image.url, item.title, { width: item.image.width ?? 400, height: item.image.height ?? 300 })}
-            loading="lazy"
-            decoding="async"
+          <ResponsiveImage
+            src={item.image.url}
+            alt={item.title}
+            sizes={NEWS_CARD_SIZES}
+            naturalWidth={item.image.width ?? undefined}
             width={item.image.width ?? 400}
             height={item.image.height ?? 300}
           />

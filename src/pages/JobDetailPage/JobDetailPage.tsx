@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { Briefcase, Building2, CalendarDays, ExternalLink, Mail, MapPin, Phone, Wallet } from 'lucide-react'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
 import DetailFacts from '@/components/DetailFacts/DetailFacts'
@@ -14,12 +14,13 @@ import ExpiredListing from '@/components/ExpiredListing/ExpiredListing'
 import JobCard from '@/components/JobCard/JobCard'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import ReportContent from '@/components/ReportContent/ReportContent'
-import { ROUTE_PATTERNS } from '@/config/routes'
+import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
 import { CITIES, JOB_CATEGORIES, JOB_TYPES, findLabel } from '@/constants/categories'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { expiredListingDetails } from '@/lib/listingExpiry'
+import { summarizeDescription } from '@/lib/pageHead'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
 import { safeTargetUrl } from '@/lib/url'
 import { jobKeys, useJobItem, useSimilarJobs } from '@/hooks/useJobs'
@@ -40,13 +41,22 @@ export default function JobDetailPage() {
   const expired = job ? null : (expiredListingDetails(error) ?? cachedExpired?.details ?? null)
   const similarItems = similar.data ?? cachedExpired?.similar ?? []
 
-  useDocumentTitle(expired ? `${expired.title} — آگهی منقضی شده` : job?.title)
+  const pageTitle = expired
+    ? `${expired.title} — آگهی منقضی شده`
+    : job
+      ? `${job.title} — ${job.company}`
+      : ''
+
+  useDocumentTitle(pageTitle || undefined)
   // همان عنوان/توضیح/robotsی که سرور برای این صفحه می‌سازد (خانه و ۴۱۰).
   usePageHead({
-    title: expired ? `${expired.title} — آگهی منقضی شده` : job ? `${job.title} — ${job.company}` : '',
+    title: pageTitle,
     description: expired
       ? 'این آگهی دیگر فعال نیست. آگهی‌های تازه و مشابه همان دسته را ببینید.'
-      : (job?.description ?? '').slice(0, 160) || SITE_DESCRIPTION,
+      : summarizeDescription(job?.description) || SITE_DESCRIPTION,
+    path: expired ? null : undefined,
+    type: expired ? 'website' : 'article',
+    image: expired ? undefined : job?.companyLogoUrl,
     noindex: Boolean(expired),
   })
 
@@ -93,7 +103,10 @@ export default function JobDetailPage() {
   const applyHref = safeTargetUrl(job.applyUrl)
 
   const typeLabel = findLabel(JOB_TYPES, job.type)
-  const cityLabel = job.city ? findLabel(CITIES, job.city.toLowerCase(), job.city) : null
+  const categoryLabel = findLabel(JOB_CATEGORIES, job.category)
+  const citySlug = job.city?.toLowerCase() ?? ''
+  const cityKnown = Boolean(citySlug && CITIES.some((c) => c.slug === citySlug))
+  const cityLabel = job.city ? findLabel(CITIES, citySlug, job.city) : null
 
   return (
     <div className="container page job-detail">
@@ -128,10 +141,31 @@ export default function JobDetailPage() {
                 {
                   key: 'category',
                   label: 'دسته شغلی',
-                  value: findLabel(JOB_CATEGORIES, job.category, '—'),
+                  value: categoryLabel ? (
+                    <Link className="detail-facts__link" to={ROUTES.jobs(job.category)}>
+                      {categoryLabel}
+                    </Link>
+                  ) : (
+                    '—'
+                  ),
                   icon: <Briefcase size={17} />,
                 },
-                { key: 'city', label: 'شهر', value: cityLabel ?? '—', icon: <MapPin size={17} /> },
+                {
+                  key: 'city',
+                  label: 'شهر',
+                  value:
+                    cityLabel && cityKnown && categoryLabel ? (
+                      <Link
+                        className="detail-facts__link"
+                        to={ROUTES.jobCity(citySlug, job.category)}
+                      >
+                        {cityLabel}
+                      </Link>
+                    ) : (
+                      (cityLabel ?? '—')
+                    ),
+                  icon: <MapPin size={17} />,
+                },
                 { key: 'salary', label: 'حقوق', value: job.salary ?? 'توافقی', icon: <Wallet size={17} /> },
                 // راه تماس مستقیم با آگهی‌دهنده، برای کسی که نمی‌خواهد از دکمهٔ
                 // «ارسال درخواست» استفاده کند؛ فقط وقتی ثبت شده باشد.

@@ -232,7 +232,8 @@ describe('CityLandingHeader', () => {
         <CityLandingHeader kind="jobs" citySlug="stockholm" categorySlug="it" total={5} sample="شرکت" />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('کار در')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('کاریابی و استخدام')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('استکهلم')
     expect(screen.getByText(/۵ آگهی فعال/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'همهٔ آگهی‌های کاری' })).toBeInTheDocument()
   })

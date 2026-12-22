@@ -19,31 +19,26 @@ import { useListUrlState } from '@/hooks/useListUrlState'
 import { useNextPagePrefetch } from '@/hooks/useNextPagePrefetch'
 import { listHead } from '@/lib/sectionCopy'
 import { fetchClassifieds } from '@/services/classifiedsService'
+import { useUiStore } from '@/store/uiStore'
 import type { ListQuery } from '@/types'
 import './ClassifiedsPage.css'
 
 export default function ClassifiedsPage() {
-  useDocumentTitle('آگهی‌های متفرقه')
-
   const paging = useListUrlState()
   const { pathname, search } = useLocation()
   const [searchParams] = useSearchParams()
   const activeCategory = searchParams.get('category') ?? ''
   const categories = useClassifiedCategories()
-  const categoriesData: TaxonomyData = Array.isArray(categories.data)
-    ? {
-        categories: categories.data.map((c: { slug: string; label?: string; name_fa?: string }) => ({
-          slug: c.slug,
-          label: c.label ?? c.name_fa ?? c.slug,
-        })),
-        locations: [],
-      }
-    : ((categories.data as TaxonomyData | undefined) ?? { categories: [], locations: [] })
+  const openPushModal = useUiStore((s) => s.openPushModal)
+  const categoriesData: TaxonomyData = categories.data
+  const categoryLabel = activeCategory
+    ? findLabel(categoriesData.categories, activeCategory, activeCategory)
+    : ''
+  const head = listHead('classifieds', activeCategory ? categoryLabel : null)
+
+  useDocumentTitle(head.title)
   usePageHead({
-    ...listHead(
-      'classifieds',
-      activeCategory ? findLabel(categoriesData.categories, activeCategory, activeCategory) : null,
-    ),
+    ...head,
     path: pathname + search,
     type: 'website',
   })
@@ -69,7 +64,16 @@ export default function ClassifiedsPage() {
     !classifieds.isPlaceholderData,
   )
 
-  const selectCategory = (slug: string) => paging.setFilter('category', slug)
+  const chipHref = (slug: string) => {
+    const rest = new URLSearchParams(search)
+    if (slug) rest.set('category', slug)
+    else rest.delete('category')
+    rest.delete('cursor')
+    rest.delete('trail')
+    rest.delete('page')
+    const query = rest.toString()
+    return query ? `${pathname}?${query}` : pathname
+  }
 
   return (
     <div className="container page">
@@ -77,10 +81,8 @@ export default function ClassifiedsPage() {
 
       <header className="page-header classifieds-page__header">
         <div>
-          <h1 className="page-title">آگهی‌های متفرقه</h1>
-          <p className="page-description">
-            خانه، وسایل، خدمات و هر چیزی که جامعه ایرانی سوئد به آن نیاز دارد.
-          </p>
+          <h1 className="page-title">{head.title}</h1>
+          <p className="page-description">{head.description}</p>
         </div>
         <ClassifiedAdRequestForm />
       </header>
@@ -94,11 +96,11 @@ export default function ClassifiedsPage() {
         <FilterDropdown
           label="دسته‌های آگهی متفرقه"
           items={[
-            { key: 'all', label: 'همه دسته‌ها', onSelect: () => selectCategory(''), active: !activeCategory },
+            { key: 'all', label: 'همه دسته‌ها', to: chipHref(''), active: !activeCategory },
             ...categoriesData.categories.map((category) => ({
               key: category.slug,
               label: category.label,
-              onSelect: () => selectCategory(category.slug),
+              to: chipHref(category.slug),
               active: activeCategory === category.slug,
             })),
           ]}
@@ -110,6 +112,21 @@ export default function ClassifiedsPage() {
         category={activeCategory}
         query={activeSearch.length >= 2 ? activeSearch : ''}
       />
+
+      <div className="page-header__push">
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          onClick={() =>
+            openPushModal({
+              channel: 'classified',
+              category: activeCategory || undefined,
+            })
+          }
+        >
+          دریافت نوتیفیکیشن آگهی متفرقه تازه
+        </button>
+      </div>
 
       {classifieds.isPending && (
         <ListSkeleton variant="classified" label="در حال دریافت آگهی‌ها…" />
@@ -140,23 +157,26 @@ export default function ClassifiedsPage() {
       )}
 
       {Boolean(items.length) && (
-        <div
-          id="classifieds-results"
-          tabIndex={-1}
-          className={`card-grid${classifieds.isPlaceholderData ? ' is-refreshing' : ''}`}
-          aria-busy={classifieds.isPlaceholderData}
-        >
-          {items.map((item, index) => (
-            <Fragment key={item.id}>
-              <ClassifiedCard item={item} highlight={activeSearch} />
-              {/* کارت میان فهرست، سر جای خودش: داخل شبکه و بعد از کارت پنجم؛
-                  بعد از صفحه‌بندی یا کنار بنر پایین رندر نمی‌شود. */}
-              {index === 4 && items.length > 5 && (
-                <AdSlot placement={PLACEMENT.CLASSIFIEDS_INFEED} className="ad-slot--infeed" />
-              )}
-            </Fragment>
-          ))}
-        </div>
+        <>
+          <h2 className="sr-only">فهرست آگهی‌های متفرقه</h2>
+          <div
+            id="classifieds-results"
+            tabIndex={-1}
+            className={`card-grid${classifieds.isPlaceholderData ? ' is-refreshing' : ''}`}
+            aria-busy={classifieds.isPlaceholderData}
+          >
+            {items.map((item, index) => (
+              <Fragment key={item.id}>
+                <ClassifiedCard item={item} highlight={activeSearch} />
+                {/* کارت میان فهرست، سر جای خودش: داخل شبکه و بعد از کارت پنجم؛
+                    بعد از صفحه‌بندی یا کنار بنر پایین رندر نمی‌شود. */}
+                {index === 4 && items.length > 5 && (
+                  <AdSlot placement={PLACEMENT.CLASSIFIEDS_INFEED} className="ad-slot--infeed" />
+                )}
+              </Fragment>
+            ))}
+          </div>
+        </>
       )}
 
       <Pagination

@@ -146,9 +146,10 @@ describe('لنگر صفحهٔ بعد در HTML رندرشدهٔ فهرست', () 
     expect(doc.querySelector('a[rel="next"]')).toBeNull()
     expect(html).not.toContain('rel="next"')
 
-    // کنترل غیرفعال باقی می‌ماند ولی بدون href؛ چیزی برای دنبال‌کردن ندارد.
-    const disabled = doc.querySelector('a[aria-disabled="true"]')
+    // کنترل غیرفعال باقی می‌ماند ولی نه <a> بدون href و نه href؛ چیزی برای دنبال‌کردن ندارد.
+    const disabled = doc.querySelector('[aria-disabled="true"]')
     expect(disabled).not.toBeNull()
+    expect(doc.querySelector('a:not([href])')).toBeNull()
     expect(disabled?.getAttribute('href')).toBeNull()
     expect(canonicalOf(head)).toBe(`${ORIGIN}/businesses`)
   })

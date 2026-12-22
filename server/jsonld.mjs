@@ -23,14 +23,18 @@ export function serializeJsonLd(node) {
   return JSON.stringify(node).replace(/[<>&\u2028\u2029]/g, (character) => ESCAPES[character])
 }
 
+function hasValidType(type) {
+  if (typeof type === 'string') return type.length > 0
+  return Array.isArray(type) && type.length > 0 && type.every((item) => typeof item === 'string' && item.length > 0)
+}
+
 function isNode(node) {
   return (
     Boolean(node) &&
     typeof node === 'object' &&
     !Array.isArray(node) &&
     node['@context'] === 'https://schema.org' &&
-    typeof node['@type'] === 'string' &&
-    node['@type'].length > 0
+    hasValidType(node['@type'])
   )
 }
 

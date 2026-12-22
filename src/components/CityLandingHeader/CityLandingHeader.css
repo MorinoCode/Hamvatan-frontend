@@ -16,6 +16,60 @@
   margin-top: var(--space-4);
 }
 
+.city-landing__siblings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--border);
+}
+
+.city-landing__sibling-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.city-landing__sibling-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-700);
+}
+
+.city-landing__sibling-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.city-landing__pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--brand-700);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.city-landing__pill:hover,
+.city-landing__pill:focus-visible {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+}
+
+@media (max-width: 860px) {
+  .city-landing__pill {
+    min-height: 40px;
+  }
+}
+
 .city-landing__grid {
   margin-top: var(--space-5);
 }

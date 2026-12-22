@@ -1,4 +1,5 @@
 import AdSlot from '@/components/AdSlot/AdSlot'
+import BusinessCard from '@/components/BusinessCard/BusinessCard'
 import ClassifiedCard from '@/components/ClassifiedCard/ClassifiedCard'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import HomeHero from '@/components/HomeHero/HomeHero'
@@ -10,6 +11,7 @@ import NewsCard from '@/components/NewsCard/NewsCard'
 import SectionHeading from '@/components/SectionHeading/SectionHeading'
 import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
+import { useBusinessesList } from '@/hooks/useBusinesses'
 import { useClassifiedsList } from '@/hooks/useClassifieds'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
@@ -27,15 +29,17 @@ const HUBS: { to: string; title: string; hint: string; tone: 'blue' | 'yellow' }
 ]
 
 export default function HomePage() {
-  useDocumentTitle('اخبار سوئد به فارسی')
+  const head = homeHead()
+  useDocumentTitle(head.title)
   // canonical/og صفحهٔ اصلی؛ همان عنوان/توضیحی که سرور برای `/` می‌سازد.
-  usePageHead({ ...homeHead(), type: 'website' })
+  usePageHead({ ...head, type: 'website' })
 
   // هر بخش دقیقاً به اندازه کارت‌هایی که رندر می‌شود درخواست می‌فرستد؛
   // پیش‌تر ۶۰ ردیف گرفته می‌شد و فقط ۷ کارت نشان داده می‌شد.
   const news = useNewsList({ limit: 5 })
   const jobs = useJobsList({ limit: 3 })
   const classifieds = useClassifiedsList({ limit: 3 })
+  const businesses = useBusinessesList({ limit: 4 })
 
   const [featuredNews, ...otherNews] = (news.data?.items ?? []).slice(0, 5)
 
@@ -84,7 +88,7 @@ export default function HomePage() {
 
         {featuredNews && (
           <div className="home__news">
-            <NewsCard item={featuredNews} variant="featured" />
+            <NewsCard item={featuredNews} variant="featured" priority />
             <div className="home__news-list">
               {otherNews.map((item) => (
                 <NewsCard key={item.id} item={item} />
@@ -164,6 +168,43 @@ export default function HomePage() {
           <div className="card-grid">
             {classifieds.data?.items.slice(0, 3).map((item) => (
               <ClassifiedCard key={item.id} item={item} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="section">
+        <SectionHeading
+          title="کسب‌وکارهای ایرانی در سوئد"
+          description="معرفی کسب‌وکارها، رستوران‌ها و خدمات فارسی‌زبان"
+          linkTo={ROUTE_PATTERNS.businesses}
+          linkLabel="همه کسب‌وکارها"
+        />
+
+        <ListErrorBoundary
+          error={businesses.error}
+          isError={businesses.isError}
+          isPlaceholderData={businesses.isPlaceholderData}
+          onRetry={() => businesses.refetch()}
+          title="خطا در بارگذاری کسب‌وکارها"
+          description="نمی‌توانم کسب‌وکارها را بارگذاری کنم. لطفاً دوباره تلاش کنید."
+        >
+          {businesses.isLoading && (
+            <ListSkeleton variant="business" count={4} label="در حال دریافت کسب‌وکارها…" />
+          )}
+        </ListErrorBoundary>
+
+        {!businesses.isLoading && !businesses.isError && !businesses.data?.items.length && (
+          <EmptyState
+            title="کسب‌وکاری برای نمایش نیست"
+            description="به‌زودی کسب‌وکارهای ایرانی در این بخش معرفی می‌شوند."
+          />
+        )}
+
+        {Boolean(businesses.data?.items.length) && (
+          <div className="card-grid home__businesses-grid">
+            {businesses.data?.items.slice(0, 4).map((business) => (
+              <BusinessCard key={business.id} business={business} />
             ))}
           </div>
         )}

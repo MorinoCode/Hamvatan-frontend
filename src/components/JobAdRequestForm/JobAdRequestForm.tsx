@@ -41,8 +41,8 @@ export default function JobAdRequestForm() {
 
 function JobAdRequestDialog({ onClose }: { onClose: () => void }) {
   const { data: taxonomy } = useJobCategories()
-  const categories = taxonomy?.categories ?? []
-  const locations = taxonomy?.locations ?? []
+  const categories = taxonomy.categories
+  const locations = taxonomy.locations
 
   const [values, setValues] = useState<ListingFormValues>(() => ({
     ...emptyListingForm('job'),

@@ -112,7 +112,9 @@ describe('noindex صفحهٔ نتیجهٔ جست‌وجو', () => {
       const clientValue = clientRobots?.kind === 'meta' ? clientRobots.content : null
 
       expect(clientValue).toBe(
-        tags.includes('content="noindex, follow"') ? 'noindex, follow' : null,
+        tags.includes('content="noindex, follow"')
+          ? 'noindex, follow'
+          : 'index, follow, max-image-preview:large',
       )
     }
   })
@@ -123,7 +125,7 @@ describe('noindex صفحهٔ نتیجهٔ جست‌وجو', () => {
         { meta: { title: 'فهرست', description: 'توضیح', type: 'website' }, status: 200, jsonLd: [] },
         { origin: 'https://hamvatan.se', url },
       )
-      expect(tags).not.toContain('name="robots"')
+      expect(tags).toContain('<meta name="robots" content="index, follow, max-image-preview:large">')
     }
   })
 })

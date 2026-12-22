@@ -20,14 +20,17 @@
     "distBytes 732000 → 745000: ajustamento de orçamento pós-mudanças de TypeScript e refatoração de hooks (adKeys prefetch, taxonomy hooks) — ~13KB adicionais.",
     "totalJsGzipBytes 200000 → 204000: mesma razão — buffer para não-determinismo do minifier após refatoração de código.",
     "distBytes 745000 → 750000: margem de segurança final (2.4KB) para variações de build.",
-    "به‌روزرسانی پایهٔ هِرو تعاملی هم‌وطن (HeroBackground + gaze-frames.json؛ ویدیوی /hero-scrub.mp4 جدا از باندل JS/CSS و تصویر محاسبه می‌شود): totalJsGzipBytes 204000→208000، distBytes 750000→758000."
+    "به‌روزرسانی پایهٔ هِرو تعاملی هم‌وطن (HeroBackground + gaze-frames.json؛ ویدیوی /hero-scrub.mp4 جدا از باندل JS/CSS و تصویر محاسبه می‌شود): totalJsGzipBytes 204000→208000، distBytes 750000→758000.",
+    "افزودن زیرساخت پوش نوتیفیکیشن (Service Worker وب + مودال تنبل PushSettingsModal + کلاینت Capacitor؛ بارگذاری تنبل تا JS اولیه دست‌نخورده بماند): totalJsGzipBytes 208000→225000، distBytes 758000→810000.",
+    "ارتقای سئو و CWV (تکمیل اسکیماهای JSON-LD، لینک‌سازی داخلی موضوعی و شهر×دسته، بخش کسب‌وکارهای برگزیده در خانه و افزودن poster فشردهٔ ۳۷KB برای LCP فوری هِرو به‌جای دریافت ویدیوی ۱۳MB): totalJsGzipBytes 225000→230000، distBytes 810000→875000.",
+    "تولید و فشرده‌سازی .vite/manifest.json برای تزریق CSS اختصاصی هر مسیر در SSR و حذف FOUC/CLS بین چانک‌ها: distBytes 875000→890000."
   ],
   "performance": {
     "initialJsGzipBytes": 130000,
     "initialCssGzipBytes": 4500,
-    "totalJsGzipBytes": 208000,
+    "totalJsGzipBytes": 230000,
     "largestAssetBytes": 251000,
-    "distBytes": 758000
+    "distBytes": 890000
   },
   "images": {
     "maxImageBytes": 120000,

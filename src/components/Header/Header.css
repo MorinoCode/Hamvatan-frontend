@@ -115,6 +115,27 @@
   text-align: start;
 }
 
+.header__bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--brand-700);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.header__bell:hover {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+}
+
 .header__burger {
   display: none;
   flex-direction: column;
@@ -180,7 +201,28 @@
     display: none;
   }
 
-  .header__burger {
+  .header__bell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--brand-700);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.header__bell:hover {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+}
+
+.header__burger {
     display: flex;
   }
 

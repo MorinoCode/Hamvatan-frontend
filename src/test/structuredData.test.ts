@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
+  absoluteUrl,
   breadcrumbNode,
+  classifiedJsonLd,
   itemListNode,
   jobPostingNode,
   localBusinessNode,
   newsArticleNode,
   organizationNode,
+  productOfferNode,
   websiteNode,
   type JsonLdNode,
 } from '@/lib/structuredData'
-import type { Business, Job, NewsItem } from '@/types'
+import type { Business, Classified, Job, NewsItem } from '@/types'
 
 // داده ساختاریافته: فقط فیلدهای واقعی، نوع درست و نشانی مطلق.
 
@@ -73,12 +76,37 @@ describe('newsArticleNode', () => {
     expect(node.dateModified).toBe('2026-11-08T09:00:00.000Z')
     expect(node.articleSection).toBe('مهاجرت و اقامت')
     expect(node.inLanguage).toBe('fa-IR')
-    expect(node.author).toMatchObject({ '@type': 'Organization', name: 'Hamvatan.se' })
-    expect(node.publisher).toMatchObject({
-      '@type': 'Organization',
-      name: 'Hamvatan.se',
-      logo: { '@type': 'ImageObject', url: `${ORIGIN}/brand-logo.png`, width: 512, height: 512 },
-    })
+    expect(node.author).toEqual({ '@id': `${ORIGIN}/#organization` })
+    expect(node.publisher).toEqual({ '@id': `${ORIGIN}/#organization` })
+  })
+
+  it('uses categoryNameSv on Swedish articles and does not double-prefix external images', () => {
+    const node = newsArticleNode(
+      {
+        ...news,
+        categoryNameSv: 'Migration och uppehållstillstånd',
+        image: 'https://cdn.example.se/cover.jpg',
+      },
+      target,
+      'مهاجرت و اقامت',
+      'sv',
+    )
+
+    expect(node.inLanguage).toBe('sv-SE')
+    expect(node.articleSection).toBe('Migration och uppehållstillstånd')
+    expect(node.image).toBe('https://cdn.example.se/cover.jpg')
+  })
+
+  it('falls back to categoryLabel when categoryNameSv is blank and drops unsafe image URLs', () => {
+    const node = newsArticleNode(
+      { ...news, categoryNameSv: '   ', image: 'javascript:alert(1)', excerpt: '   ' },
+      target,
+      'مهاجرت و اقامت',
+      'sv',
+    )
+    expect(node.articleSection).toBe('مهاجرت و اقامت')
+    expect('image' in node).toBe(false)
+    expect('description' in node).toBe(false)
   })
 
   it('attributes a translated article to its original source as CreativeWork', () => {
@@ -152,7 +180,7 @@ describe('jobPostingNode', () => {
 
     expect(node['@type']).toBe('JobPosting')
     expect(node.title).toBe('راننده')
-    expect(node.description).toBe('شرح کامل موقعیت')
+    expect(node.description).toBe('<p>شرح کامل موقعیت</p>')
     expect(node.datePosted).toBe('2026-11-19T14:05:21.995Z')
     expect(node.validThrough).toBe('2026-12-19T14:05:21.995Z')
     expect(node.employmentType).toBe('FULL_TIME')
@@ -217,10 +245,65 @@ describe('jobPostingNode', () => {
     expect(node.applicantLocationRequirements).toEqual({ '@type': 'Country', name: 'Sweden' })
     expect('jobLocation' in node).toBe(false)
   })
+
+  it('supports isRemote on full_time, formats HTML paragraphs safely, adds addressRegion and companyWebsiteUrl', () => {
+    const node = jobPostingNode(
+      {
+        ...job,
+        type: 'full_time',
+        isRemote: true,
+        cityCounty: 'Skåne län',
+        companyWebsiteUrl: 'https://company.example.se',
+        companyLogoUrl: 'https://cdn.example.se/logo.png',
+        description: 'پاراگراف اول <script>\n\nپاراگراف دوم & سوم',
+      },
+      target,
+      'مالمو',
+    )
+    expect(node.employmentType).toBe('FULL_TIME')
+    expect(node.jobLocationType).toBe('TELECOMMUTE')
+    expect(node.applicantLocationRequirements).toEqual({ '@type': 'Country', name: 'Sweden' })
+    expect(node.description).toBe('<p>پاراگراف اول &lt;script&gt;</p><p>پاراگراف دوم &amp; سوم</p>')
+    expect(node.jobLocation).toEqual({
+      '@type': 'Place',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'مالمو',
+        addressRegion: 'Skåne län',
+        addressCountry: 'SE',
+      },
+    })
+    expect(node.hiringOrganization).toEqual({
+      '@type': 'Organization',
+      name: 'شرکت نمونه',
+      sameAs: 'https://company.example.se',
+      logo: { '@type': 'ImageObject', url: 'https://cdn.example.se/logo.png' },
+    })
+  })
+
+  it('emits Sweden Place fallback for non-remote jobs without a city and rejects unsafe company URLs', () => {
+    const node = jobPostingNode(
+      {
+        ...job,
+        city: undefined,
+        companyWebsiteUrl: 'javascript:alert(1)',
+        companyLogoUrl: 'javascript:alert(1)',
+      },
+      target,
+    )
+    expect(node.jobLocation).toEqual({
+      '@type': 'Place',
+      address: {
+        '@type': 'PostalAddress',
+        addressCountry: 'SE',
+      },
+    })
+    expect(node.hiringOrganization).toEqual({ '@type': 'Organization', name: 'شرکت نمونه' })
+  })
 })
 
 describe('localBusinessNode', () => {
-  it('builds a LocalBusiness with address, contacts and absolute image', () => {
+  it('builds a LocalBusiness with address, contacts and absolute image and logo', () => {
     const node = localBusinessNode(business, { origin: ORIGIN, url: '/businesses/cafe' })
 
     expect(node['@type']).toBe('LocalBusiness')
@@ -228,6 +311,7 @@ describe('localBusinessNode', () => {
     expect(node.name).toBe('کافهٔ نمونه')
     expect(node.description).toBe('پاراگراف اول\n\nپاراگراف دوم')
     expect(node.image).toBe(`${ORIGIN}/media/logo.png`)
+    expect(node.logo).toBe(`${ORIGIN}/media/logo.png`)
     expect(node.address).toEqual({
       '@type': 'PostalAddress',
       addressLocality: 'استکهلم',
@@ -236,6 +320,121 @@ describe('localBusinessNode', () => {
     expect(node.email).toBe('info@example.se')
     expect(node.sameAs).toEqual(['https://example.se'])
     expect('telephone' in node).toBe(false)
+  })
+
+  it('maps business categories to schema.org subtypes and includes addressRegion', () => {
+    const cases: Array<[string, string]> = [
+      ['restaurant', 'Restaurant'],
+      ['beauty', 'BeautySalon'],
+      ['finance', 'AccountingService'],
+      ['accounting', 'AccountingService'],
+      ['health', 'MedicalClinic'],
+      ['shopping', 'Store'],
+      ['market', 'Store'],
+      ['retail', 'Store'],
+      ['education', 'EducationalOrganization'],
+      ['other', 'LocalBusiness'],
+    ]
+    for (const [category, expectedType] of cases) {
+      const node = localBusinessNode(
+        { ...business, category, cityCounty: 'Stockholms län' },
+        { origin: ORIGIN, url: '/businesses/cafe' },
+      )
+      expect(node['@type']).toBe(expectedType)
+      expect(node.address).toEqual({
+        '@type': 'PostalAddress',
+        addressLocality: 'استکهلم',
+        addressRegion: 'Stockholms län',
+        addressCountry: 'SE',
+      })
+    }
+  })
+})
+
+describe('productOfferNode / classifiedJsonLd', () => {
+  const baseClassified: Classified = {
+    id: 10,
+    slug: 'sofa',
+    title: 'مبل دست‌دوم',
+    description: 'مبل تمیز',
+    category: 'market',
+    publishedAt: '2026-11-10T00:00:00.000Z',
+    image: { url: '/media/sofa.jpg', width: 800, height: 600 },
+  }
+
+  it('emits Product+Offer for market items with a real numeric price', () => {
+    const node = productOfferNode(
+      {
+        ...baseClassified,
+        priceType: 'fixed',
+        priceAmount: 2500,
+        currency: 'SEK',
+        expiresAt: '2026-12-10T00:00:00.000Z',
+        cityCounty: 'Stockholms län',
+      },
+      { origin: ORIGIN, url: '/classifieds/sofa' },
+      'استکهلم',
+    )
+    expect(node['@type']).toBe('Product')
+    expect(node.image).toBe(`${ORIGIN}/media/sofa.jpg`)
+    expect(node.offers).toMatchObject({
+      '@type': 'Offer',
+      url: `${ORIGIN}/classifieds/sofa`,
+      price: 2500,
+      priceCurrency: 'SEK',
+      priceValidUntil: '2026-12-10T00:00:00.000Z',
+      availability: 'https://schema.org/InStock',
+    })
+    expect('aggregateRating' in node).toBe(false)
+    expect(classifiedJsonLd(baseClassified, { origin: ORIGIN, url: '/classifieds/sofa' })).toHaveLength(1)
+  })
+
+  it('emits price 0 for free items and UnitPriceSpecification for per_month', () => {
+    const freeNode = productOfferNode(
+      { ...baseClassified, priceType: 'free', priceAmount: null },
+      { origin: ORIGIN, url: '/classifieds/sofa' },
+    )
+    expect(freeNode['@type']).toBe('Product')
+    expect((freeNode.offers as Record<string, unknown>).price).toBe(0)
+    expect((freeNode.offers as Record<string, unknown>).priceCurrency).toBe('SEK')
+
+    const monthlyNode = productOfferNode(
+      { ...baseClassified, category: 'housing', priceType: 'per_month', priceAmount: 12000 },
+      { origin: ORIGIN, url: '/classifieds/apt' },
+    )
+    expect(monthlyNode['@type']).toBe('Offer')
+    expect(monthlyNode.priceSpecification).toEqual({
+      '@type': 'UnitPriceSpecification',
+      price: 12000,
+      priceCurrency: 'SEK',
+      unitCode: 'MON',
+    })
+  })
+
+  it('emits Service+Offer for services and Offer without fabricated prices when missing', () => {
+    const service = productOfferNode(
+      { ...baseClassified, category: 'services', priceType: 'negotiable', priceAmount: null },
+      { origin: ORIGIN, url: '/classifieds/svc' },
+      'مالمو',
+    )
+    expect(service['@type']).toBe('Service')
+    expect('price' in (service.offers as Record<string, unknown>)).toBe(false)
+    expect('priceCurrency' in (service.offers as Record<string, unknown>)).toBe(false)
+
+    const plainOffer = productOfferNode(
+      { ...baseClassified, category: 'market', priceType: undefined, priceAmount: undefined },
+      { origin: ORIGIN, url: '/classifieds/sofa' },
+    )
+    expect(plainOffer['@type']).toBe('Offer')
+    expect('price' in plainOffer).toBe(false)
+  })
+})
+
+describe('absoluteUrl', () => {
+  it('normalizes external http(s) URLs without double-prefixing origin', () => {
+    expect(absoluteUrl(ORIGIN, 'https://cdn.example.se/img.jpg')).toBe('https://cdn.example.se/img.jpg')
+    expect(absoluteUrl(ORIGIN, 'HTTP://EXAMPLE.SE/a?b=1')).toBe('http://example.se/a?b=1')
+    expect(absoluteUrl(ORIGIN, 'https://bad url[')).toBe('https://bad url[')
   })
 })
 
@@ -297,7 +496,7 @@ describe('organizationNode', () => {
   it('fixes the brand entity with a stable @id, logo and honest coverage', () => {
     const node = organizationNode(`${ORIGIN}/`)
 
-    expect(node['@type']).toBe('Organization')
+    expect(node['@type']).toEqual(['Organization', 'NewsMediaOrganization'])
     expect(node['@id']).toBe(`${ORIGIN}/#organization`)
     expect(node.name).toBe('Hamvatan.se')
     expect(node.url).toBe(ORIGIN)

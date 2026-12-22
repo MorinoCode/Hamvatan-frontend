@@ -10,6 +10,15 @@
   margin-block: var(--space-4) var(--space-5);
 }
 
+.classified-detail__category-link {
+  text-decoration: none;
+}
+
+.classified-detail__category-link:hover,
+.classified-detail__category-link:focus-visible {
+  background: #dfe9f3;
+}
+
 .classified-detail__image {
   width: 100%;
   aspect-ratio: 16 / 9;

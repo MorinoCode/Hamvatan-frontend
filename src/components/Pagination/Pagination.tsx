@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useEffect, useId, useRef, type MouseEvent } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
   PUBLIC_DEFAULT_PAGE_SIZE,
@@ -36,14 +36,23 @@ interface PaginationLinkProps {
  *   سیگنال خزشی ناقص است) و با `aria-disabled` غیرفعال اعلام می‌شود.
  */
 function PaginationLink({ rel, href, label, onNavigate }: PaginationLinkProps) {
+  // در حالت غیرفعال از <span> به‌جای <a> بدون href استفاده می‌شود تا ممیزی
+  // crawlable-anchors گوگل روی لنگر بی‌مقصد خطا ندهد.
+  if (!href) {
+    return (
+      <span className="btn btn--ghost" aria-disabled="true">
+        {label}
+      </span>
+    )
+  }
   return (
     <a
       className="btn btn--ghost"
-      rel={href ? rel : undefined}
-      href={href ?? undefined}
-      aria-disabled={!href}
+      rel={rel}
+      href={href}
+      aria-disabled="false"
       onClick={(event) => {
-        if (!href || !plainClick(event)) return
+        if (!plainClick(event)) return
         event.preventDefault()
         onNavigate()
       }}
@@ -94,6 +103,7 @@ export default function Pagination({
   resultsId,
 }: PaginationProps) {
   const location = useLocation()
+  const pageSizeId = useId()
   const statusRef = useRef<HTMLSpanElement>(null)
   // فقط بارگذاری درون‌صفحه‌ای (کلیک ساده/«قبلی») باید فوکوس را جابه‌جا کند؛
   // باز شدن لینک در زبانهٔ تازه نباید صفحهٔ فعلی را از جای کاربر بلند کند.
@@ -200,9 +210,11 @@ export default function Pagination({
       )}
 
       {onPageSizeChange && (
-        <label className="pagination__size">
+        <label className="pagination__size" htmlFor={pageSizeId}>
           <span className="muted">در صفحه</span>
           <select
+            id={pageSizeId}
+            name="pageSize"
             value={pageSize}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
           >

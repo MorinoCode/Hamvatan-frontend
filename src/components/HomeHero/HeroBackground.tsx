@@ -28,8 +28,8 @@ export default function HeroBackground() {
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
+    // <video> همیشه رندر می‌شود، پس ref در زمان اجرای effect پر است.
+    const video = videoRef.current!
 
     let frame = 0
     let desiredTime = 0
@@ -42,6 +42,12 @@ export default function HeroBackground() {
 
     const isMobile = () => Boolean(mobile?.matches)
     const isReducedMotion = () => Boolean(reducedMotion?.matches)
+
+    const ensureLoaded = () => {
+      if (disposed || video.preload === 'auto' || video.readyState >= 1) return
+      video.preload = 'auto'
+      if (typeof video.load === 'function') video.load()
+    }
 
     const seek = () => {
       frame = 0
@@ -80,12 +86,14 @@ export default function HeroBackground() {
 
     const move = (event: PointerEvent) => {
       pointer = { x: event.clientX, y: event.clientY }
+      ensureLoaded()
       updateTarget()
     }
 
     const ready = () => {
       video.loop = isMobile()
       if (isMobile() && !isReducedMotion()) {
+        ensureLoaded()
         void video.play().catch(() => {
           // اگر مرورگر پخش خودکار را ببندد، فریم اول بی‌صدا و سالم نمایش داده می‌شود.
         })
@@ -105,7 +113,11 @@ export default function HeroBackground() {
     window.addEventListener('pointermove', move, { passive: true })
     window.addEventListener('resize', updateTarget)
     window.addEventListener('scroll', updateTarget, { passive: true })
-    if (video.readyState >= 2) ready()
+    if (video.readyState >= 2) {
+      ready()
+    } else if (isMobile() && !isReducedMotion()) {
+      ensureLoaded()
+    }
 
     return () => {
       disposed = true
@@ -122,7 +134,7 @@ export default function HeroBackground() {
 
   return (
     <div className="home-hero__media" aria-hidden="true">
-      <video ref={videoRef} muted playsInline preload="auto" src="/hero-scrub.mp4" />
+      <video ref={videoRef} muted playsInline preload="none" poster="/hero-poster.webp" src="/hero-scrub.mp4" />
     </div>
   )
 }

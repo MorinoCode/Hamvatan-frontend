@@ -18,9 +18,12 @@ export const SITEMAP_SECTIONS = [
   'news',
   'news-categories',
   'jobs',
+  'job-categories',
   'job-cities',
   'classifieds',
+  'classified-categories',
   'businesses',
+  'business-categories',
   'business-cities',
 ]
 
@@ -63,9 +66,19 @@ const SECTION_PREFIX = {
   'business-cities': '/businesses',
 }
 
+// آرشیو دسته‌های شغلی/متفرقه/کسب‌وکار با پارامتر query ساخته می‌شوند.
+const QUERY_CATEGORY_PREFIX = {
+  'job-categories': '/jobs?category=',
+  'classified-categories': '/classifieds?category=',
+  'business-categories': '/businesses?category=',
+}
+
 // این بخش‌ها slug دو بخشی `city/category` دارند و هر سگمنت جدا کدگذاری می‌شود
 // تا `/` ساختاری برای صفحه‌بندی مسیر http بماند.
 const COMPOUND_SECTIONS = new Set(['job-cities', 'business-cities'])
+
+// بخش‌هایی که تصویر اصلی/لوگو را در افزونهٔ image sitemap گوگل می‌آورند.
+const IMAGE_SECTIONS = new Set(['news', 'classifieds', 'businesses'])
 
 function encodeSectionSlug(kind, slug) {
   if (!COMPOUND_SECTIONS.has(kind)) return encodeURIComponent(slug)
@@ -74,8 +87,16 @@ function encodeSectionSlug(kind, slug) {
   return parts.map((part) => encodeURIComponent(part.trim())).join('/')
 }
 
-/** مسیرهایی که خزنده نباید ببیند: API، پنل‌های خصوصی و صفحه‌های توکن‌دار. */
-const ROBOTS_DISALLOW = ['/api/', '/post-ad', '/advertise/status/', '/alerts/']
+/** مسیرهای رسانهٔ عمومی که با وجود قرارگیری زیر `/api/` باید برای خزنده‌ها باز بمانند. */
+const ROBOTS_ALLOW = [
+  '/api/media/news/',
+  '/api/media/businesses/',
+  '/api/media/classifieds/',
+  '/api/media/ads/',
+]
+
+/** مسیرهایی که خزنده نباید ببیند: API (به‌جز رسانه‌های عمومی بالا)؛ صفحه‌های `noindex` با متا مسدود می‌شوند. */
+const ROBOTS_DISALLOW = ['/api/']
 
 export function escapeXml(value) {
   return String(value)
@@ -102,7 +123,7 @@ function withBase(base) {
  * (`/api/media/news/...`) یا نشانی مطلق http(s). هر چیز دیگر نادیده گرفته
  * می‌شود تا XML با نشانی نامعتبر/نسبی به بیرون نرود.
  */
-function newsImageLoc(root, value) {
+function itemImageLoc(root, value) {
   const raw = typeof value === 'string' ? value.trim() : ''
   if (!raw) return null
   if (/^https?:\/\//i.test(raw)) return raw
@@ -153,8 +174,9 @@ export function sectionLatest(entries) {
  * slugهای خالی/نامعتبر کنار گذاشته می‌شوند؛ کدگذاری مسیر جلوی XML شکسته را می‌گیرد.
  */
 export function sectionEntries(base, kind, items) {
+  const queryPrefix = QUERY_CATEGORY_PREFIX[kind]
   const prefix = SECTION_PREFIX[kind]
-  if (!prefix) throw new Error(`بخش نقشهٔ سایت ناشناخته است: ${kind}`)
+  if (!queryPrefix && !prefix) throw new Error(`بخش نقشهٔ سایت ناشناخته است: ${kind}`)
   if (!Array.isArray(items)) return []
 
   const root = withBase(base)
@@ -164,13 +186,18 @@ export function sectionEntries(base, kind, items) {
   for (const item of items) {
     const slug = typeof item?.slug === 'string' ? item.slug.trim() : ''
     if (!slug) continue
-    const encoded = encodeSectionSlug(kind, slug)
-    if (!encoded) continue
-    const loc = `${root}${prefix}/${encoded}`
+    let loc
+    if (queryPrefix) {
+      loc = `${root}${queryPrefix}${encodeURIComponent(slug)}`
+    } else {
+      const encoded = encodeSectionSlug(kind, slug)
+      if (!encoded) continue
+      loc = `${root}${prefix}/${encoded}`
+    }
     if (seen.has(loc)) continue
     seen.add(loc)
     const lastmod = normalizeLastmod(item.lastmod)
-    const image = kind === 'news' ? newsImageLoc(root, item.image) : null
+    const image = IMAGE_SECTIONS.has(kind) ? itemImageLoc(root, item.image) : null
     const images = image ? [image] : undefined
 
     // خبری که تیتر سوئدی دارد دو نشانی (fa و /sv) دارد؛ هر دو با `xhtml:link`
@@ -248,12 +275,14 @@ export function renderUrlset(entries) {
 export function renderSitemapIndex(entries) {
   const body = (Array.isArray(entries) ? entries : [])
     .filter((entry) => entry?.loc)
-    .map(
-      (entry) =>
+    .map((entry) => {
+      const lastmod = normalizeLastmod(entry.lastmod ?? entry.latest)
+      return (
         `  <sitemap>\n    <loc>${escapeXml(entry.loc)}</loc>` +
-        (entry.lastmod ? `\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>` : '') +
-        '\n  </sitemap>',
-    )
+        (lastmod ? `\n    <lastmod>${escapeXml(lastmod)}</lastmod>` : '') +
+        '\n  </sitemap>'
+      )
+    })
     .join('\n')
 
   return [
@@ -273,6 +302,7 @@ export function robotsTxt(base) {
   return [
     'User-agent: *',
     'Allow: /',
+    ...ROBOTS_ALLOW.map((path) => `Allow: ${path}`),
     ...ROBOTS_DISALLOW.map((path) => `Disallow: ${path}`),
     '',
     `Sitemap: ${root}/sitemap.xml`,

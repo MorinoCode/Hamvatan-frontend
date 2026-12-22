@@ -156,6 +156,29 @@ describe('SSR ↔ client head parity', () => {
     expect(signature.meta['og:image']).toBe(`${ORIGIN}${translated.image}`)
     expect(signature.meta['twitter:image']).toBe(`${ORIGIN}${translated.image}`)
     expect(signature.meta['twitter:card']).toBe('summary_large_image')
+    expect(signature.meta.robots).toBe('index, follow, max-image-preview:large')
+  })
+
+  it('صفحهٔ خصوصی/توکن‌دار در هر دو طرف noindex, nofollow می‌گیرد', () => {
+    const path = '/post-ad/status/secret-token'
+    const ssr = {
+      meta: { title: 'مدیریت آگهی', description: 'مدیریت آگهی ثبت‌شده', type: 'website' as const },
+      status: 200,
+      canonicalPath: null,
+      noindex: true,
+      jsonLd: [],
+    }
+    const client: PageHeadInput = {
+      title: 'مدیریت آگهی',
+      description: 'مدیریت آگهی ثبت‌شده',
+      path: null,
+      type: 'website',
+      noindex: true,
+      robots: 'noindex, nofollow',
+    }
+    const ssrSig = ssrSignature(ssr, path)
+    expect(signatureOfTags(pageHeadTags({ ...client, origin: ORIGIN }))).toEqual(ssrSig)
+    expect(ssrSig.meta.robots).toBe('noindex, nofollow')
   })
 
   it('خبر بدون ترجمه هیچ alternate سوئدی و هیچ og:locale:alternate ندارد', () => {

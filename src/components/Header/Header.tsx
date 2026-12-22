@@ -1,4 +1,5 @@
 import { Link, NavLink, type NavLinkRenderProps, useLocation } from 'react-router-dom'
+import { Bell } from 'lucide-react'
 import { ROUTE_PATTERNS } from '@/config/routes'
 import { BRAND_WORDMARK, BrandMark } from '@/components/BrandLogo/BrandLogo'
 import { useAuth } from '@/hooks/useAuth'
@@ -25,6 +26,7 @@ export default function Header() {
   const isMobileMenuOpen = useUiStore((state) => state.isMobileMenuOpen)
   const toggleMobileMenu = useUiStore((state) => state.toggleMobileMenu)
   const closeMobileMenu = useUiStore((state) => state.closeMobileMenu)
+  const openPushModal = useUiStore((state) => state.openPushModal)
   const { pathname } = useLocation()
   const { user } = useAuth()
   const burgerRef = useRef<HTMLButtonElement>(null)
@@ -85,6 +87,15 @@ export default function Header() {
         </nav>
 
         <div className="header__actions">
+          <button
+            type="button"
+            className="header__bell"
+            aria-label="تنظیمات پوش نوتیفیکیشن"
+            title="پوش نوتیفیکیشن اخبار و آگهی‌ها"
+            onClick={() => openPushModal()}
+          >
+            <Bell size={18} aria-hidden="true" />
+          </button>
           <div className="header__cta">
             <Link to={authLink.to} className="btn btn--ghost">
               {authLink.label}

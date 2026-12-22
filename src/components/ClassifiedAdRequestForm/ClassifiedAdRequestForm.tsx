@@ -55,8 +55,8 @@ export default function ClassifiedAdRequestForm() {
 
 function ClassifiedAdRequestDialog({ onClose }: { onClose: () => void }) {
   const { data: taxonomy } = useClassifiedCategories()
-  const categories = taxonomy?.categories ?? []
-  const locations = taxonomy?.locations ?? []
+  const categories = taxonomy.categories
+  const locations = taxonomy.locations
 
   const initialValuesWithTaxonomy = () => ({
     ...emptyListingForm('classified'),
@@ -418,7 +418,6 @@ function ClassifiedAdRequestDialog({ onClose }: { onClose: () => void }) {
                   >
                     حذف تصویر
                   </button>
-                  {imageUploading && <span className="uploading">در حال آپلود...</span>}
                 </div>
               ) : (
                 <input

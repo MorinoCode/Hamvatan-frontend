@@ -89,6 +89,8 @@ export interface NewsItem {
   imageAlt?: string
   /** آخرین ویرایش رکورد؛ برای dateModified در JSON-LD. */
   updatedAt?: string
+  /** نام سوئدی دسته؛ برای articleSection و breadcrumb در نسخهٔ /sv. */
+  categoryNameSv?: string | null
 }
 
 export interface Job {
@@ -121,6 +123,13 @@ export interface Job {
   salaryMax?: number | null
   salaryCurrency?: string
   salaryPeriod?: string
+  /** امکان دورکاری (TELECOMMUTE) مستقل از type. */
+  isRemote?: boolean
+  /** وب‌سایت کارفرما برای hiringOrganization.sameAs. */
+  companyWebsiteUrl?: string | null
+  /** نام سوئدی شهر و استان (län) برای دادهٔ ساختاریافته. */
+  cityNameSv?: string | null
+  cityCounty?: string | null
 }
 
 export interface Business {
@@ -140,6 +149,9 @@ export interface Business {
   contactPhone?: string
   isVerified?: boolean
   publishedAt?: string
+  /** نام سوئدی شهر و استان (län) برای addressRegion در JSON-LD. */
+  cityNameSv?: string | null
+  cityCounty?: string | null
 }
 
 export interface Classified {
@@ -166,6 +178,14 @@ export interface Classified {
   contactName?: string
   contactEmail?: string
   contactPhone?: string
+  /** فیلدهای ساختاریافتهٔ قیمت و تاریخ برای Product/Service/Offer JSON-LD. */
+  priceAmount?: number | null
+  priceType?: string | null
+  currency?: string | null
+  expiresAt?: string | null
+  updatedAt?: string | null
+  cityNameSv?: string | null
+  cityCounty?: string | null
 }
 
 // ---------- تبلیغات ----------

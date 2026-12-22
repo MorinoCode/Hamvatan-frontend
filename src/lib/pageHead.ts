@@ -6,6 +6,7 @@ import {
   DEFAULT_OG_IMAGE_WIDTH,
   SITE_DESCRIPTION,
 } from '@/lib/siteCopy'
+import type { JsonLdNode } from '@/lib/structuredData'
 
 /**
  * تگ‌های سرصفحهٔ صفحه در مسیر کلاینتی.
@@ -43,6 +44,10 @@ export interface PageHeadInput {
    */
   image?: string
   noindex?: boolean
+  /** مقدار صریح `meta[name="robots"]`؛ برای هم‌خوانی با `server/head.mjs`. */
+  robots?: 'index, follow, max-image-preview:large' | 'noindex, follow' | 'noindex, nofollow'
+  /** گره‌های JSON-LD برای هم‌گام‌سازی سمت کلاینت با برچسب `data-hv-jsonld="1"`. */
+  jsonLd?: JsonLdNode[]
   /** Principle مطلق؛ پیش‌فرض origin مرورگر. */
   origin?: string
   /** referrer-policy برای meta tag؛ برای صفحات حاوی توکن حساس استفاده می‌شود. */
@@ -82,6 +87,21 @@ export function docLanguage(locale: 'fa' | 'sv' | undefined): { lang: string; di
 // `trail` هم بخشی از زنجیرهٔ keyset است (cursorهای صفحه‌های قبل)؛ اگر در
 // canonical بماند، هر صفحه canonical یکتای خودش را می‌گیرد.
 const PAGINATION_PARAMS = ['cursor', 'trail', 'limit', 'offset', 'page']
+
+/**
+ * خلاصهٔ متای توضیح: فاصله‌ها و خط‌های جدید را یکی می‌کند و متن را روی مرز
+ * واژه در سقف `maxLength` (پیش‌فرض ۱۶۰ نویسه، همراه «…») می‌برد تا وسط واژه بریده نشود.
+ */
+export function summarizeDescription(value?: string | null, maxLength = 160): string {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim()
+  if (text.length <= maxLength) return text
+  const budget = maxLength - 1
+  if (text[budget] === ' ') return `${text.slice(0, budget).trimEnd()}…`
+  const slice = text.slice(0, budget)
+  const boundary = slice.lastIndexOf(' ')
+  const cut = boundary > 0 ? slice.slice(0, boundary) : slice
+  return `${cut.trimEnd()}…`
+}
 
 /**
  * آیا این نشانی صفحهٔ نتیجهٔ جست‌وجو است (`?q=` غیرخالی)؟
@@ -172,6 +192,9 @@ export function pageHeadTags(input: PageHeadInput): HeadTag[] {
         ? ''
         : window.location.pathname + window.location.search
   const noindex = input.noindex === true || isSearchResultPath(searchProbe)
+  const robotsContent =
+    input.robots ??
+    (noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large')
   const alternates = (input.alternates ?? []).map((alternate) => ({
     hreflang: alternate.hreflang,
     href: absolute(origin, alternate.path),
@@ -234,16 +257,7 @@ export function pageHeadTags(input: PageHeadInput): HeadTag[] {
     { kind: 'meta', attr: 'name', name: 'twitter:image:alt', content: imageAlt },
     // تصویر همیشه هست (پیش‌فرض یا کاور)، پس همیشه کارت بزرگ.
     { kind: 'meta', attr: 'name', name: 'twitter:card', content: 'summary_large_image' },
-    ...(noindex
-      ? [
-          {
-            kind: 'meta' as const,
-            attr: 'name' as const,
-            name: 'robots',
-            content: 'noindex, follow',
-          },
-        ]
-      : []),
+    { kind: 'meta', attr: 'name', name: 'robots', content: robotsContent },
     ...(input.referrerPolicy
       ? [
           {
@@ -268,6 +282,56 @@ const MANAGED_SELECTOR = [
 ].join(',')
 
 const MARK_ATTRIBUTE = 'data-seo-head'
+const JSONLD_ATTRIBUTE = 'data-hv-jsonld'
+const JSONLD_SELECTOR = `script[type="application/ld+json"][${JSONLD_ATTRIBUTE}="1"]`
+
+const JSONLD_ESCAPES: Record<string, string> = {
+  '<': '\\u003c',
+  '>': '\\u003e',
+  '&': '\\u0026',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+}
+
+function serializeClientJsonLd(node: JsonLdNode): string {
+  return JSON.stringify(node).replace(
+    /[<>&\u2028\u2029]/g,
+    (character) => JSONLD_ESCAPES[character],
+  )
+}
+
+/**
+ * هم‌گام‌سازی JSON-LD کلاینتی بدون حذف یا تکرار اسکریپت‌های SSR در hydration اولیه.
+ * فقط تگ‌هایی که با `data-hv-jsonld="1"` ساخته شده‌اند مدیریت و پاک‌سازی می‌شوند.
+ */
+export function setPageJsonLd(nodes?: JsonLdNode[]): void {
+  if (typeof document === 'undefined') return
+  const head = document.head
+
+  for (const element of head.querySelectorAll(JSONLD_SELECTOR)) element.remove()
+  if (!nodes?.length) return
+
+  const existingSsr = new Set(
+    Array.from(
+      head.querySelectorAll(`script[type="application/ld+json"]:not([${JSONLD_ATTRIBUTE}])`),
+    ).map((element) => element.textContent ?? ''),
+  )
+
+  for (const node of nodes) {
+    const serialized = serializeClientJsonLd(node)
+    if (existingSsr.has(serialized)) continue
+    const script = document.createElement('script')
+    script.type = 'application/ld+json'
+    script.setAttribute(JSONLD_ATTRIBUTE, '1')
+    script.textContent = serialized
+    head.appendChild(script)
+  }
+}
+
+export function resetPageJsonLd(): void {
+  if (typeof document === 'undefined') return
+  for (const element of document.head.querySelectorAll(JSONLD_SELECTOR)) element.remove()
+}
 
 /** تگ‌های صفحه را در <head> جایگزین می‌کند؛ تکراری نمی‌سازد. */
 export function setPageHead(tags: HeadTag[]): void {

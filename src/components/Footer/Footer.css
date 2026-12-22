@@ -12,7 +12,7 @@
 .footer__grid {
   display: grid;
   gap: var(--space-6);
-  grid-template-columns: 1.6fr repeat(3, 1fr);
+  grid-template-columns: 1.4fr repeat(4, 1fr);
   padding-bottom: var(--space-6);
 }
 

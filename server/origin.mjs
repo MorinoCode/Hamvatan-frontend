@@ -91,9 +91,17 @@ const MIME_TYPES = {
   '.avif': 'image/avif',
   '.gif': 'image/gif',
   '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
+}
+
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
 }
 
 const HOP_BY_HOP = new Set([
@@ -175,7 +183,7 @@ function sendBuffer(req, res, { status = 200, headers = {}, body, etag, compress
   const encoding = allowed && body.length >= COMPRESS_MIN_BYTES ? preferredEncoding(req) : null
   const payload = encoding ? compressBuffer(body, encoding) : body
 
-  const outgoing = { ...headers }
+  const outgoing = { ...SECURITY_HEADERS, ...headers }
   if (etag) outgoing.ETag = etag
   if (compress) outgoing.Vary = 'Accept-Encoding'
   if (encoding) outgoing['Content-Encoding'] = encoding
@@ -186,19 +194,51 @@ function sendBuffer(req, res, { status = 200, headers = {}, body, etag, compress
   else res.end(payload)
 }
 
+function parseByteRange(rangeHeader, totalLength) {
+  if (totalLength <= 0) return null
+  const raw = String(rangeHeader).trim()
+  if (!/^bytes=/i.test(raw) || raw.includes(',')) return 'ignore'
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(raw)
+  if (!match) return 'ignore'
+  const [, startStr, endStr] = match
+  if (!startStr && !endStr) return null
+
+  let start
+  let end
+  if (!startStr) {
+    const suffix = Number(endStr)
+    if (!Number.isInteger(suffix) || suffix <= 0) return null
+    start = Math.max(0, totalLength - suffix)
+    end = totalLength - 1
+  } else {
+    start = Number(startStr)
+    end = endStr ? Math.min(Number(endStr), totalLength - 1) : totalLength - 1
+  }
+
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= totalLength || start > end) {
+    return null
+  }
+  return { start, end }
+}
+
 async function serveStatic(req, res, pathname) {
   let relative
   try {
     relative = decodeURIComponent(pathname).replace(/^\/+/, '')
   } catch {
     // `%zz` بدشکل خطای کلاینت است، نه ۵۰۰ سرور.
-    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end('bad request')
+    res
+      .writeHead(400, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
+      .end('bad request')
     return true
   }
   const filePath = path.resolve(distDir, relative)
   if (!filePath.startsWith(distDir + path.sep) && filePath !== distDir) {
-    res.writeHead(403).end('forbidden')
+    res.writeHead(403, SECURITY_HEADERS).end('forbidden')
     return true
+  }
+  if (relative.split(/[\\/]/).some((segment) => segment.startsWith('.'))) {
+    return false
   }
 
   let record
@@ -208,19 +248,62 @@ async function serveStatic(req, res, pathname) {
     // فایل هش‌دار ناموجود هرگز نباید HTML صفحه را با کد ۲۰۰ برگرداند (مرورگر
     // آن را به عنوان JS کش می‌کرد).
     if (pathname.startsWith('/assets/')) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('asset not found')
+      res
+        .writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
+        .end('asset not found')
       return true
     }
     return false
   }
 
-  if (req.headers['if-none-match'] === record.etag) {
-    res.writeHead(304, { ETag: record.etag, 'Cache-Control': cacheControlFor(pathname) }).end()
+  const cacheControl = cacheControlFor(pathname)
+  const supportsRange = !isCompressible(record.type)
+  const rangeHeader = req.headers.range
+  const ifRange = req.headers['if-range']
+  const rangeAllowed = supportsRange && rangeHeader && (!ifRange || etagMatches(ifRange, record.etag))
+
+  if (req.headers['if-none-match'] === record.etag && !rangeAllowed) {
+    res.writeHead(304, { ...SECURITY_HEADERS, ETag: record.etag, 'Cache-Control': cacheControl }).end()
     return true
   }
 
+  if (rangeAllowed) {
+    const range = parseByteRange(rangeHeader, record.body.length)
+    if (range === null) {
+      res
+        .writeHead(416, {
+          ...SECURITY_HEADERS,
+          'Content-Range': `bytes */${record.body.length}`,
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': cacheControl,
+        })
+        .end()
+      return true
+    }
+    if (range !== 'ignore') {
+      const slice = record.body.subarray(range.start, range.end + 1)
+      sendBuffer(req, res, {
+        status: 206,
+        headers: {
+          'Content-Type': record.type,
+          'Cache-Control': cacheControl,
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${range.start}-${range.end}/${record.body.length}`,
+        },
+        body: slice,
+        etag: record.etag,
+        compress: false,
+      })
+      return true
+    }
+  }
+
   sendBuffer(req, res, {
-    headers: { 'Content-Type': record.type, 'Cache-Control': cacheControlFor(pathname) },
+    headers: {
+      'Content-Type': record.type,
+      'Cache-Control': cacheControl,
+      ...(supportsRange ? { 'Accept-Ranges': 'bytes' } : {}),
+    },
     body: record.body,
     etag: record.etag,
   })
@@ -237,8 +320,28 @@ function etagMatches(headerValue, etag) {
 }
 
 function cacheControlFor(pathname) {
-  // نام فایل‌های Vite هش دارند؛ محتوا تغییرناپذیر است.
-  if (pathname.startsWith('/assets/')) return 'public, max-age=31536000, immutable'
+  // Service worker must always revalidate per Web Push best practices.
+  if (pathname === '/sw.js') return 'public, max-age=0, must-revalidate'
+  // نام فایل‌های Vite هش دارند؛ فونت‌ها هم نسخه‌دار و تغییرناپذیرند.
+  if (pathname.startsWith('/assets/') || pathname.startsWith('/fonts/')) {
+    return 'public, max-age=31536000, immutable'
+  }
+  // دارایی‌های ثابت public/ با عمر کش طولانی و stale-while-revalidate.
+  if (
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/brand-logo.png' ||
+    pathname === '/apple-touch-icon.png' ||
+    pathname === '/og-default.png' ||
+    pathname === '/hero-poster.webp' ||
+    pathname === '/hero-scrub.mp4' ||
+    pathname === '/logo.svg' ||
+    pathname === '/logo-icon.svg' ||
+    pathname.startsWith('/screenshots/') ||
+    /^\/icon-[^/]+\.png$/i.test(pathname) ||
+    /^\/favicon(?:-[^/]+)?\.[^/]+$/i.test(pathname)
+  ) {
+    return 'public, max-age=604800, stale-while-revalidate=2592000'
+  }
   return 'public, max-age=0, must-revalidate'
 }
 
@@ -247,8 +350,10 @@ function cacheControlFor(pathname) {
 // ---------------------------------------------------------------------------
 
 const templatePath = path.join(distDir, 'index.html')
+const manifestPath = path.join(distDir, '.vite', 'manifest.json')
 let template = null
 let ssrRender = null
+let viteManifest = null
 
 async function loadTemplate() {
   template = await readFile(templatePath, 'utf8')
@@ -256,14 +361,45 @@ async function loadTemplate() {
 
 async function loadSsr() {
   try {
+    viteManifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  } catch {
+    viteManifest = null
+  }
+  try {
     const module = await import(pathToFileURL(ssrEntryPath).href)
     if (typeof module.render !== 'function') throw new Error('render() صادر نشده است')
     ssrRender = module.render
-    logLine({ msg: 'ssr bundle loaded', entry: ssrEntryPath })
+    logLine({ msg: 'ssr bundle loaded', entry: ssrEntryPath, manifest: Boolean(viteManifest) })
   } catch (error) {
     ssrRender = null
     logLine({ msg: 'ssr unavailable; serving SPA shell', error: String(error?.message ?? error) })
   }
+}
+
+function collectManifestCss(key, seen, cssFiles) {
+  if (!viteManifest || !key || seen.has(key)) return
+  seen.add(key)
+  const entry = viteManifest[key]
+  if (!entry || typeof entry !== 'object') return
+  for (const dep of Array.isArray(entry.imports) ? entry.imports : []) {
+    collectManifestCss(dep, seen, cssFiles)
+  }
+  for (const file of Array.isArray(entry.css) ? entry.css : []) {
+    cssFiles.add(file)
+  }
+}
+
+function routeStylesHtml(pageFile) {
+  if (!viteManifest || !pageFile) return ''
+  const cssFiles = new Set()
+  collectManifestCss(pageFile, new Set(), cssFiles)
+  const links = []
+  for (const file of cssFiles) {
+    const href = `/${String(file).replace(/^\/+/, '')}`
+    if (template?.includes(href)) continue
+    links.push(`<link rel="stylesheet" crossorigin href="${escapeHtml(href)}">`)
+  }
+  return links.length ? `    ${links.join('\n    ')}\n` : ''
 }
 
 const htmlCache = new Map() // url -> { result, at }
@@ -293,8 +429,15 @@ async function renderFresh(url, origin) {
       // مبدأ در URLهای JSON-LD هم می‌آید؛ پس اولین رندر تعیین می‌کند کش HTML
       // با کدام مبدأ ساخته شود. در تولید SITE_ORIGIN را صریح تنظیم کنید.
       const result = await ssrRender(url, `${API_ORIGIN}/api`, origin ?? '')
-      rememberHtml(key, result)
-      return { ...result, cache: 'miss' }
+      const status = result?.status ?? 200
+      // ۴۰۴، ۴۱۰ و ریدایرکت‌ها در htmlCache نمی‌نشینند تا تغییر وضعیت (تمدید آگهی،
+      // انتشار ترجمهٔ سوئدی، اصلاح URL) فوراً دیده شود.
+      if (status === 200 && !result?.redirect) {
+        rememberHtml(key, result)
+        return { ...result, cache: 'miss' }
+      }
+      htmlCache.delete(key)
+      return { ...result, cache: 'bypass' }
     } catch (error) {
       logLine({ msg: 'ssr render failed; falling back to shell', url, error: String(error?.message ?? error) })
       return null
@@ -329,26 +472,82 @@ function buildDocument(result, requestOrigin, url) {
   // همهٔ تگ‌های head از `server/head.mjs` می‌آیند؛ همان ماژول در تست با
   // `src/lib/pageHead.ts` مقایسه می‌شود تا SSR و کلاینت از هم جدا نشوند.
   const head = headTagsHtml(result, { origin: requestOrigin ?? '', url })
+  const routeCss = routeStylesHtml(result.pageFile)
 
   return template
     // زبان/جهت خود سند از همان locale صفحه (منبع: `newsHead().locale`) می‌آید.
     // قالب استاتیک `lang="fa" dir="rtl"` دارد؛ بدون این، `/sv` با H1 سوئدی
     // هنوز fa/rtl اعلام می‌شد و hreflang=sv و inLanguage=sv-SE را نقض می‌کرد.
+    // از function replacer استفاده می‌شود تا کاراکتر `$` در عنوان/متن/دادهٔ
+    // JSON به‌عنوان الگوی جایگزینی (`$&`, `$'`) تفسیر نشود.
     .replace(
       /<html\b[^>]*>/,
-      `<html lang="${result.locale === 'sv' ? 'sv' : 'fa'}" dir="${result.locale === 'sv' ? 'ltr' : 'rtl'}">`,
+      () => `<html lang="${result.locale === 'sv' ? 'sv' : 'fa'}" dir="${result.locale === 'sv' ? 'ltr' : 'rtl'}">`,
     )
-    .replace('<!--ssr-head-->', head)
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${title} | Hamvatan.se</title>`)
-    .replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${description}" />`)
+    .replace('<!--ssr-head-->', () => head)
+    .replace('</head>', () => `${routeCss}  </head>`)
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title} | Hamvatan.se</title>`)
+    .replace(/<meta\s+name="description"[\s\S]*?\/>/, () => `<meta name="description" content="${description}" />`)
     .replace(
       '<div id="root"></div>',
-      `<div id="root">${result.html}</div>\n    <script id="__RQ_STATE__" type="application/json">${safeJson(result.state)}</script>`,
+      () => `<div id="root">${result.html}</div>\n    <script id="__RQ_STATE__" type="application/json">${safeJson(result.state)}</script>`,
     )
 }
 
+function acceptQ(parts, matcher) {
+  let best = -1
+  for (const part of parts) {
+    const [rawType, ...params] = part.split(';').map((s) => s.trim().toLowerCase())
+    if (!matcher(rawType)) continue
+    let q = 1
+    for (const p of params) {
+      const [k, v] = p.split('=').map((s) => s.trim())
+      if (k === 'q') {
+        const parsed = Number(v)
+        if (Number.isFinite(parsed)) q = parsed
+      }
+    }
+    if (q > best) best = q
+  }
+  return best
+}
+
 function wantsHtml(req) {
-  return String(req.headers.accept ?? '').includes('text/html')
+  const accept = String(req.headers.accept ?? '').trim()
+  if (!accept) return true
+  const parts = accept.split(',')
+  const explicitHtmlQ = acceptQ(parts, (t) => t === 'text/html' || t === 'application/xhtml+xml')
+  const effectiveHtmlQ =
+    explicitHtmlQ >= 0
+      ? explicitHtmlQ
+      : Math.max(
+          acceptQ(parts, (t) => t === 'text/*'),
+          acceptQ(parts, (t) => t === '*/*'),
+        )
+  const jsonQ = acceptQ(
+    parts,
+    (t) => t === 'application/json' || /^application\/[^;]+\+json$/.test(t),
+  )
+  if (jsonQ > 0 && jsonQ > effectiveHtmlQ) return false
+  return true
+}
+
+function redirectTrailingSlash(req, res, pathname, search) {
+  if (pathname === '/' || !pathname.endsWith('/')) return false
+  const normalized = pathname.replace(/\/+$/, '').replace(/^\/{2,}/, '/') || '/'
+  if (normalized === pathname) return false
+  const origin = siteOriginFor(SITE_ORIGIN, req.headers) || null
+  const target = `${normalized}${search}`
+  sendBuffer(req, res, {
+    status: 301,
+    headers: {
+      Location: origin ? `${origin}${target}` : target,
+      'Cache-Control': 'public, max-age=300',
+    },
+    body: Buffer.alloc(0),
+    compress: false,
+  })
+  return true
 }
 
 async function servePage(req, res, pathname, search) {
@@ -361,7 +560,11 @@ async function servePage(req, res, pathname, search) {
 
   if (!result) {
     sendBuffer(req, res, {
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Content-Language': 'fa',
+        'Cache-Control': 'no-cache',
+      },
       body: template,
       etag: null,
       compress: true,
@@ -397,6 +600,7 @@ async function servePage(req, res, pathname, search) {
     status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
+      'Content-Language': result.locale === 'sv' ? 'sv' : 'fa',
       // ۴۱۰ آگهی منقضی کش مشترک نمی‌شود: تمدید آگهی باید سریع دیده شود.
       'Cache-Control':
         status === 410 || status === 404
@@ -413,7 +617,11 @@ async function servePage(req, res, pathname, search) {
 
 function serveSpaShell(req, res) {
   sendBuffer(req, res, {
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Language': 'fa',
+      'Cache-Control': 'no-cache',
+    },
     body: template,
     compress: true,
   })
@@ -474,20 +682,43 @@ async function fetchSectionLatest(base, kind) {
 }
 
 /** نقشهٔ بخش → تازه‌ترین lastmod؛ هر بخش مستقل و موازی (خطای یکی بقیه را نمی‌اندازد). */
-async function listPageLastmods(base) {
-  const values = await Promise.all(LIST_PAGE_SECTIONS.map((kind) => fetchSectionLatest(base, kind)))
+async function sectionLastmodsFor(base, sections) {
+  const values = await Promise.all(sections.map((kind) => fetchSectionLatest(base, kind)))
   const lastmods = {}
-  LIST_PAGE_SECTIONS.forEach((kind, index) => {
+  sections.forEach((kind, index) => {
     if (values[index]) lastmods[kind] = values[index]
   })
   return lastmods
 }
 
+async function listPageLastmods(base) {
+  return sectionLastmodsFor(base, LIST_PAGE_SECTIONS)
+}
+
+function latestIso(values) {
+  let best = null
+  let bestTime = -Infinity
+  for (const value of values) {
+    if (!value) continue
+    const ms = Date.parse(value)
+    if (Number.isFinite(ms) && ms > bestTime) {
+      bestTime = ms
+      best = value
+    }
+  }
+  return best
+}
+
 async function buildSitemap(base, name) {
   let body
   if (name === 'index') {
+    const sectionLastmods = await sectionLastmodsFor(base, SITEMAP_SECTIONS)
+    const pagesLatest = latestIso(LIST_PAGE_SECTIONS.map((kind) => sectionLastmods[kind]))
     body = renderSitemapIndex(
-      SITEMAP_FILES.map((file) => ({ loc: `${base}/sitemaps/${file}.xml` })),
+      SITEMAP_FILES.map((file) => ({
+        loc: `${base}/sitemaps/${file}.xml`,
+        lastmod: file === 'pages' ? pagesLatest : sectionLastmods[file],
+      })),
     )
   } else if (name === 'pages') {
     // صفحه‌های فهرست `lastmod` واقعی می‌گیرند: تازه‌ترین آیتمِ همان بخش.
@@ -545,7 +776,12 @@ async function getSitemap(base, name) {
 function sendSitemap(req, res, record) {
   if (etagMatches(req.headers['if-none-match'], record.etag)) {
     res
-      .writeHead(304, { ETag: record.etag, 'Cache-Control': SITEMAP_CACHE_CONTROL, Vary: 'Accept-Encoding' })
+      .writeHead(304, {
+        ...SECURITY_HEADERS,
+        ETag: record.etag,
+        'Cache-Control': SITEMAP_CACHE_CONTROL,
+        Vary: 'Accept-Encoding',
+      })
       .end()
     return
   }
@@ -565,6 +801,7 @@ async function serveSitemap(req, res, name) {
     // XML ناقص/HTML با کد ۲۰۰ بدتر از خطای صریح است؛ خزنده بعداً دوباره می‌آید.
     res
       .writeHead(503, {
+        ...SECURITY_HEADERS,
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'no-store',
         'Retry-After': '60',
@@ -644,6 +881,7 @@ async function serveFeed(req, res) {
       if (!record) {
         res
           .writeHead(503, {
+            ...SECURITY_HEADERS,
             'Content-Type': 'text/plain; charset=utf-8',
             'Cache-Control': 'no-store',
             'Retry-After': '60',
@@ -657,7 +895,12 @@ async function serveFeed(req, res) {
 
   if (etagMatches(req.headers['if-none-match'], record.etag)) {
     res
-      .writeHead(304, { ETag: record.etag, 'Cache-Control': FEED_CACHE_CONTROL, Vary: 'Accept-Encoding' })
+      .writeHead(304, {
+        ...SECURITY_HEADERS,
+        ETag: record.etag,
+        'Cache-Control': FEED_CACHE_CONTROL,
+        Vary: 'Accept-Encoding',
+      })
       .end()
     return 'feed-304'
   }
@@ -677,7 +920,7 @@ function serveRobots(req, res) {
   const body = Buffer.from(robotsTxt(requestBase(req)), 'utf8')
   const etag = bodyEtag(body)
   if (etagMatches(req.headers['if-none-match'], etag)) {
-    res.writeHead(304, { ETag: etag, 'Cache-Control': 'public, max-age=3600' }).end()
+    res.writeHead(304, { ...SECURITY_HEADERS, ETag: etag, 'Cache-Control': 'public, max-age=3600' }).end()
     return 'robots'
   }
   sendBuffer(req, res, {
@@ -848,7 +1091,7 @@ function singleFlight(key, run) {
 }
 
 function upstreamError(res) {
-  res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' })
+  res.writeHead(502, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' })
   res.end(JSON.stringify({ message: 'ارتباط با سرور برقرار نشد', code: 'upstream_unavailable' }))
 }
 
@@ -892,6 +1135,7 @@ function sendApi(req, res, entry, state) {
   // مرورگر بدنه را دارد و فقط تأیید می‌خواهد؛ بدنه‌ی کش‌شده دوباره فرستاده نمی‌شود.
   if (entry.etag && etagMatches(req.headers['if-none-match'], entry.etag)) {
     res.writeHead(304, {
+      ...SECURITY_HEADERS,
       ETag: entry.etag,
       'Cache-Control': entry.cacheControl,
       'X-Origin-Cache': state,
@@ -915,7 +1159,7 @@ function sendApi(req, res, entry, state) {
 function sendPlainApi(req, res, upstream, payload) {
   // بک‌اند گفت «همان را که داری»: ۳۰۴ را با هدرهای اعتبارسنجی رد می‌کنیم.
   if (upstream.status === 304) {
-    const headers = { Vary: 'Accept-Encoding' }
+    const headers = { ...SECURITY_HEADERS, Vary: 'Accept-Encoding' }
     for (const name of ['etag', 'cache-control']) {
       const value = upstream.headers.get(name)
       if (value) headers[name === 'etag' ? 'ETag' : 'Cache-Control'] = value
@@ -970,7 +1214,9 @@ const server = http.createServer(async (req, res) => {
         if (SITEMAP_FILES.includes(name)) {
           renderMode = await serveSitemap(req, res, name)
         } else {
-          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('sitemap not found')
+          res
+            .writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
+            .end('sitemap not found')
           renderMode = 'sitemap-404'
         }
       } else if (pathname === FEED_PATH) {
@@ -980,9 +1226,12 @@ const server = http.createServer(async (req, res) => {
         if (!served) {
           // مسیر نقطه‌دار که فایل نیست (`/wp-login.php`, `/news/a.b`) هم باید
           // از SSR بگذرد تا ۴۰۴ واقعی بگیرد، نه پوستهٔ ۲۰۰ (soft-404).
-          if (wantsHtml(req)) renderMode = await servePage(req, res, pathname, parsed.search)
+          if (redirectTrailingSlash(req, res, pathname, parsed.search)) renderMode = 'redirect-slash'
+          else if (wantsHtml(req)) renderMode = await servePage(req, res, pathname, parsed.search)
           else serveSpaShell(req, res)
         }
+      } else if (redirectTrailingSlash(req, res, pathname, parsed.search)) {
+        renderMode = 'redirect-slash'
       } else if (wantsHtml(req)) {
         renderMode = await servePage(req, res, pathname, parsed.search)
       } else {
@@ -996,7 +1245,7 @@ const server = http.createServer(async (req, res) => {
   } catch (error) {
     logLine({ msg: 'request failed', url: req.url, error: String(error?.message ?? error) })
     if (!res.headersSent) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
+      res.writeHead(500, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
       res.end('internal server error')
     }
   } finally {

@@ -42,7 +42,7 @@ export interface PreloadImage {
 }
 
 const MEDIA_PATH =
-  /^(\/api\/media\/(?:ads|businesses|ad-requests|news)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(png|jpg|webp)$/i
+  /^(\/api\/media\/(?:ads|businesses|classifieds|ad-requests|news)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(png|jpg|webp)$/i
 
 export interface ResponsiveSources {
   src: string

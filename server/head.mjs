@@ -32,7 +32,7 @@ export const DEFAULT_OG_IMAGE_HEIGHT = 630
 
 /** مسیرهای توکن‌دار (پیگیری/مدیریت، بازیابی رمز، تأیید ایمیل) که robots خودشان را می‌بندند. */
 const PRIVATE_PAGE_PATTERN =
-  /^\/(?:(?:alerts|post-ad\/status|advertise\/status)\/|(?:reset-password|verify-email)(?:[/?]|$))/
+  /^\/(?:(?:alerts|post-ad\/status)\/|(?:advertise\/status|reset-password|verify-email)(?:[/?]|$))/
 
 /** متن ایمن برای عنوان/توضیح و مقادیر attribute. */
 export function escapeHtml(value) {
@@ -157,8 +157,14 @@ export function headTagsHtml(result, { origin = '', url = '/', siteName = SITE_N
       (cover.type ? ` type="${escapeHtml(cover.type)}"` : '')
     : ''
   // صفحهٔ `?q=`: canonical خودش را دارد (canonicalPath عمداً `q` را نگه
-  // می‌دارد) ولی نباید ایندکس شود؛ همان قاعدهٔ کلاینت.
-  const searchPage = isSearchResultPath(result.canonicalPath ?? url)
+  // می‌دارد) ولی نباید ایندکس شود؛ URL خام درخواست بررسی می‌شود تا
+  // مسیرهایی مثل `/news/category/:slug?q=foo` هم noindex شوند.
+  const searchPage = isSearchResultPath(url)
+  const robotsContent = privatePage
+    ? 'noindex, nofollow'
+    : gonePage || missingPage || result.noindex || searchPage
+      ? 'noindex, follow'
+      : 'index, follow, max-image-preview:large'
 
   const tags = [
     ...(preloadImage
@@ -171,10 +177,7 @@ export function headTagsHtml(result, { origin = '', url = '/', siteName = SITE_N
       (alternate) =>
         `<link rel="alternate" hreflang="${escapeHtml(alternate.hreflang)}" href="${escapeHtml(alternate.href)}">`,
     ),
-    ...(privatePage ? ['<meta name="robots" content="noindex, nofollow">'] : []),
-    ...(gonePage || missingPage || result.noindex || searchPage
-      ? ['<meta name="robots" content="noindex, follow">']
-      : []),
+    `<meta name="robots" content="${robotsContent}">`,
     `<meta property="og:site_name" content="${escapeHtml(siteName)}">`,
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${description}">`,

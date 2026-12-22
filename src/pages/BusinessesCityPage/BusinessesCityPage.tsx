@@ -20,12 +20,13 @@ import NotFoundPage from '@/pages/NotFoundPage/NotFoundPage'
 export default function BusinessesCityPage() {
   const { city = '', category = '' } = useParams<{ city: string; category: string }>()
   const { data: taxonomy } = useBusinessCategories()
-  const categories = taxonomy?.categories ?? []
-  const locations = taxonomy?.locations ?? []
+  const categories = taxonomy.categories
+  const locations = taxonomy.locations
 
   // اعتبارسنجی شهر و دسته در برابر taxonomy
   const cityEntry = locations.find((c) => c.slug === city)
   const categoryEntry = categories.find((c) => c.slug === category)
+  const invalid = Boolean((city && !cityEntry) || (category && !categoryEntry))
 
   const cityLabel = cityEntry?.label ?? findLabel(locations, city, city)
   const categoryLabel = categoryEntry?.label ?? findLabel(categories, category, category)
@@ -50,11 +51,15 @@ export default function BusinessesCityPage() {
   const { pathname } = useLocation()
   const head = landingHead({ kind: 'businesses', cityLabel, categoryLabel, total })
   // عنوان تب هم از همان منبع، وگرنه صفحهٔ ۴۰۴ در سرور «… — پیدا نشد» دارد.
-  useDocumentTitle(head.title)
+  useDocumentTitle(invalid ? 'صفحه پیدا نشد' : head.title)
   usePageHead({
-    ...head,
-    path: head.noindex ? null : pathname,
+    title: invalid ? 'صفحه پیدا نشد' : head.title,
+    description: invalid
+      ? 'آدرس وجود ندارد یا جابه‌جا شده است.'
+      : head.description,
+    path: invalid || head.noindex ? null : pathname,
     type: 'website',
+    noindex: invalid || head.noindex,
   })
 
   useNextPagePrefetch(
@@ -67,7 +72,7 @@ export default function BusinessesCityPage() {
   )
 
   // اگر هر دو وجود داشته باشند ولی یکی معتبر نباشد، NotFound نمایش بده
-  if ((city && !cityEntry) || (category && !categoryEntry)) {
+  if (invalid) {
     return <NotFoundPage />
   }
 

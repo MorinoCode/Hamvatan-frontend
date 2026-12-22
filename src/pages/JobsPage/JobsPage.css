@@ -10,3 +10,53 @@
     flex-direction: column;
   }
 }
+
+.city-hub-strip {
+  margin-top: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.city-hub-strip__title {
+  margin: 0 0 var(--space-3);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--brand-900);
+}
+
+.city-hub-strip__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.city-hub-strip__link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.city-hub-strip__link:hover,
+.city-hub-strip__link:focus-visible {
+  border-color: var(--brand-500);
+  background: #dfe9f3;
+}
+
+@media (max-width: 860px) {
+  .city-hub-strip__link {
+    min-height: 40px;
+  }
+}

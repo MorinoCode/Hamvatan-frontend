@@ -19,6 +19,7 @@ import { newsKeys, useNewsCategories, useNewsList } from '@/hooks/useNews'
 import { newsCategoryIntro } from '@/lib/newsCategoryIntro'
 import { listHead } from '@/lib/sectionCopy'
 import { fetchNews } from '@/services/newsService'
+import { useUiStore } from '@/store/uiStore'
 import type { ListQuery } from '@/types'
 import './NewsPage.css'
 
@@ -67,6 +68,7 @@ export default function NewsPage() {
   })
   // جست‌وجو سمت سرور روی عنوان/خلاصهٔ خبر؛ عبارت یک‌نویسه‌ای نمی‌رود.
   const activeSearch = (searchParams.get('q') ?? '').trim()
+  const openPushModal = useUiStore((s) => s.openPushModal)
   const params: ListQuery = {
     category: activeCategory || undefined,
     limit: paging.limit,
@@ -135,6 +137,20 @@ export default function NewsPage() {
             ? `خبرهای دستهٔ ${categoryLabel}، خلاصه‌شده به فارسی و با ذکر منبع اصلی.`
             : 'خبرهای مهم سوئد، خلاصه‌شده و به فارسی، با ذکر منبع اصلی.'}
         </p>
+        <div className="page-header__push">
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() =>
+              openPushModal({
+                channel: 'news',
+                category: activeCategory || undefined,
+              })
+            }
+          >
+            دریافت نوتیفیکیشن این بخش
+          </button>
+        </div>
       </header>
 
       {/* معرفی انسانی دسته: صفحهٔ آرشیو با این پاراگراف‌ها از فهرست «فقط لینک»
@@ -197,23 +213,26 @@ export default function NewsPage() {
       )}
 
       {Boolean(items.length) && (
-        <div
-          id="news-results"
-          tabIndex={-1}
-          className={`card-grid${news.isPlaceholderData ? ' is-refreshing' : ''}`}
-          aria-busy={news.isPlaceholderData}
-        >
-          {items.map((item, index) => (
-            <Fragment key={item.id}>
-              <NewsCard item={item} highlight={activeSearch} />
-              {/* کارت میان فهرست، سر جای خودش: داخل شبکه و بعد از کارت پنجم؛
-                  بعد از صفحه‌بندی یا کنار بنر پایین رندر نمی‌شود. */}
-              {index === 4 && items.length > 5 && (
-                <AdSlot placement={PLACEMENT.NEWS_INFEED} className="ad-slot--infeed" />
-              )}
-            </Fragment>
-          ))}
-        </div>
+        <>
+          <h2 className="sr-only">فهرست خبرها</h2>
+          <div
+            id="news-results"
+            tabIndex={-1}
+            className={`card-grid${news.isPlaceholderData ? ' is-refreshing' : ''}`}
+            aria-busy={news.isPlaceholderData}
+          >
+            {items.map((item, index) => (
+              <Fragment key={item.id}>
+                <NewsCard item={item} highlight={activeSearch} />
+                {/* کارت میان فهرست، سر جای خودش: داخل شبکه و بعد از کارت پنجم؛
+                    بعد از صفحه‌بندی یا کنار بنر پایین رندر نمی‌شود. */}
+                {index === 4 && items.length > 5 && (
+                  <AdSlot placement={PLACEMENT.NEWS_INFEED} className="ad-slot--infeed" />
+                )}
+              </Fragment>
+            ))}
+          </div>
+        </>
       )}
 
       <Pagination

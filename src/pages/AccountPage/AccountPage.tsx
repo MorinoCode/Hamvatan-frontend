@@ -289,7 +289,6 @@ export default function AccountPage() {
                 </button>
               )}
               {setupError && <FormAlert>{setupError}</FormAlert>}
-              {!qrDataUrl && actionError && <FormAlert>{actionError}</FormAlert>}
             </>
           )}
         </div>

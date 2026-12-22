@@ -150,27 +150,46 @@ test('renderUrlset emits valid XML without fabricated lastmod', () => {
   assert.equal((xml.match(/<url>/g) ?? []).length, 2)
 })
 
-test('renderSitemapIndex lists each sitemap file and escapes locations', () => {
+test('renderSitemapIndex lists each sitemap file, normalizes lastmod/latest and escapes locations', () => {
   const xml = renderSitemapIndex([
-    { loc: 'https://hamvatan.se/sitemaps/pages.xml' },
-    { loc: 'https://hamvatan.se/sitemaps/news.xml?a=1&b=2' },
+    { loc: 'https://hamvatan.se/sitemaps/pages.xml', lastmod: '2024-05-01T10:00:00Z' },
+    { loc: 'https://hamvatan.se/sitemaps/jobs.xml', latest: '2024-05-02T12:00:00Z' },
+    { loc: 'https://hamvatan.se/sitemaps/news.xml?a=1&b=2', lastmod: 'invalid' },
   ])
 
   assert.ok(xml.includes('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'))
-  assert.ok(xml.includes('<loc>https://hamvatan.se/sitemaps/pages.xml</loc>'))
+  assert.ok(xml.includes('<loc>https://hamvatan.se/sitemaps/pages.xml</loc>\n    <lastmod>2024-05-01T10:00:00.000Z</lastmod>'))
+  assert.ok(xml.includes('<loc>https://hamvatan.se/sitemaps/jobs.xml</loc>\n    <lastmod>2024-05-02T12:00:00.000Z</lastmod>'))
   assert.ok(xml.includes('<loc>https://hamvatan.se/sitemaps/news.xml?a=1&amp;b=2</loc>'))
-  assert.equal((xml.match(/<sitemap>/g) ?? []).length, 2)
+  assert.ok(!xml.includes('invalid'))
+  assert.equal((xml.match(/<sitemap>/g) ?? []).length, 3)
+  assert.equal((xml.match(/<lastmod>/g) ?? []).length, 2)
 })
 
-test('robotsTxt points at the absolute sitemap and keeps private paths closed', () => {
+test('robotsTxt points at the absolute sitemap, allows public media, and keeps private api closed', () => {
   const text = robotsTxt('https://hamvatan.se/')
 
   assert.ok(text.includes('User-agent: *'))
   assert.ok(text.includes('Allow: /'))
-  assert.ok(text.includes('Disallow: /api/'))
-  assert.ok(text.includes('Disallow: /post-ad'))
-  assert.ok(text.includes('Disallow: /advertise/status/'))
-  assert.ok(text.includes('Disallow: /alerts/'))
+
+  const disallowApiIndex = text.indexOf('Disallow: /api/')
+  assert.ok(disallowApiIndex !== -1)
+
+  for (const mediaPath of [
+    '/api/media/news/',
+    '/api/media/businesses/',
+    '/api/media/classifieds/',
+    '/api/media/ads/',
+  ]) {
+    const allowRule = `Allow: ${mediaPath}`
+    const allowIndex = text.indexOf(allowRule)
+    assert.ok(allowIndex !== -1, `expected ${allowRule} in robots.txt`)
+    assert.ok(allowIndex < disallowApiIndex, `expected ${allowRule} before Disallow: /api/`)
+  }
+
+  assert.ok(!text.includes('/post-ad'))
+  assert.ok(!text.includes('/advertise/status/'))
+  assert.ok(!text.includes('/alerts/'))
   assert.ok(text.includes('Sitemap: https://hamvatan.se/sitemap.xml'))
   assert.equal((text.match(/Sitemap:/g) ?? []).length, 1)
 })
@@ -205,6 +224,27 @@ test('news cover images go into the image sitemap extension, only for news', () 
     { slug: 'job-1', image: '/api/media/news/a.png' },
   ])
   assert.equal(jobs[0].images, undefined)
+
+  // آگهی‌های متفرقه و کسب‌وکارها هم تصویر/لوگو را در افزونهٔ image sitemap می‌برند.
+  const classifieds = sectionEntries('https://hamvatan.se', 'classifieds', [
+    { slug: 'cls-1', image: '/api/media/classifieds/item.webp' },
+  ])
+  assert.deepEqual(classifieds[0].images, ['https://hamvatan.se/api/media/classifieds/item.webp'])
+  assert.ok(
+    renderUrlset(classifieds).includes(
+      '<image:loc>https://hamvatan.se/api/media/classifieds/item.webp</image:loc>',
+    ),
+  )
+
+  const businesses = sectionEntries('https://hamvatan.se', 'businesses', [
+    { slug: 'biz-1', image: '/api/media/businesses/logo.webp' },
+  ])
+  assert.deepEqual(businesses[0].images, ['https://hamvatan.se/api/media/businesses/logo.webp'])
+  assert.ok(
+    renderUrlset(businesses).includes(
+      '<image:loc>https://hamvatan.se/api/media/businesses/logo.webp</image:loc>',
+    ),
+  )
 })
 
 test('news with Swedish text gets both variants with reciprocal xhtml:link alternates', () => {
@@ -244,17 +284,45 @@ test('news with Swedish text gets both variants with reciprocal xhtml:link alter
   assert.equal(persianOnly.alternates, undefined)
 })
 
-test('the index covers every sitemap file, including data-driven news categories', () => {
+test('the index covers every sitemap file, including data-driven category archives', () => {
   assert.deepEqual(SITEMAP_FILES, [
     'pages',
     'news',
     'news-categories',
     'jobs',
+    'job-categories',
     'job-cities',
     'classifieds',
+    'classified-categories',
     'businesses',
+    'business-categories',
     'business-cities',
   ])
+})
+
+test('job, classified and business category sections emit query-param URLs', () => {
+  const cases = [
+    ['job-categories', 'https://hamvatan.se/jobs?category='],
+    ['classified-categories', 'https://hamvatan.se/classifieds?category='],
+    ['business-categories', 'https://hamvatan.se/businesses?category='],
+  ]
+
+  for (const [kind, prefix] of cases) {
+    const entries = sectionEntries('https://hamvatan.se', kind, [
+      { slug: 'it', lastmod: '2024-05-01T10:00:00Z' },
+      { slug: 'it' },
+      { slug: 'café&bar', lastmod: null },
+      { slug: '   ' },
+    ])
+    assert.deepEqual(
+      entries.map((entry) => entry.loc),
+      [`${prefix}it`, `${prefix}caf%C3%A9%26bar`],
+    )
+    assert.equal(entries[0].lastmod, '2024-05-01T10:00:00.000Z')
+    assert.equal(entries[1].lastmod, null)
+    const xml = renderUrlset(entries)
+    assert.ok(xml.includes(`<loc>${escapeXml(`${prefix}caf%C3%A9%26bar`)}</loc>`))
+  }
 })
 
 test('news category archives are data-driven, never hardcoded in pages', () => {

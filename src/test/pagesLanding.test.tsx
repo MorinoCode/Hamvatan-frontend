@@ -163,35 +163,41 @@ beforeEach(() => {
 })
 
 describe('HomePage', () => {
-  it('خبر ویژه، بقیه اخبار و کارت‌های کار و متفرقه را نشان می‌دهد', async () => {
+  it('خبر ویژه، بقیه اخبار و کارت‌های کار، متفرقه و کسب‌وکار را نشان می‌دهد', async () => {
     renderAt('/', <HomePage />)
     expect(await screen.findByText('خبر اصلی')).toBeInTheDocument()
     expect(screen.getByText('خبر دوم')).toBeInTheDocument()
     expect(screen.getByText('شغل تست')).toBeInTheDocument()
     expect(screen.getByText('آگهی تست')).toBeInTheDocument()
+    expect(screen.getByText('کسب‌وکار نمونه')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /کسب‌وکار ایرانیان سوئد/ })).toBeInTheDocument()
     // متن معرفی هر چهار بخش سایت را نام می‌برد: اخبار، کسب‌وکار، آگهی کاری و متفرقه.
     expect(screen.getByText(/معرفی کسب‌وکارها و خرید و فروش/)).toBeInTheDocument()
+    expect(fetchBusinessesMock).toHaveBeenCalledWith({ limit: 4 }, expect.anything())
   })
 
-  it('حالت لودینگ هر سه بخش را نشان می‌دهد', () => {
+  it('حالت لودینگ هر چهار بخش را نشان می‌دهد', () => {
     fetchNewsMock.mockReturnValue(new Promise(() => {}))
     fetchJobsMock.mockReturnValue(new Promise(() => {}))
     fetchClassifiedsMock.mockReturnValue(new Promise(() => {}))
+    fetchBusinessesMock.mockReturnValue(new Promise(() => {}))
     renderAt('/', <HomePage />)
     expect(screen.getByText('در حال دریافت اخبار…')).toBeInTheDocument()
     expect(screen.getByText('در حال دریافت آگهی‌های کاری…')).toBeInTheDocument()
     expect(screen.getByText('در حال دریافت آگهی‌ها…')).toBeInTheDocument()
+    expect(screen.getByText('در حال دریافت کسب‌وکارها…')).toBeInTheDocument()
   })
 
   it('فهرست‌های خالی پیام جایگزین دارند', async () => {
     fetchNewsMock.mockResolvedValue(page([]))
     fetchJobsMock.mockResolvedValue(page([]))
     fetchClassifiedsMock.mockResolvedValue(page([]))
+    fetchBusinessesMock.mockResolvedValue(page([]))
     renderAt('/', <HomePage />)
     expect(await screen.findByText('خبری برای نمایش نیست')).toBeInTheDocument()
     expect(screen.getByText('آگهی کاری فعالی نیست')).toBeInTheDocument()
     expect(screen.getByText('آگهی‌ای ثبت نشده')).toBeInTheDocument()
+    expect(screen.getByText('کسب‌وکاری برای نمایش نیست')).toBeInTheDocument()
   })
 })
 
@@ -535,7 +541,8 @@ describe('AdvertisePage و HomeHero', () => {
       expect(wrapper).toHaveAttribute('aria-hidden', 'true')
       expect(video).not.toBeNull()
       expect(video).toHaveAttribute('src', '/hero-scrub.mp4')
-      expect(video).toHaveAttribute('preload', 'auto')
+      expect(video).toHaveAttribute('poster', '/hero-poster.webp')
+      expect(video).toHaveAttribute('preload', 'none')
       expect(video).not.toHaveAttribute('controls')
       expect(video!.muted).toBe(true)
 

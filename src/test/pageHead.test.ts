@@ -1,12 +1,17 @@
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   canonicalPath,
   isSearchResultPath,
   pageHeadTags,
   resetPageHead,
+  resetPageJsonLd,
   setPageHead,
+  setPageJsonLd,
+  summarizeDescription,
   type HeadTag,
 } from '@/lib/pageHead'
+import { usePageHead } from '@/hooks/usePageHead'
 import {
   DEFAULT_OG_IMAGE,
   DEFAULT_OG_IMAGE_ALT,
@@ -81,7 +86,18 @@ describe('pageHeadTags', () => {
     expect(metaContent(tags, 'og:title')).toBe('Svensk rubrik')
     expect(metaContent(tags, 'og:locale')).toBe('sv_SE')
     expect(metaContent(tags, 'og:locale:alternate')).toBe('fa_IR')
-    expect(metaContent(tags, 'robots')).toBeUndefined()
+    expect(metaContent(tags, 'robots')).toBe('index, follow, max-image-preview:large')
+  })
+
+  it('robots صریح noindex, nofollow را عیناً صادر می‌کند', () => {
+    const tags = pageHeadTags({
+      title: 'مدیریت آگهی',
+      description: 'صفحهٔ خصوصی',
+      path: null,
+      robots: 'noindex, nofollow',
+      origin: ORIGIN,
+    })
+    expect(metaContent(tags, 'robots')).toBe('noindex, nofollow')
   })
 
   it('خبر با کاور: og:image و twitter:image مطلق، کارت بزرگ و alt=عنوان', () => {
@@ -221,11 +237,17 @@ describe('pageHeadTags', () => {
     const run = (path: string) =>
       pageHeadTags({ title: 'اخبار', description: 'خبر', path, type: 'website', origin: ORIGIN })
 
-    expect(metaContent(run('/news?category=housing'), 'robots')).toBeUndefined()
-    expect(metaContent(run('/news?q='), 'robots')).toBeUndefined()
-    expect(metaContent(run('/news?q=%20'), 'robots')).toBeUndefined()
+    expect(metaContent(run('/news?category=housing'), 'robots')).toBe(
+      'index, follow, max-image-preview:large',
+    )
+    expect(metaContent(run('/news?q='), 'robots')).toBe('index, follow, max-image-preview:large')
+    expect(metaContent(run('/news?q=%20'), 'robots')).toBe(
+      'index, follow, max-image-preview:large',
+    )
     expect(metaContent(run('/news?q=a&category=housing'), 'robots')).toBe('noindex, follow')
-    expect(metaContent(run('/news?cursor=abc'), 'robots')).toBeUndefined()
+    expect(metaContent(run('/news?cursor=abc'), 'robots')).toBe(
+      'index, follow, max-image-preview:large',
+    )
   })
 
   it('گروه‌های دیگر پارامترها را با q اشتباه نمی‌گیرد', () => {
@@ -296,5 +318,86 @@ describe('setPageHead / resetPageHead', () => {
     expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
       SITE_DESCRIPTION,
     )
+  })
+})
+
+describe('summarizeDescription', () => {
+  it('فاصله‌ها و خط‌های جدید را یکی می‌کند و متن کوتاه را دست‌نخورده برمی‌گرداند', () => {
+    expect(summarizeDescription('پاراگراف اول\n\n  پاراگراف   دوم')).toBe('پاراگراف اول پاراگراف دوم')
+    expect(summarizeDescription(null)).toBe('')
+  })
+
+  it('متن بلند را روی مرز واژه در سقف ۱۶۰ نویسه می‌برد و وسط واژه نمی‌برد', () => {
+    const words = Array.from({ length: 30 }, (_, index) => `کلمه${index}`).join(' ')
+    const result = summarizeDescription(words, 160)
+    expect(result.endsWith('…')).toBe(true)
+    expect(result.length).toBeLessThanOrEqual(160)
+    const body = result.slice(0, -1)
+    expect(words.startsWith(`${body} `)).toBe(true)
+  })
+
+  it('وقتی درست پس از سقف فاصله باشد یا یک واژهٔ بدون فاصله بیاید درست کوتاه می‌کند', () => {
+    const exactBoundary = `${'a'.repeat(159)} bbbb`
+    expect(summarizeDescription(exactBoundary, 160)).toBe(`${'a'.repeat(159)}…`)
+
+    const singleLongWord = 'x'.repeat(200)
+    const cutLong = summarizeDescription(singleLongWord, 160)
+    expect(cutLong).toBe(`${'x'.repeat(159)}…`)
+    expect(cutLong.length).toBe(160)
+  })
+})
+
+describe('setPageJsonLd / usePageHead jsonLd sync', () => {
+  it('JSON-LD کلاینتی را ایمن می‌نویسد، اسکریپت‌های SSR مشابه را تکرار نمی‌کند و هنگام خروج پاک می‌کند', () => {
+    const ssrNode = {
+      '@context': 'https://schema.org' as const,
+      '@type': 'WebSite',
+      name: 'Hamvatan.se',
+    }
+    const ssrScript = document.createElement('script')
+    ssrScript.type = 'application/ld+json'
+    ssrScript.textContent = JSON.stringify(ssrNode)
+    document.head.appendChild(ssrScript)
+
+    const xssNode = {
+      '@context': 'https://schema.org' as const,
+      '@type': 'NewsArticle',
+      headline: '</script><img src=x>&',
+    }
+    setPageJsonLd([ssrNode, xssNode])
+
+    const allScripts = document.head.querySelectorAll('script[type="application/ld+json"]')
+    expect(allScripts).toHaveLength(2)
+    const clientScripts = document.head.querySelectorAll('script[data-hv-jsonld="1"]')
+    expect(clientScripts).toHaveLength(1)
+    expect(clientScripts[0]?.textContent).not.toContain('</script>')
+    expect(clientScripts[0]?.textContent).toContain('\\u003c/script\\u003e')
+
+    resetPageJsonLd()
+    expect(document.head.querySelectorAll('script[data-hv-jsonld="1"]')).toHaveLength(0)
+    expect(document.head.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(1)
+  })
+
+  it('usePageHead هنگام ناوبری SPA اسکریپت data-hv-jsonld="1" را هم‌گام و پاک‌سازی می‌کند', () => {
+    const nodeA = { '@context': 'https://schema.org' as const, '@type': 'Offer', name: 'A' }
+    const nodeB = { '@context': 'https://schema.org' as const, '@type': 'Offer', name: 'B' }
+    const { rerender, unmount } = renderHook(
+      ({ jsonLd }) => usePageHead({ title: 'T', description: 'D', jsonLd }),
+      { initialProps: { jsonLd: [nodeA] as Array<typeof nodeA> | undefined } },
+    )
+
+    expect(document.head.querySelectorAll('script[data-hv-jsonld="1"]')).toHaveLength(1)
+    expect(document.head.querySelector('script[data-hv-jsonld="1"]')?.textContent).toContain('"A"')
+
+    rerender({ jsonLd: [nodeB] })
+    expect(document.head.querySelectorAll('script[data-hv-jsonld="1"]')).toHaveLength(1)
+    expect(document.head.querySelector('script[data-hv-jsonld="1"]')?.textContent).toContain('"B"')
+
+    rerender({ jsonLd: undefined })
+    expect(document.head.querySelectorAll('script[data-hv-jsonld="1"]')).toHaveLength(0)
+
+    rerender({ jsonLd: [nodeA] })
+    unmount()
+    expect(document.head.querySelectorAll('script[data-hv-jsonld="1"]')).toHaveLength(0)
   })
 })

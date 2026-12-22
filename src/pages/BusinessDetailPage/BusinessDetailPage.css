@@ -10,6 +10,27 @@
   margin-block: var(--space-4) 0;
 }
 
+.business-detail__category-link {
+  text-decoration: none;
+}
+
+.business-detail__category-link:hover,
+.business-detail__category-link:focus-visible {
+  background: #dfe9f3;
+}
+
+.business-detail__city-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.business-detail__city-link:hover,
+.business-detail__city-link:focus-visible {
+  color: var(--brand-700);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 .business-detail__logo,
 .business-detail__avatar {
   width: 80px;

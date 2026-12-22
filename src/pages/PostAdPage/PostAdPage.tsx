@@ -45,9 +45,8 @@ function TextAreaField({
   required?: boolean
   rows?: number
 }) {
-  const hintId = error ? undefined : `${id}-hint`
   const errorId = error ? `${id}-error` : undefined
-  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined
+  const describedBy = errorId ?? `${id}-hint`
 
   return (
     <div className={`form-field ${error ? 'form-field--invalid' : ''}`}>
@@ -91,9 +90,8 @@ function SelectField({
   required?: boolean
   children: React.ReactNode
 }) {
-  const hintId = error ? undefined : `${id}-hint`
   const errorId = error ? `${id}-error` : undefined
-  const describedBy = [errorId, hintId].filter(Boolean).join(' ') || undefined
+  const describedBy = errorId ?? `${id}-hint`
 
   return (
     <div className={`form-field ${error ? 'form-field--invalid' : ''}`}>
@@ -581,7 +579,6 @@ export default function PostAdPage() {
                     >
                       حذف تصویر
                     </button>
-                    {imageUploading && <span className="uploading">در حال آپلود…</span>}
                   </div>
                 ) : (
                   <label className="postad-upload" htmlFor="classifiedImage">

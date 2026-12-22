@@ -13,11 +13,13 @@ import EmptyState from '@/components/EmptyState/EmptyState'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import ResponsiveImage from '@/components/ResponsiveImage/ResponsiveImage'
 import { LOGO_WIDTHS } from '@/lib/responsiveImage'
-import { ROUTE_PATTERNS } from '@/config/routes'
+import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
+import { BUSINESS_CATEGORIES, CITIES } from '@/constants/categories'
 import { useBusinessItem, useBusinessesList } from '@/hooks/useBusinesses'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
+import { summarizeDescription } from '@/lib/pageHead'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
 import { safeTargetUrl } from '@/lib/url'
 import { formatDate } from '@/utils/format'
@@ -43,9 +45,10 @@ export default function BusinessDetailPage() {
   usePageHead({
     title: business?.name ?? '',
     description: business
-      ? (business.tagline ?? business.description?.[0] ?? SITE_DESCRIPTION)
+      ? summarizeDescription(business.tagline?.trim() || business.description?.[0]) || SITE_DESCRIPTION
       : '',
     type: 'profile',
+    image: business?.logoUrl,
   })
 
   // هندل کردن slug منتقل‌شده (moved): سرور ۴۰۴ با code='moved' برمی‌گرداند.
@@ -128,7 +131,17 @@ export default function BusinessDetailPage() {
         }
         eyebrow={
           <>
-            {business.categoryLabel && <span className="badge">{business.categoryLabel}</span>}
+            {business.categoryLabel &&
+              (business.category ? (
+                <Link
+                  className="badge business-detail__category-link"
+                  to={ROUTES.businesses(business.category)}
+                >
+                  {business.categoryLabel}
+                </Link>
+              ) : (
+                <span className="badge">{business.categoryLabel}</span>
+              ))}
             {business.isVerified && (
               <span className="badge business-detail__verified">
                 <BadgeCheck size={14} aria-hidden="true" />
@@ -139,7 +152,26 @@ export default function BusinessDetailPage() {
         }
         meta={[
           ...(business.cityLabel
-            ? [{ key: 'city', icon: <MapPin size={16} aria-hidden="true" />, text: business.cityLabel }]
+            ? [
+                {
+                  key: 'city',
+                  icon: <MapPin size={16} aria-hidden="true" />,
+                  text:
+                    business.city &&
+                    business.category &&
+                    CITIES.some((c) => c.slug === business.city) &&
+                    BUSINESS_CATEGORIES.some((c) => c.slug === business.category) ? (
+                      <Link
+                        className="business-detail__city-link"
+                        to={ROUTES.businessCity(business.city, business.category)}
+                      >
+                        {business.cityLabel}
+                      </Link>
+                    ) : (
+                      business.cityLabel
+                    ),
+                },
+              ]
             : []),
           ...(business.publishedAt
             ? [

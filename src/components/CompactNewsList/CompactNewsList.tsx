@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import ResponsiveImage from '@/components/ResponsiveImage/ResponsiveImage'
 import { newsDetailPath } from '@/lib/newsLocale'
 import { formatDate } from '@/utils/format'
 import type { NewsItem } from '@/types'
@@ -28,7 +29,14 @@ export default function CompactNewsList({ items, layout = 'list', className }: C
             <span className="compact-news__date">{formatDate(entry.publishedAt)}</span>
           </div>
           {entry.image ? (
-            <img className="compact-news__thumb" src={entry.image} alt="" loading="lazy" decoding="async" width={320} height={180} />
+            <ResponsiveImage
+              className="compact-news__thumb"
+              src={entry.image}
+              alt=""
+              sizes="84px"
+              width={84}
+              height={64}
+            />
           ) : (
             <span className="compact-news__thumb compact-news__thumb--empty" aria-hidden="true" />
           )}

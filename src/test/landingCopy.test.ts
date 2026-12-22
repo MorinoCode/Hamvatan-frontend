@@ -10,9 +10,9 @@ import {
 const base = { cityLabel: 'استکهلم', categoryLabel: 'فناوری' }
 
 describe('landingTitle', () => {
-  it('برای کار و کسب‌وکار متن متفاوت می‌سازد', () => {
-    expect(landingTitle('jobs', 'استکهلم', 'فناوری')).toContain('کار در استکهلم')
-    expect(landingTitle('businesses', 'استکهلم', 'فناوری')).toContain('کسب‌وکارهای فناوری')
+  it('برای کار و کسب‌وکار متن متفاوت و بهینه می‌سازد', () => {
+    expect(landingTitle('jobs', 'استکهلم', 'فناوری')).toBe('کاریابی و استخدام فناوری در استکهلم')
+    expect(landingTitle('businesses', 'استکهلم', 'فناوری')).toBe('کسب‌وکارهای ایرانی فناوری در استکهلم')
   })
 })
 
@@ -25,6 +25,7 @@ describe('landingMetaDescription', () => {
   ] as Array<[LandingKind, number | undefined]>)('%s با total=%s', (kind, total) => {
     const text = landingMetaDescription({ ...base, kind, total })
     expect(text).toContain(base.cityLabel)
+    expect(text).toContain('Stockholm')
     expect(text).toContain(base.categoryLabel)
     if (total !== undefined) expect(text).toContain('۱۲')
   })

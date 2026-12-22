@@ -166,17 +166,24 @@ describe('city × category landing', () => {
 
   it('صفحهٔ خالی و صفحهٔ دارای نتیجه را درست علامت می‌زند', async () => {
     vi.mocked(fetchBusinesses).mockResolvedValueOnce({ items: [], total: 0 } as never)
-    expect((await prefetchRoute(client, '/businesses/stockholm/cafe')).status).toBe(404)
+    const empty = await prefetchRoute(client, '/businesses/stockholm/restaurant')
+    expect(empty.status).toBe(404)
+    expect(empty.canonicalPath).toBeNull()
+    expect(empty.noindex).toBe(true)
+    expect(empty.jsonLd).toEqual([])
     vi.mocked(fetchBusinesses).mockResolvedValueOnce({ items: [business], total: 1 } as never)
-    const filled = await prefetchRoute(client, '/businesses/stockholm/cafe')
+    const filled = await prefetchRoute(client, '/businesses/stockholm/restaurant')
     expect(filled.status).toBeUndefined()
     expect(filled.jsonLd).toHaveLength(2)
   })
 
-  it('سگمنت بدشکل را خام می‌خواند و برچسب ناشناخته را slug می‌گذارد', async () => {
+  it('شهر یا دستهٔ نامعتبر/بدشکل را ۴۰۴ بدون JSON-LD می‌کند', async () => {
     const result = await prefetchRoute(client, '/jobs/%E0%A4%A/zzz')
-    expect(result.canonicalPath).toBe('/jobs/%25E0%25A4%25A/zzz')
-    expect(fetchJobs).toHaveBeenCalledWith({ city: '%E0%A4%A', category: 'zzz', limit: 20, cursor: undefined, includeTotal: true })
+    expect(result).toMatchObject({ status: 404, canonicalPath: null, noindex: true, jsonLd: [] })
+    expect(fetchJobs).not.toHaveBeenCalled()
+    const badCategory = await prefetchRoute(client, '/businesses/stockholm/cafe')
+    expect(badCategory).toMatchObject({ status: 404, canonicalPath: null, noindex: true, jsonLd: [] })
+    expect(fetchBusinesses).not.toHaveBeenCalled()
   })
 })
 
@@ -212,13 +219,18 @@ describe('news detail', () => {
     expect(result.redirectStatus).toBeUndefined()
   })
 
-  it('نسخهٔ sv کامل، متای سوئدی و noindex نکند', async () => {
-    vi.mocked(fetchNewsItem).mockResolvedValue(swedishItem as never)
-    const result = await prefetchRoute(client, '/news/n1/sv')
+  it('نسخهٔ sv کامل، متای سوئدی و noindex نکند و categoryNameSv را در articleSection و breadcrumb بگذارد', async () => {
+    vi.mocked(fetchNewsItem).mockResolvedValue({
+      ...swedishItem,
+      categoryNameSv: 'Iran',
+    } as never)
+    const result = await prefetchRoute(client, '/news/n1/sv', 'https://example.se')
     expect(result.locale).toBe('sv')
     expect(result.meta.title).toBe('Nyhet')
     expect(result.noindex).toBeUndefined()
     expect(result.alternates?.some((entry) => entry.hreflang === 'sv')).toBe(true)
+    expect(result.jsonLd[1]?.articleSection).toBe('Iran')
+    expect(JSON.stringify(result.jsonLd[0])).toContain('"name":"Iran"')
   })
 
   it('اگر خبر هم‌دسته کم باشد، تازه‌ترین اخبار را هم prefetch می‌کند', async () => {
@@ -259,10 +271,18 @@ describe('private and auth routes', () => {
 })
 
 describe('job and classified detail', () => {
-  it('آگهی کاری موجود را می‌سازد', async () => {
+  it('آگهی کاری موجود را با لوگو، خلاصهٔ مرتب و مشابه‌های ۲۰۰ می‌سازد', async () => {
+    vi.mocked(fetchJobItem).mockResolvedValueOnce({
+      ...job,
+      companyLogoUrl: '/api/media/businesses/11111111-1111-1111-1111-111111111111.png',
+      description: 'شرح اول\n\nشرح دوم',
+    } as never)
     const result = await prefetchRoute(client, '/jobs/j1', 'https://example.se')
     expect(result.meta.title).toContain('کار')
+    expect(result.meta.description).toBe('شرح اول شرح دوم')
+    expect(result.meta.image).toBe('/api/media/businesses/11111111-1111-1111-1111-111111111111.png')
     expect(result.jsonLd).toHaveLength(2)
+    expect(fetchSimilarJobs).toHaveBeenCalledWith('j1')
   })
 
   it('آگهی کاری ناموجود را با متای عمومی برمی‌گرداند', async () => {
@@ -291,16 +311,56 @@ describe('job and classified detail', () => {
     vi.mocked(fetchSimilarJobs).mockResolvedValue([job] as never)
     const result = await prefetchRoute(client, '/jobs/j1')
     expect(result.status).toBe(410)
+    expect(result.canonicalPath).toBeNull()
+    expect(result.meta.type).toBe('website')
     expect(fetchSimilarJobs).toHaveBeenCalledWith('j1')
   })
 
-  it('آگهی متفرقه موجود و ۴۱۰ را می‌سازد', async () => {
+  it('آگهی کاری با شناسهٔ عددی به اسلاگ ۳۰۱ می‌شود', async () => {
+    vi.mocked(fetchJobItem).mockResolvedValueOnce({ ...job, id: 123, slug: 'dev-stockholm' } as never)
+    const result = await prefetchRoute(client, '/jobs/123')
+    expect(result).toMatchObject({
+      redirect: '/jobs/dev-stockholm',
+      redirectStatus: 301,
+      canonicalPath: null,
+      jsonLd: [],
+    })
+  })
+
+  it('اسلش انتهایی در جزئیات به JSON-LD نشت نمی‌کند', async () => {
+    const result = await prefetchRoute(client, '/jobs/j1/', 'https://example.se')
+    expect(JSON.stringify(result.jsonLd)).not.toContain('/jobs/j1/')
+    expect(JSON.stringify(result.jsonLd)).toContain('https://example.se/jobs/j1')
+  })
+
+  it('آگهی متفرقه موجود و ۴۱۰ را می‌سازد و تصویر/JSON-LD/مشابه‌های ۲۰۰ را می‌آورد', async () => {
+    vi.mocked(fetchClassifiedItem).mockResolvedValueOnce({
+      ...classified,
+      image: { url: '/api/media/ads/11111111-1111-1111-1111-111111111111.png', width: 800, height: 600 },
+    } as never)
     const okResult = await prefetchRoute(client, '/classifieds/c1', 'https://example.se')
-    expect(okResult.jsonLd).toHaveLength(1)
+    expect(okResult.jsonLd).toHaveLength(2)
+    expect(okResult.jsonLd[1]?.['@type']).toBe('Offer')
+    expect(okResult.meta.image).toBe('/api/media/ads/11111111-1111-1111-1111-111111111111.png')
+    expect(okResult.meta.preloadImage).toBeTruthy()
+    expect(fetchSimilarClassifieds).toHaveBeenCalledWith('c1')
     vi.mocked(fetchClassifiedItem).mockRejectedValueOnce({ status: 410, details: { title: 'آگهی', id: 1 } })
     const expired = await prefetchRoute(client, '/classifieds/c1')
     expect(expired.status).toBe(410)
+    expect(expired.canonicalPath).toBeNull()
+    expect(expired.meta.type).toBe('website')
     expect(fetchSimilarClassifieds).toHaveBeenCalledWith('c1')
+  })
+
+  it('آگهی متفرقه با شناسهٔ عددی به اسلاگ ۳۰۱ می‌شود', async () => {
+    vi.mocked(fetchClassifiedItem).mockResolvedValueOnce({ ...classified, id: 45, slug: 'sofa-malmo' } as never)
+    const result = await prefetchRoute(client, '/classifieds/45')
+    expect(result).toMatchObject({
+      redirect: '/classifieds/sofa-malmo',
+      redirectStatus: 301,
+      canonicalPath: null,
+      jsonLd: [],
+    })
   })
 
   it('آگهی متفرقه با ۴۰۴ واقعی API ۴۰۴ noindex می‌شود', async () => {
@@ -318,9 +378,16 @@ describe('job and classified detail', () => {
 })
 
 describe('business detail', () => {
-  it('پروفایل موجود را با شعار یا توضیح می‌سازد', async () => {
+  it('پروفایل موجود را با شعار یا توضیح، لوگو و کسب‌وکارهای مشابه می‌سازد', async () => {
+    vi.mocked(fetchBusinessItem).mockResolvedValueOnce({
+      ...business,
+      category: 'restaurant',
+      logoUrl: '/api/media/businesses/22222222-2222-2222-2222-222222222222.png',
+    } as never)
     const tagged = await prefetchRoute(client, '/businesses/b1', 'https://example.se')
     expect(tagged.meta.type).toBe('profile')
+    expect(tagged.meta.image).toBe('/api/media/businesses/22222222-2222-2222-2222-222222222222.png')
+    expect(fetchBusinesses).toHaveBeenCalledWith({ category: 'restaurant', limit: 4 })
     vi.mocked(fetchBusinessItem).mockResolvedValueOnce({ ...business, tagline: null } as never)
     const described = await prefetchRoute(client, '/businesses/b1')
     expect(described.meta.description).toBe('توضیح')
@@ -336,6 +403,17 @@ describe('business detail', () => {
     expect(gone.status).toBe(404)
     expect(gone.noindex).toBe(true)
     expect(gone.canonicalPath).toBeNull()
+  })
+
+  it('کسب‌وکار با شناسهٔ عددی به اسلاگ ۳۰۱ می‌شود', async () => {
+    vi.mocked(fetchBusinessItem).mockResolvedValueOnce({ ...business, id: 77, slug: 'persian-bakery' } as never)
+    const result = await prefetchRoute(client, '/businesses/77')
+    expect(result).toMatchObject({
+      redirect: '/businesses/persian-bakery',
+      redirectStatus: 301,
+      canonicalPath: null,
+      jsonLd: [],
+    })
   })
 })
 

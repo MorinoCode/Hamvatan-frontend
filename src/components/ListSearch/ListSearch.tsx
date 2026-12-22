@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import './ListSearch.css'
 
 interface ListSearchProps {
@@ -15,6 +15,7 @@ interface ListSearchProps {
 const DEBOUNCE_MS = 400
 
 export default function ListSearch({ value, onSearch, placeholder, children }: ListSearchProps) {
+  const searchId = useId()
   const [draft, setDraft] = useState(value)
   const [syncedValue, setSyncedValue] = useState(value)
 
@@ -42,6 +43,8 @@ export default function ListSearch({ value, onSearch, placeholder, children }: L
   return (
     <form className="list-search" role="search" onSubmit={submit}>
       <input
+        id={searchId}
+        name="q"
         type="search"
         className="list-search__input"
         value={draft}

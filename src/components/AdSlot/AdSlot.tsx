@@ -72,9 +72,10 @@ export default function AdSlot({ placement, limit, className = '', priority = fa
           <div className="ad-slot__skeleton" aria-hidden="true" />
         ) : ads.length ? (
           ads.map((ad: Ad) => <AdRenderer key={ad.id} ad={ad} priority={priority} />)
-        ) : showPlaceholder ? (
+        ) : (
+          // به اینجا فقط با showPlaceholder می‌رسیم؛ حالت بدون جای‌خالی بالاتر null برگردانده.
           <AdPlaceholder placement={placement} />
-        ) : null}
+        )}
       </div>
     </div>
   )

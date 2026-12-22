@@ -1,4 +1,5 @@
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import BusinessCard from '@/components/BusinessCard/BusinessCard'
 import EmptyState from '@/components/EmptyState/EmptyState'
@@ -7,32 +8,37 @@ import ListSearch from '@/components/ListSearch/ListSearch'
 import Pagination from '@/components/Pagination/Pagination'
 import ListErrorBoundary from '@/components/ListErrorBoundary/ListErrorBoundary'
 import ListSkeleton from '@/components/ListSkeleton/ListSkeleton'
+import { ROUTES } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
-import { findLabel } from '@/constants/categories'
+import { BUSINESS_CATEGORIES, CITIES, findLabel } from '@/constants/categories'
 import { useBusinessesList, useBusinessCategories, businessKeys, type TaxonomyData } from '@/hooks/useBusinesses'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { useListUrlState } from '@/hooks/useListUrlState'
 import { useNextPagePrefetch } from '@/hooks/useNextPagePrefetch'
 import { listHead } from '@/lib/sectionCopy'
+import { apiClient } from '@/services/apiClient'
 import { fetchBusinesses } from '@/services/businessesService'
 import type { ListQuery } from '@/types'
 import './BusinessesPage.css'
 
-export default function BusinessesPage() {
-  useDocumentTitle('کسب‌وکارهای ایرانی سوئد')
+const MAX_HUB_LINKS = 12
 
+export default function BusinessesPage() {
   const paging = useListUrlState()
   const { pathname, search } = useLocation()
   const [searchParams] = useSearchParams()
   const activeCategory = searchParams.get('category') ?? ''
   const categories = useBusinessCategories()
-  const categoriesData = (categories.data as TaxonomyData | undefined) ?? { categories: [], locations: [] }
+  const categoriesData: TaxonomyData = categories.data
+  const categoryLabel = activeCategory
+    ? findLabel(categoriesData.categories, activeCategory, activeCategory)
+    : ''
+  const head = listHead('businesses', activeCategory ? categoryLabel : null)
+
+  useDocumentTitle(head.title)
   usePageHead({
-    ...listHead(
-      'businesses',
-      activeCategory ? findLabel(categoriesData.categories, activeCategory, activeCategory) : null,
-    ),
+    ...head,
     path: pathname + search,
     type: 'website',
   })
@@ -47,6 +53,14 @@ export default function BusinessesPage() {
   const items = businesses.data?.items ?? []
   const { isError, error, refetch } = businesses
 
+  const cityHubsQuery = useQuery({
+    queryKey: ['sitemap', 'business-cities'],
+    queryFn: ({ signal }) =>
+      apiClient.get<{ items: Array<{ slug: string }> }>('/sitemap/business-cities', { signal }),
+    staleTime: 10 * 60 * 1000,
+    retry: false,
+  })
+
   // صفحهٔ بعدی در پس‌زمینه در کش آماده می‌شود؛ کلیک «بعدی» از همان کش فوری باز
   // می‌شود. تا رسیدن دادهٔ صفحهٔ جاری، prefetch فرستاده نمی‌شود.
   useNextPagePrefetch(
@@ -58,18 +72,56 @@ export default function BusinessesPage() {
     !businesses.isPlaceholderData,
   )
 
-  const selectCategory = (slug: string) => paging.setFilter('category', slug)
+  const chipHref = (slug: string) => {
+    const rest = new URLSearchParams(search)
+    if (slug) rest.set('category', slug)
+    else rest.delete('category')
+    rest.delete('cursor')
+    rest.delete('trail')
+    rest.delete('page')
+    const query = rest.toString()
+    return query ? `${pathname}?${query}` : pathname
+  }
+
+  const cityPool = categoriesData.locations.length ? categoriesData.locations : CITIES
+  const categoryPool = categoriesData.categories.length
+    ? categoriesData.categories
+    : BUSINESS_CATEGORIES
+  const sitemapPairs = (cityHubsQuery.data?.items ?? [])
+    .map((entry) => {
+      const [citySlug = '', categorySlug = ''] = entry.slug.split('/')
+      const city = cityPool.find((c) => c.slug === citySlug)
+      const cat = categoryPool.find((c) => c.slug === categorySlug)
+      return city && cat ? { citySlug: city.slug, cityLabel: city.label, categorySlug: cat.slug, categoryLabel: cat.label } : null
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+
+  const matchingSitemap = activeCategory
+    ? sitemapPairs.filter((entry) => entry.categorySlug === activeCategory)
+    : sitemapPairs
+  const hubLinks = (
+    matchingSitemap.length
+      ? matchingSitemap
+      : cityPool.slice(0, 4).flatMap((city) => {
+          const cats = activeCategory
+            ? categoryPool.filter((c) => c.slug === activeCategory)
+            : categoryPool.slice(0, 3)
+          return cats.map((cat) => ({
+            citySlug: city.slug,
+            cityLabel: city.label,
+            categorySlug: cat.slug,
+            categoryLabel: cat.label,
+          }))
+        })
+  ).slice(0, MAX_HUB_LINKS)
 
   return (
     <div className="container page businesses-page">
       <AdSlot placement={PLACEMENT.BUSINESSES_TOP} priority />
 
       <header className="page-header businesses-page__header">
-        <h1 className="page-title">کسب‌وکارهای ایرانی سوئد</h1>
-        <p className="page-description">
-          معرفی کسب‌وکارها و خدمات ایرانیان در سوئد؛ هر پروفایل با معرفی کامل و
-          نشانی وب‌سایت، برای آشنایی و ارتباط مستقیم.
-        </p>
+        <h1 className="page-title">{head.title}</h1>
+        <p className="page-description">{head.description}</p>
       </header>
 
       <ListSearch
@@ -81,11 +133,11 @@ export default function BusinessesPage() {
         <FilterDropdown
           label="دسته‌های کسب‌وکار"
           items={[
-            { key: 'all', label: 'همه دسته‌ها', onSelect: () => selectCategory(''), active: !activeCategory },
+            { key: 'all', label: 'همه دسته‌ها', to: chipHref(''), active: !activeCategory },
             ...categoriesData.categories.map((category) => ({
               key: category.slug,
               label: category.label,
-              onSelect: () => selectCategory(category.slug),
+              to: chipHref(category.slug),
               active: activeCategory === category.slug,
             })),
           ]}
@@ -121,16 +173,19 @@ export default function BusinessesPage() {
       )}
 
       {Boolean(items.length) && (
-        <div
-          id="businesses-results"
-          tabIndex={-1}
-          className={`card-grid${businesses.isPlaceholderData ? ' is-refreshing' : ''}`}
-          aria-busy={businesses.isPlaceholderData}
-        >
-          {items.map((business) => (
-            <BusinessCard key={business.id} business={business} highlight={activeSearch} />
-          ))}
-        </div>
+        <>
+          <h2 className="sr-only">فهرست کسب‌وکارها</h2>
+          <div
+            id="businesses-results"
+            tabIndex={-1}
+            className={`card-grid${businesses.isPlaceholderData ? ' is-refreshing' : ''}`}
+            aria-busy={businesses.isPlaceholderData}
+          >
+            {items.map((business) => (
+              <BusinessCard key={business.id} business={business} highlight={activeSearch} />
+            ))}
+          </div>
+        </>
       )}
 
       <Pagination
@@ -146,6 +201,24 @@ export default function BusinessesPage() {
         onPrevious={paging.setPrevious}
         onPageSizeChange={paging.setLimit}
       />
+
+      {hubLinks.length > 0 && (
+        <nav className="city-hub-strip" aria-label="شهرها و دسته‌های فعال کسب‌وکار">
+          <h2 className="city-hub-strip__title">شهرها و دسته‌های فعال</h2>
+          <ul className="city-hub-strip__list">
+            {hubLinks.map((hub) => (
+              <li key={`${hub.citySlug}/${hub.categorySlug}`}>
+                <Link
+                  className="city-hub-strip__link"
+                  to={ROUTES.businessCity(hub.citySlug, hub.categorySlug)}
+                >
+                  {hub.categoryLabel} در {hub.cityLabel}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
 
       {/* بنر پایین صفحه، بعد از صفحه‌بندی؛ جایگاه مستقل از بنر بالای فهرست. */}
       <AdSlot placement={PLACEMENT.BUSINESSES_BOTTOM} />

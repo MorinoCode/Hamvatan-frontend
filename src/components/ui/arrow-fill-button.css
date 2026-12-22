@@ -64,8 +64,10 @@
   display: flex;
   align-items: center;
   padding-inline: 18px calc(var(--afb-circle) + var(--afb-end) + 12px);
+  border-radius: 999px;
+  background: var(--afb-fill);
   color: var(--afb-fill-text);
-  clip-path: inset(var(--afb-closed));
+  clip-path: inset(var(--afb-closed) round 999px);
   pointer-events: none;
   transition: clip-path 0.45s var(--afb-ease);
 }
@@ -100,7 +102,7 @@
 .afb:hover .afb__label--fill,
 .afb:focus-visible .afb__label--fill,
 .afb[data-pressed='true'] .afb__label--fill {
-  clip-path: inset(0);
+  clip-path: inset(-1px round 999px);
 }
 
 .afb:hover .afb__circle svg,

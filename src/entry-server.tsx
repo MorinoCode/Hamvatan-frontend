@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, dehydrate } from '@tanstack/react-que
 import { renderToString } from 'react-dom/server'
 import { StaticRouter } from 'react-router'
 import App from '@/App'
-import { preloadRoute } from '@/config/pages'
+import { pageSourceFor, preloadRoute } from '@/config/pages'
 import { prefetchRoute, type SsrMeta } from '@/lib/ssrPrefetch'
 import type { JsonLdNode } from '@/lib/structuredData'
 import { setApiBaseUrl } from '@/services/apiClient'
@@ -42,6 +42,8 @@ export interface RenderResult {
   alternates?: Array<{ hreflang: string; path: string }>
   /** صفحهٔ بدون محتوای هم‌زبان ایندکس نشود. */
   noindex?: boolean
+  /** مسیر ماژول صفحه در مانیفست بیلد برای لینک CSS مسیر پیش از first paint. */
+  pageFile?: string
   renderMs: number
 }
 
@@ -67,7 +69,8 @@ export async function render(
 
   const { meta, jsonLd, status, canonicalPath, locale, alternates, noindex, redirect, redirectStatus } =
     await prefetchRoute(queryClient, url, siteOrigin)
-  await preloadRoute(new URL(url, 'http://ssr.local').pathname)
+  const routePathname = new URL(url, 'http://ssr.local').pathname
+  await preloadRoute(routePathname)
 
   const html = renderToString(
     <QueryClientProvider client={queryClient}>
@@ -91,6 +94,7 @@ export async function render(
     noindex,
     redirect,
     redirectStatus,
+    pageFile: status === 404 ? pageSourceFor('/__not-found__') : pageSourceFor(routePathname),
     renderMs: Date.now() - startedAt,
   }
 }

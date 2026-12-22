@@ -17,6 +17,7 @@ import { jobKeys } from '@/hooks/useJobs'
 import { newsKeys } from '@/hooks/useNews'
 import { detailCrumbs, landingCrumbs, type DetailKind } from '@/lib/detailCrumbs'
 import { landingHead } from '@/lib/landingCopy'
+import { canonicalPath, summarizeDescription } from '@/lib/pageHead'
 import { coverPreload, type PreloadImage } from '@/lib/responsiveImage'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
 import { homeHead, listHead } from '@/lib/sectionCopy'
@@ -49,6 +50,7 @@ import {
   localBusinessNode,
   newsArticleNode,
   organizationNode,
+  productOfferNode,
   websiteNode,
   type ItemListEntry,
   type JsonLdNode,
@@ -176,12 +178,22 @@ async function prefetch(
   }
 }
 
-// یک درخواست برای همهٔ جایگاه‌ها با همان کلیدی که `useAds` می‌سازد؛ وگرنه
-// hydration داده را پیدا نمی‌کند و هر AdSlot دوباره از API می‌گیرد.
-function prefetchAds(queryClient: QueryClient) {
-  // پیش‌فرض: تمام جایگاه‌های شناخته‌شده برای prefetch SSR
+// یک درخواست برای همهٔ جایگاه‌ها با کلیدهای تکی `adKeys.board(placement)` که
+// `useAds` مصرف می‌کند (به‌علاوهٔ کلید کامل) تا در hydration از SSR هیچ درخواست
+// تکراری و اسکلت ۱۶۴px موقت بین SSR و کلاینت ساخته نشود.
+async function prefetchAds(queryClient: QueryClient) {
   const allPlacements = Object.values(PLACEMENT) as AdPlacement[]
-  return prefetch(queryClient, () => adKeys.board(allPlacements), () => fetchAdsBoard())
+  try {
+    const board = await withinTimeout(fetchAdsBoard())
+    queryClient.setQueryData(adKeys.board(allPlacements), board)
+    for (const placement of allPlacements) {
+      queryClient.setQueryData(adKeys.board(placement), {
+        [placement]: board?.[placement] ?? null,
+      })
+    }
+  } catch {
+    // عمداً بی‌صدا؛ کلاینت خودش دوباره تلاش می‌کند.
+  }
 }
 
 function listQuery(
@@ -254,8 +266,10 @@ function genericMeta(title: string, description?: string): SsrMeta {
 
 /** مسیر عادی‌شده بدون اسلش انتهایی، برای مقایسه با الگوهای مسیر. */
 function normalize(pathname: string): string {
-  return pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  return pathname.replace(/\/+$/, '') || '/'
 }
+
+const NUMERIC_ID_PATTERN = /^\d+$/
 
 const DETAIL_PATTERN = /^\/(news|jobs|classifieds|businesses)\/([^/]+)$/
 // آرشیو موضوعی خبر: `/news/category/<slug>`. سه سگمنت است، پس با الگوی
@@ -297,6 +311,7 @@ export async function prefetchRoute(
       prefetch(queryClient, newsKeys.list({ limit: 5 }), () => fetchNews({ limit: 5 })),
       prefetch(queryClient, jobKeys.list({ limit: 3 }), () => fetchJobs({ limit: 3 })),
       prefetch(queryClient, classifiedKeys.list({ limit: 3 }), () => fetchClassifieds({ limit: 3 })),
+      prefetch(queryClient, businessKeys.list({ limit: 4 }), () => fetchBusinesses({ limit: 4 })),
       prefetchAds(queryClient),
     ])
     const head = homeHead()
@@ -408,7 +423,7 @@ export async function prefetchRoute(
       meta: genericMeta(head.title, head.description),
       jsonLd: listJsonLd(
         origin,
-        pathname,
+        canonicalPath(`${pathname}${url.search}`),
         head.title,
         (jobs?.items ?? []).map((job) => ({
           url: absoluteUrl(origin, ROUTES.jobDetail(job.slug)),
@@ -433,7 +448,7 @@ export async function prefetchRoute(
       meta: genericMeta(head.title, head.description),
       jsonLd: listJsonLd(
         origin,
-        pathname,
+        canonicalPath(`${pathname}${url.search}`),
         head.title,
         (classifieds?.items ?? []).map((ad) => ({
           url: absoluteUrl(origin, ROUTES.classifiedDetail(ad.slug)),
@@ -458,7 +473,7 @@ export async function prefetchRoute(
       meta: genericMeta(head.title, head.description),
       jsonLd: listJsonLd(
         origin,
-        pathname,
+        canonicalPath(`${pathname}${url.search}`),
         head.title,
         (businesses?.items ?? []).map((business) => ({
           url: absoluteUrl(origin, ROUTES.businessDetail(business.slug)),
@@ -551,7 +566,7 @@ export async function prefetchRoute(
   // نسخهٔ سوئدی خبر، دو سگمنت است و نباید به الگوی جزئیات تک‌سگمنتی برسد.
   const swedishSlug = swedishNewsSlug(pathname)
   if (swedishSlug) {
-    return prefetchDetail(queryClient, 'news', swedishSlug, url.pathname, origin, 'sv')
+    return prefetchDetail(queryClient, 'news', swedishSlug, pathname, origin, 'sv')
   }
 
   const detail = DETAIL_PATTERN.exec(pathname)
@@ -561,7 +576,7 @@ export async function prefetchRoute(
       detail[1] as DetailKind,
       // نشانی بدشکل (`%zz`) نباید رندر را بشکند و به پوستهٔ ۲۰۰ برسد.
       decodeSegment(detail[2]),
-      url.pathname,
+      pathname,
       origin,
     )
   }
@@ -617,6 +632,22 @@ async function prefetchLanding(
   search: URLSearchParams,
   origin: string,
 ): Promise<SsrResult> {
+  const isKnownCity = CITIES.some((entry) => entry.slug === city)
+  const categories = kind === 'jobs' ? JOB_CATEGORIES : BUSINESS_CATEGORIES
+  const isKnownCategory = categories.some((entry) => entry.slug === category)
+  if (!isKnownCity || !isKnownCategory) {
+    return {
+      meta: genericMeta(
+        'صفحه پیدا نشد',
+        'این شهر یا دسته‌بندی وجود ندارد؛ فهرست کامل آگهی‌ها را ببینید.',
+      ),
+      status: 404,
+      canonicalPath: null,
+      noindex: true,
+      jsonLd: [],
+    }
+  }
+
   const params = landingQuery(search, city, category)
 
   if (kind === 'jobs') {
@@ -631,14 +662,21 @@ async function prefetchLanding(
       : queryClient.getQueryData<CursorPage<Business>>(businessKeys.list(params))
 
   const cityLabel = findLabel(CITIES, city, city)
-  const categoryLabel = findLabel(
-    kind === 'jobs' ? JOB_CATEGORIES : BUSINESS_CATEGORIES,
-    category,
-    category,
-  )
+  const categoryLabel = findLabel(categories, category, category)
   const total = data?.total ?? (data ? data.items.length : undefined)
   const head = landingHead({ kind, cityLabel, categoryLabel, total })
   const path = `/${kind}/${encodeURIComponent(city)}/${encodeURIComponent(category)}`
+
+  // صفحهٔ بدون محتوا ۴۰۴ است؛ نباید canonical یا BreadcrumbList داشته باشد.
+  if (data && total === 0) {
+    return {
+      meta: { title: head.title, description: head.description, type: 'website' },
+      jsonLd: [],
+      status: 404,
+      canonicalPath: null,
+      noindex: true,
+    }
+  }
 
   const jobsPage =
     kind === 'jobs' ? queryClient.getQueryData<CursorPage<Job>>(jobKeys.list(params)) : undefined
@@ -656,7 +694,7 @@ async function prefetchLanding(
         name: business.name,
       }))
 
-  const result: SsrResult = {
+  return {
     meta: { title: head.title, description: head.description, type: 'website' },
     jsonLd: [
       ...listJsonLd(origin, path, head.title, entries),
@@ -664,11 +702,6 @@ async function prefetchLanding(
     ],
     canonicalPath: path,
   }
-
-  // صفحهٔ بدون محتوا ۴۰۴ است؛ عنوان/توضیح/noindex همان است که landingHead داده.
-  if (data && total === 0) return { ...result, status: 404 }
-
-  return result
 }
 
 async function prefetchDetail(
@@ -748,6 +781,21 @@ async function prefetchDetail(
       await prefetch(queryClient, newsKeys.list(latest), () => fetchNews(latest))
     }
 
+    const categoryName = cachedNewsCategories(queryClient).find(
+      (entry) => entry.slug === item.category,
+    )?.name
+    const svCategoryName =
+      head.locale === 'sv' ? item.categoryNameSv?.trim() || undefined : undefined
+    const crumbs =
+      svCategoryName && item.category
+        ? [
+            { name: 'خانه', path: '/' },
+            { name: 'اخبار', path: ROUTES.news() },
+            { name: svCategoryName, path: ROUTES.news(item.category) },
+            { name: copy.title, path: pathname },
+          ]
+        : detailCrumbs('news', pathname, copy.title)
+
     return {
       meta: {
         title: head.title,
@@ -758,12 +806,12 @@ async function prefetchDetail(
         preloadImage: coverPreload(head.image),
       },
       jsonLd: [
-        breadcrumbNode(detailCrumbs('news', pathname, copy.title), origin),
+        breadcrumbNode(crumbs, origin),
         newsArticleNode(
           localized,
           { origin, url: newsDetailPath(item.slug, locale) },
-          // همان نامی که بج کارت/صفحه نشان می‌دهد؛ نه برچسب ثابت کد.
-          cachedNewsCategories(queryClient).find((entry) => entry.slug === item.category)?.name,
+          // همان نامی که بج کارت/صفحه نشان می‌دهد؛ در نسخهٔ سوئدی نام سوئدی اولویت دارد.
+          svCategoryName ?? categoryName,
           head.locale,
         ),
       ],
@@ -797,6 +845,7 @@ async function prefetchDetail(
         },
         jsonLd: [],
         status: 410,
+        canonicalPath: null,
       }
     }
 
@@ -805,12 +854,23 @@ async function prefetchDetail(
       const notFound = isApiNotFound(queryClient.getQueryState(jobKeys.item(slug))?.error)
       return notFound ? missingDetailResult('آگهی کاری') : { meta: genericMeta('آگهی کاری'), jsonLd: [] }
     }
+    if (NUMERIC_ID_PATTERN.test(slug) && job.slug && job.slug !== slug) {
+      return {
+        meta: genericMeta(`${job.title} — ${job.company}`),
+        jsonLd: [],
+        canonicalPath: null,
+        redirect: ROUTES.jobDetail(job.slug),
+        redirectStatus: 301,
+      }
+    }
+    // لینک‌های داخلی «آگهی‌های مشابه» در HTML اولیهٔ ۲۰۰ هم باشند، نه فقط ۴۱۰.
+    await prefetch(queryClient, jobKeys.similar(slug), () => fetchSimilarJobs(slug))
     return {
       meta: {
         title: `${job.title} — ${job.company}`,
-        // صفحهٔ جزئیات متن کامل دارد؛ برای متای og همان ۱۶۰ نویسهٔ اول کافی است.
-        description: (job.description ?? '').slice(0, 160) || DEFAULT_DESCRIPTION,
+        description: summarizeDescription(job.description) || DEFAULT_DESCRIPTION,
         type: 'article',
+        ...(job.companyLogoUrl ? { image: job.companyLogoUrl } : {}),
       },
       jsonLd: [
         breadcrumbNode(detailCrumbs('jobs', pathname, job.title), origin),
@@ -847,6 +907,7 @@ async function prefetchDetail(
         },
         jsonLd: [],
         status: 410,
+        canonicalPath: null,
       }
     }
 
@@ -857,13 +918,34 @@ async function prefetchDetail(
         ? missingDetailResult('آگهی متفرقه')
         : { meta: genericMeta('آگهی متفرقه'), jsonLd: [] }
     }
+    if (NUMERIC_ID_PATTERN.test(slug) && item.slug && item.slug !== slug) {
+      return {
+        meta: genericMeta(item.title),
+        jsonLd: [],
+        canonicalPath: null,
+        redirect: ROUTES.classifiedDetail(item.slug),
+        redirectStatus: 301,
+      }
+    }
+    // لینک‌های داخلی «آگهی‌های مشابه» در HTML اولیهٔ ۲۰۰ هم باشند، نه فقط ۴۱۰.
+    await prefetch(queryClient, classifiedKeys.similar(slug), () =>
+      fetchSimilarClassifieds(slug),
+    )
+    const classifiedImage = item.image?.url ?? item.imageUrl
+    const cityLabel = findLabel(CITIES, item.city?.toLowerCase(), item.city ?? '')
     return {
       meta: {
         title: item.title,
-        description: (item.description ?? '').slice(0, 160) || DEFAULT_DESCRIPTION,
+        description: summarizeDescription(item.description) || DEFAULT_DESCRIPTION,
         type: 'article',
+        ...(classifiedImage
+          ? { image: classifiedImage, preloadImage: coverPreload(classifiedImage) }
+          : {}),
       },
-      jsonLd: [breadcrumbNode(detailCrumbs('classifieds', pathname, item.title), origin)],
+      jsonLd: [
+        breadcrumbNode(detailCrumbs('classifieds', pathname, item.title), origin),
+        productOfferNode(item, { origin, url: pathname }, cityLabel || undefined),
+      ],
     }
   }
 
@@ -892,11 +974,30 @@ async function prefetchDetail(
     const notFound = isApiNotFound(queryClient.getQueryState(businessKeys.item(slug))?.error)
     return notFound ? missingDetailResult('کسب‌وکار') : { meta: genericMeta('کسب‌وکار'), jsonLd: [] }
   }
+  if (NUMERIC_ID_PATTERN.test(slug) && business.slug && business.slug !== slug) {
+    return {
+      meta: genericMeta(business.name),
+      jsonLd: [],
+      canonicalPath: null,
+      redirect: ROUTES.businessDetail(business.slug),
+      redirectStatus: 301,
+    }
+  }
+  // همان کوئری/کلید «کسب‌وکارهای مشابه» در BusinessDetailPage تا لینک‌ها در SSR باشند.
+  if (business.category) {
+    const relatedParams: ListQuery = { category: business.category, limit: 4 }
+    await prefetch(queryClient, businessKeys.list(relatedParams), () =>
+      fetchBusinesses(relatedParams),
+    )
+  }
   return {
     meta: {
       title: business.name,
-      description: business.tagline ?? business.description?.[0] ?? DEFAULT_DESCRIPTION,
+      description:
+        summarizeDescription(business.tagline?.trim() || business.description?.[0]) ||
+        DEFAULT_DESCRIPTION,
       type: 'profile',
+      ...(business.logoUrl ? { image: business.logoUrl } : {}),
     },
     jsonLd: [
       breadcrumbNode(detailCrumbs('businesses', pathname, business.name), origin),

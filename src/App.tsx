@@ -1,12 +1,16 @@
-import { Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Route, Routes, useNavigate } from 'react-router-dom'
 import ErrorBoundary from '@/components/ErrorBoundary/ErrorBoundary'
 import Layout from '@/components/Layout/Layout'
 import PageLoader from '@/components/PageLoader/PageLoader'
 import { PAGES } from '@/config/pages'
 import { ROUTE_PATTERNS } from '@/config/routes'
+import type { ForegroundNotice } from '@/lib/pushClient'
+import { useUiStore } from '@/store/uiStore'
 import RequireAuth from '@/components/RequireAuth/RequireAuth'
 import RequireGuest from '@/components/RequireGuest/RequireGuest'
+
+const PushSettingsModal = lazy(() => import('@/components/PushSettingsModal/PushSettingsModal'))
 
 const HomePage = PAGES.home.component
 const NewsPage = PAGES.news.component
@@ -32,9 +36,61 @@ const VerifyEmailPage = PAGES.verifyEmail.component
 const AccountPage = PAGES.account.component
 const NotFoundPage = PAGES.notFound.component
 
+function NativePushBridge() {
+  const navigate = useNavigate()
+  const [foregroundNotice, setForegroundNotice] = useState<ForegroundNotice | null>(null)
+
+  useEffect(() => {
+    let cleanup = () => {}
+    void import('@/lib/pushClient').then(({ setupNativePushListeners }) =>
+      setupNativePushListeners(
+        (path) => navigate(path),
+        (notice) => setForegroundNotice(notice),
+      ).then((fn) => {
+        cleanup = fn
+      }),
+    )
+    return () => cleanup()
+  }, [navigate])
+
+  if (!foregroundNotice) return null
+  return (
+    <div className="push-foreground-banner" role="status">
+      <button
+        type="button"
+        className="push-foreground-banner__body"
+        onClick={() => {
+          const target = foregroundNotice.url
+          setForegroundNotice(null)
+          navigate(target)
+        }}
+      >
+        <strong>{foregroundNotice.title}</strong>
+        {foregroundNotice.body && <span>{foregroundNotice.body}</span>}
+      </button>
+      <button
+        type="button"
+        className="push-foreground-banner__close"
+        aria-label="بستن اعلان"
+        onClick={() => setForegroundNotice(null)}
+      >
+        ×
+      </button>
+    </div>
+  )
+}
+
 export default function App() {
+  const pushModalOpen = useUiStore((s) => s.pushModal.open)
+  const isNative =
+    typeof window !== 'undefined' &&
+    Boolean(
+      (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
+    )
+
   return (
     <ErrorBoundary>
+      {isNative && <NativePushBridge />}
       <Suspense fallback={<PageLoader label="در حال بارگذاری صفحه…" />}>
         <Routes>
           <Route element={<Layout />}>
@@ -88,6 +144,11 @@ export default function App() {
           </Route>
         </Routes>
       </Suspense>
+      {pushModalOpen && (
+        <Suspense fallback={null}>
+          <PushSettingsModal />
+        </Suspense>
+      )}
     </ErrorBoundary>
   )
 }

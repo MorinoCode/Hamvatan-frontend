@@ -55,7 +55,11 @@ function firstLoc(xml) {
 }
 
 function jsonLdNode(nodes, type) {
-  return nodes.find((node) => node['@type'] === type) ?? null
+  return (
+    nodes.find((node) =>
+      Array.isArray(node['@type']) ? node['@type'].includes(type) : node['@type'] === type,
+    ) ?? null
+  )
 }
 
 /** متن واقعی و پرشده؛ داربست/تهی/placeholder قبول نیست. */

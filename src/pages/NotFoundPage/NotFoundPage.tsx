@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { NEWS_CATEGORIES } from '@/constants/categories'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 import { useNewsCategories } from '@/hooks/useNews'
 import './NotFoundPage.css'
 
@@ -17,6 +18,13 @@ import './NotFoundPage.css'
  */
 export default function NotFoundPage() {
   useDocumentTitle('صفحه پیدا نشد')
+  usePageHead({
+    title: 'صفحه پیدا نشد',
+    description: 'آدرس وجود ندارد یا جابه‌جا شده است. جست‌وجو کنید یا از بخش‌های زیر ادامه دهید.',
+    path: null,
+    type: 'website',
+    noindex: true,
+  })
   // لینک موضوع‌ها از فهرست دیتابیسی؛ ثابت فقط fallback رنگ‌آمیزی اولیه است.
   const categories = useNewsCategories().data
   const newsCategories = categories?.length

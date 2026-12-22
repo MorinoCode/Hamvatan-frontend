@@ -4,9 +4,12 @@ import {
   docLanguage,
   pageHeadTags,
   resetPageHead,
+  resetPageJsonLd,
   setPageHead,
+  setPageJsonLd,
   type PageHeadInput,
 } from '@/lib/pageHead'
+import type { JsonLdNode } from '@/lib/structuredData'
 
 /** `alternates` آرایهٔ تازه در هر رندر است؛ کلید رشته‌ای وابستگی پایدار می‌دهد. */
 function alternatesKey(alternates: PageHeadInput['alternates']): string {
@@ -21,15 +24,22 @@ function parseAlternates(key: string): PageHeadInput['alternates'] {
   })
 }
 
+function jsonLdKey(jsonLd: PageHeadInput['jsonLd']): string {
+  return jsonLd?.length ? JSON.stringify(jsonLd) : ''
+}
+
 /**
  * تگ‌های سرصفحهٔ همین صفحه را در مسیر کلاینتی هم‌گام می‌کند.
  *
  * صفحه‌ای که با SSR آمده تگ‌هایش را دارد؛ این هوک همان‌ها را جایگزین می‌کند
  * (بدون تکرار) و با رفتن به صفحهٔ بعد، canonical/hreflang قبلی را پاک می‌کند.
+ * اگر `jsonLd` پاس داده شود، تگ‌های `data-hv-jsonld="1"` بدون تداخل با
+ * اسکریپت‌های SSR هم‌گام و هنگام خروج پاک می‌شوند.
  */
 export function usePageHead(input: PageHeadInput): void {
-  const { title, description, path, type, locale, image, noindex, referrerPolicy } = input
+  const { title, description, path, type, locale, image, noindex, robots, referrerPolicy } = input
   const alternateKey = alternatesKey(input.alternates)
+  const schemaKey = jsonLdKey(input.jsonLd)
 
   useEffect(() => {
     if (!title) return
@@ -46,14 +56,17 @@ export function usePageHead(input: PageHeadInput): void {
         locale,
         image,
         noindex,
+        robots,
         referrerPolicy,
         alternates: parseAlternates(alternateKey),
       }),
     )
+    setPageJsonLd(schemaKey ? (JSON.parse(schemaKey) as JsonLdNode[]) : undefined)
     return () => {
       document.documentElement.lang = DOC_LANG.fa.lang
       document.documentElement.dir = DOC_LANG.fa.dir
       resetPageHead()
+      resetPageJsonLd()
     }
-  }, [title, description, path, type, locale, image, noindex, referrerPolicy, alternateKey])
+  }, [title, description, path, type, locale, image, noindex, robots, referrerPolicy, alternateKey, schemaKey])
 }
