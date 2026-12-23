@@ -32,9 +32,9 @@ export default function ClassifiedsPage() {
   const openPushModal = useUiStore((s) => s.openPushModal)
   const categoriesData: TaxonomyData = categories.data
   const categoryLabel = activeCategory
-    ? findLabel(categoriesData.categories, activeCategory, activeCategory)
+    ? findLabel(categoriesData.categories, activeCategory)
     : ''
-  const head = listHead('classifieds', activeCategory ? categoryLabel : null)
+  const head = listHead('classifieds', categoryLabel || null)
 
   useDocumentTitle(head.title)
   usePageHead({

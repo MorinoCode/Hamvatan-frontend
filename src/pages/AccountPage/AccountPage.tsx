@@ -30,6 +30,7 @@ export default function AccountPage() {
   const navigate = useNavigate()
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean | undefined>(undefined)
+  const [twoFactorStatusError, setTwoFactorStatusError] = useState<string | null>(null)
   const [setupLoading, setSetupLoading] = useState(false)
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null)
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
@@ -46,12 +47,18 @@ export default function AccountPage() {
   useEffect(() => {
     if (!user) return
     let active = true
+    setTwoFactorStatusError(null)
     fetchTwoFactorStatus()
       .then((res) => {
-        if (active) setTwoFactorEnabled(res.enabled)
+        if (active) {
+          setTwoFactorStatusError(null)
+          setTwoFactorEnabled(res.enabled)
+        }
       })
       .catch(() => {
-        if (active) setTwoFactorEnabled(false)
+        if (active) {
+          setTwoFactorStatusError('دریافت وضعیت ورود دومرحله‌ای ممکن نشد؛ صفحه را تازه کنید.')
+        }
       })
     return () => {
       active = false
@@ -166,7 +173,9 @@ export default function AccountPage() {
             لایه امنیتی بیشتر برای حساب شما. پس از فعال شدن، در هر ورود کد ۶ رقمی لازم است.
           </p>
 
-          {twoFactorEnabled === undefined ? (
+          {twoFactorStatusError ? (
+            <FormAlert>{twoFactorStatusError}</FormAlert>
+          ) : twoFactorEnabled === undefined ? (
             <div className="account-card__loading">در حال بررسی وضعیت ۲FA…</div>
           ) : twoFactorEnabled ? (
             <>

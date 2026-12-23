@@ -20,6 +20,7 @@ import { usePageHead } from '@/hooks/usePageHead'
 import { useNewsCategories, useNewsItem, useNewsList } from '@/hooks/useNews'
 import { NEWS_NOT_FOUND_HEAD, newsCopy, newsDetailPath, newsHead } from '@/lib/newsLocale'
 import { NEWS_COVER_SIZES } from '@/lib/responsiveImage'
+import { movedListingPath } from '@/lib/slugMoved'
 import { latestNewsQuery,
   needsLatestFallback,
   pickLatestNews,
@@ -27,7 +28,6 @@ import { latestNewsQuery,
   relatedNewsQuery,
 } from '@/lib/relatedNews'
 import { formatDate } from '@/utils/format'
-import { ApiError } from '@/services/apiClient'
 import './NewsDetailPage.css'
 
 /**
@@ -92,10 +92,7 @@ export default function NewsDetailPage() {
   const persianMark = isSv ? ({ lang: 'fa', dir: 'rtl' } as const) : {}
 
   // هندل کردن slug منتقل‌شده (moved): سرور ۴۰۴ با code='moved' برمی‌گرداند.
-  // در SPA باید به slug جدید ریدایرکت کنیم تا قيمت ارجاع/SEO حفظ شود.
-  const movedTo = isError && error instanceof ApiError && error.code === 'moved'
-    ? (error.details as { movedTo?: string } | undefined)?.movedTo
-    : null
+  const movedTo = movedListingPath(error)
 
   if (movedTo) {
     return <Navigate to={movedTo} replace />

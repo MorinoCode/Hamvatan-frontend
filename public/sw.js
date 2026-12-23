@@ -11,6 +11,20 @@ function sanitizePath(rawUrl) {
   return '/'
 }
 
+function sanitizeAssetUrl(rawUrl, { allowSameOriginHttpsOnly = true } = {}) {
+  const value = typeof rawUrl === 'string' ? rawUrl.trim() : ''
+  if (!value) return null
+  if (/^\/(?!\/)[A-Za-z0-9_./?&=%-]*$/.test(value)) return value
+  try {
+    const parsed = new URL(value, self.location.origin)
+    if (allowSameOriginHttpsOnly && parsed.origin !== self.location.origin) return null
+    if (parsed.protocol !== 'https:' && parsed.origin !== self.location.origin) return null
+    return parsed.href
+  } catch {
+    return null
+  }
+}
+
 self.addEventListener('push', (event) => {
   let data = {}
   try {
@@ -26,18 +40,21 @@ self.addEventListener('push', (event) => {
     ? data.body.trim()
     : 'برای مشاهدهٔ جزئیات کلیک کنید.'
   const targetUrl = sanitizePath(data.url)
+  const icon = sanitizeAssetUrl(data.icon, { allowSameOriginHttpsOnly: true }) || '/icon-192.png'
+  const badge = sanitizeAssetUrl(data.badge, { allowSameOriginHttpsOnly: true }) || '/icon-192.png'
+  const image = sanitizeAssetUrl(data.image, { allowSameOriginHttpsOnly: false })
 
   const options = {
     body,
-    icon: data.icon || '/icon-192.png',
-    badge: data.badge || '/icon-192.png',
+    icon,
+    badge,
     dir: 'rtl',
     lang: 'fa',
     tag: typeof data.tag === 'string' ? data.tag : 'hamvatan-push',
     data: { url: targetUrl },
   }
-  if (typeof data.image === 'string' && data.image.startsWith('https://')) {
-    options.image = data.image
+  if (image) {
+    options.image = image
   }
 
   event.waitUntil(self.registration.showNotification(title, options))

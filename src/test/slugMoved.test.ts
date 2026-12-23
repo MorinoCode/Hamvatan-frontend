@@ -105,7 +105,7 @@ describe('SSR: ۳۰۱ برای نشانی قدیمی', () => {
 describe('origin: کد ریدایرکت از SSR خوانده می‌شود', () => {
   it('۳۰۱ فقط وقتی ریدایرکت دائمی است و پیش‌فرض همان ۳۰۲ می‌ماند', () => {
     const server = readFileSync('server/origin.mjs', 'utf8')
-    const start = server.indexOf('if (result.redirect)')
+    const start = server.indexOf('if (result.redirect')
     const ssrRedirectBlock = start >= 0 ? server.slice(start, start + 400) : ''
 
     expect(ssrRedirectBlock).toContain("status: result.redirectStatus === 301 ? 301 : 302")

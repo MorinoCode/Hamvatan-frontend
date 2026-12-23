@@ -21,9 +21,9 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { summarizeDescription } from '@/lib/pageHead'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
-import { safeTargetUrl } from '@/lib/url'
+import { movedListingPath } from '@/lib/slugMoved'
+import { safePhoneHref, safeTargetUrl } from '@/lib/url'
 import { formatDate } from '@/utils/format'
-import { ApiError } from '@/services/apiClient'
 import './BusinessDetailPage.css'
 
 const RELATED_LIMIT = 3
@@ -52,10 +52,7 @@ export default function BusinessDetailPage() {
   })
 
   // هندل کردن slug منتقل‌شده (moved): سرور ۴۰۴ با code='moved' برمی‌گرداند.
-  // در SPA باید به slug جدید ریدایرکت کنیم تا قيمت ارجاع/SEO حفظ شود.
-  const movedTo = isError && error instanceof ApiError && error.code === 'moved'
-    ? (error.details as { movedTo?: string } | undefined)?.movedTo
-    : null
+  const movedTo = movedListingPath(error)
 
   if (movedTo) {
     return <Navigate to={movedTo} replace />
@@ -95,6 +92,7 @@ export default function BusinessDetailPage() {
   }
 
   const websiteHref = safeTargetUrl(business.websiteUrl)
+  const phoneHref = safePhoneHref(business.contactPhone)
   const hasContact = Boolean(websiteHref || business.contactEmail || business.contactPhone)
 
   const hasDirectContact = Boolean(business.contactEmail || business.contactPhone)
@@ -209,20 +207,22 @@ export default function BusinessDetailPage() {
                 title="ارتباط با این کسب‌وکار"
                 empty="راه تماس مستقیمی برای این پروفایل ثبت نشده است."
                 items={[
-                  ...(business.contactPhone
+                  ...(phoneHref && business.contactPhone
                     ? [
                         {
                           key: 'phone',
                           label: 'تلفن',
                           value: (
-                            <a className="detail-facts__link" href={`tel:${business.contactPhone}`} dir="ltr">
+                            <a className="detail-facts__link" href={phoneHref} dir="ltr">
                               {business.contactPhone}
                             </a>
                           ),
                           icon: <Phone size={17} />,
                         },
                       ]
-                    : []),
+                    : business.contactPhone
+                      ? [{ key: 'phone', label: 'تلفن', value: business.contactPhone, icon: <Phone size={17} /> }]
+                      : []),
                   ...(business.contactEmail
                     ? [
                         {

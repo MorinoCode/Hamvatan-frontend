@@ -26,8 +26,12 @@ export type JsonLdNode = {
  * نشانی منبع: اگر مسیر هم‌مبدأ باشد (کاور/آپلود خودمان) مطلق می‌شود؛ نشانی
  * بیرونی همان‌طور می‌ماند و هیچ‌وقت بازنویسی نمی‌شود.
  */
-function absoluteSourceUrl(value: string, origin: string): string {
-  return /^\//.test(value) ? absoluteUrl(origin, value) : value
+function absoluteSourceUrl(value: string, origin: string): string | undefined {
+  const trimmed = value.trim()
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('\\')) {
+    return absoluteUrl(origin, trimmed)
+  }
+  return safeTargetUrl(trimmed)
 }
 
 /**
@@ -41,9 +45,11 @@ function absoluteSourceUrl(value: string, origin: string): string {
  */
 function sourceWorkNode(item: NewsItem, origin: string): Record<string, unknown> | undefined {
   if (!item.sourceUrl) return undefined
+  const safeUrl = absoluteSourceUrl(item.sourceUrl, origin)
+  if (!safeUrl) return undefined
   return compact({
     '@type': 'CreativeWork',
-    url: absoluteSourceUrl(item.sourceUrl, origin),
+    url: safeUrl,
     name: item.source?.trim() || undefined,
   })
 }
@@ -82,7 +88,9 @@ export function absoluteUrl(origin: string, pathname: string): string {
 function safeMediaUrl(value: string | null | undefined, origin: string): string | undefined {
   const trimmed = value?.trim()
   if (!trimmed) return undefined
-  if (trimmed.startsWith('/')) return absoluteUrl(origin, trimmed)
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('\\')) {
+    return absoluteUrl(origin, trimmed)
+  }
   const safe = safeTargetUrl(trimmed)
   return safe ? absoluteUrl(origin, safe) : undefined
 }

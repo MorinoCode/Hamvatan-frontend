@@ -1,5 +1,5 @@
 import './ResetPasswordPage.css'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
@@ -13,12 +13,24 @@ import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 export default function ResetPasswordPage() {
   useDocumentTitle('بازیابی رمز عبور')
   // توکن داخل URL است: noindex و no-referrer جلوی ایندکس و نشت آن در Referer را می‌گیرد.
-  usePageHead({ title: 'بازیابی رمز عبور', description: 'تعیین رمز عبور تازه برای حساب Hamvatan.se', noindex: true, referrerPolicy: 'no-referrer', type: 'website' })
+  usePageHead({ title: 'بازیابی رمز عبور', description: 'تعیین رمز عبور تازه برای حساب Hamvatan.se', path: null, noindex: true, referrerPolicy: 'no-referrer', type: 'website' })
 
   const { token: pathToken = '' } = useParams<{ token?: string }>()
   const [searchParams] = useSearchParams()
-  const token = pathToken || searchParams.get('token') || ''
+  const rawToken = pathToken || searchParams.get('token') || ''
+  const [token, setToken] = useState(rawToken)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!rawToken) return
+    setToken(rawToken)
+    if (typeof window !== 'undefined' && window.history.replaceState) {
+      const cleanPath = pathToken
+        ? window.location.pathname.replace(/\/+$/, '').replace(/\/[^/]+$/, '') || '/'
+        : window.location.pathname
+      window.history.replaceState(window.history.state, '', cleanPath)
+    }
+  }, [rawToken, pathToken])
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')

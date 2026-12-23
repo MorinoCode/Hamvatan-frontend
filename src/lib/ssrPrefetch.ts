@@ -425,7 +425,7 @@ export async function prefetchRoute(
     ])
     const head = listHead(
       'jobs',
-      params.category ? findLabel(JOB_CATEGORIES, params.category, params.category) : null,
+      (params.category ? findLabel(JOB_CATEGORIES, params.category) : '') || null,
     )
     const jobs = queryClient.getQueryData<CursorPage<Job>>(jobKeys.list(params))
     return {
@@ -450,7 +450,7 @@ export async function prefetchRoute(
     ])
     const head = listHead(
       'classifieds',
-      params.category ? findLabel(CLASSIFIED_CATEGORIES, params.category, params.category) : null,
+      (params.category ? findLabel(CLASSIFIED_CATEGORIES, params.category) : '') || null,
     )
     const classifieds = queryClient.getQueryData<CursorPage<Classified>>(classifiedKeys.list(params))
     return {
@@ -475,7 +475,7 @@ export async function prefetchRoute(
     ])
     const head = listHead(
       'businesses',
-      params.category ? findLabel(BUSINESS_CATEGORIES, params.category, params.category) : null,
+      (params.category ? findLabel(BUSINESS_CATEGORIES, params.category) : '') || null,
     )
     const businesses = queryClient.getQueryData<CursorPage<Business>>(businessKeys.list(params))
     return {

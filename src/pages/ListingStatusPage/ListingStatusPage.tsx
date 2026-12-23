@@ -147,7 +147,6 @@ export default function ListingStatusPage() {
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [showRotateToken, setShowRotateToken] = useState(false)
 
   // توکن پیگیری از URL خوانده می‌شود و در sessionStorage نگه‌داری می‌شود تا
   // بعداً URL تمیز شود (جلوگیری از leakage در تاریخچه/Referer/لاگ‌ها).
@@ -156,11 +155,6 @@ export default function ListingStatusPage() {
       try {
         sessionStorage.setItem(`listing_token_${kind}`, urlToken)
       } catch {}
-      // URL را به مسیر تمیز تبدیل می‌کنم (بدون توکن) تا در تاریخچه/Referer باقی نماند.
-      if (typeof window !== 'undefined' && window.history.replaceState) {
-        const cleanPath = window.location.pathname.replace(/\/[^/]+$/, '')
-        window.history.replaceState({}, '', cleanPath)
-      }
       return urlToken
     }
     try {
@@ -170,6 +164,29 @@ export default function ListingStatusPage() {
     }
   })
 
+  useEffect(() => {
+    if (urlToken) {
+      try {
+        sessionStorage.setItem(`listing_token_${kind}`, urlToken)
+      } catch {}
+      if (typeof window !== 'undefined' && window.history.replaceState) {
+        const stripped = window.location.pathname.replace(/\/+$/, '')
+        const suffix = `/${urlToken}`
+        if (stripped.endsWith(suffix)) {
+          const cleanPath = stripped.slice(0, -suffix.length) || '/'
+          window.history.replaceState({}, '', cleanPath)
+        }
+      }
+      setToken(urlToken)
+      return
+    }
+    try {
+      setToken(sessionStorage.getItem(`listing_token_${kind}`) ?? '')
+    } catch {
+      setToken('')
+    }
+  }, [kind, urlToken])
+
   const kindIsValid = isKind(kind)
 
   // توکن‌های پیگیری حاوی اطلاعات حساس هستند؛ جلوگیری از leakage در Referer
@@ -177,6 +194,7 @@ export default function ListingStatusPage() {
   usePageHead({
     title: 'مدیریت آگهی',
     description: 'وضعیت آگهی خود را پیگیری کنید، ویرایش، تمدید یا بستن آگهی.',
+    path: null,
     noindex: true,
     referrerPolicy: 'no-referrer',
     type: 'website',
@@ -190,15 +208,13 @@ export default function ListingStatusPage() {
     fetchListingStatus(kind, token, { signal: controller.signal })
       .then((result) => {
         setError('')
-        setShowRotateToken(false)
         setData(result)
         setDraft(draftFrom(result.content))
       })
       .catch((error: unknown) => {
         if (!isCanceledError(error)) {
           if (error instanceof ApiError && error.code === 'manage_token_expired') {
-            setError('لینک مدیریت منقضی شده است. برای دریافت لینک جدید، ایمیل خود را بررسی کنید یا دکمه‌ی زیر را بزنید.')
-            setShowRotateToken(true)
+            setError('لینک مدیریت منقضی شده است. برای امنیت آگهی، لینک جدید فقط از طریق ایمیل ثبت‌شده ارسال می‌شود.')
           } else {
             setError('این آگهی پیدا نشد یا کد پیگیری معتبر نیست.')
           }
@@ -257,7 +273,6 @@ export default function ListingStatusPage() {
         sessionStorage.setItem(`listing_token_${kind}`, newToken)
       } catch {}
       setError('')
-      setShowRotateToken(false)
       setToken(newToken)
       setMessage('لینک مدیریت جدید صادر شد. این لینک نیز تا ۳۰ روز معتبر است.')
     } catch (caught) {
@@ -364,13 +379,6 @@ export default function ListingStatusPage() {
           <h1>پیگیری آگهی</h1>
           <p role="alert">{error}</p>
           {actionError && <FormAlert>{actionError}</FormAlert>}
-          {showRotateToken && (
-            <div className="listing-status__actions" style={{ marginTop: '1rem' }}>
-              <button className="btn btn--primary" type="button" onClick={rotate} disabled={busy}>
-                {busy ? 'در حال صدور…' : 'صدور لینک مدیریت جدید'}
-              </button>
-            </div>
-          )}
         </div>
       </div>
     )

@@ -22,6 +22,6 @@ export function movedListingPath(error: unknown): string | null {
 
   if (typeof movedTo !== 'string') return null
   if (!movedTo.startsWith('/') || movedTo.startsWith('//')) return null
-  if (movedTo.includes('\\') || movedTo.includes('://')) return null
+  if (movedTo.includes('\\') || movedTo.includes('://') || /[\x00-\x1f\x7f\s]/.test(movedTo)) return null
   return movedTo
 }

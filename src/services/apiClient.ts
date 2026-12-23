@@ -71,6 +71,12 @@ function toApiError(error: unknown): ApiError {
   })
 }
 
+function csrfToken(): string | undefined {
+  if (typeof document === 'undefined') return undefined
+  const match = document.cookie.match(/(?:^|;\s*)tillsamans_csrf=([^;]+)/)
+  return match ? decodeURIComponent(match[1]) : undefined
+}
+
 // تنها نقطه‌ای که axios ساخته می‌شود. توکن/هدر مشترک و لاگ خطا
 // اگر روزی لازم شد، همین‌جا اضافه می‌شود؛ صفحات مستقیماً axios صدا نمی‌زنند.
 const client = axios.create({
@@ -79,6 +85,18 @@ const client = axios.create({
   // نشست در کوکی HttpOnly است؛ مرورگر باید آن را همراه درخواست بفرستد.
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
+})
+
+client.interceptors.request.use((config) => {
+  const method = (config.method ?? 'get').toUpperCase()
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const token = csrfToken()
+    if (token) {
+      config.headers = config.headers ?? {}
+      config.headers['X-CSRF-Token'] = token
+    }
+  }
+  return config
 })
 
 /**

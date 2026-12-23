@@ -34,15 +34,11 @@ export default function AdRequestStatusPage() {
 
   // توکن پیگیری از URL خوانده می‌شود و در sessionStorage نگه‌داری می‌شود تا
   // بعداً URL تمیز شود (جلوگیری از leakage در تاریخچه/Referer/لاگ‌ها).
-  const [token] = useState(() => {
+  const [token, setToken] = useState(() => {
     if (urlToken) {
       try {
         sessionStorage.setItem('ad_request_token', urlToken)
       } catch {}
-      if (typeof window !== 'undefined' && window.history.replaceState) {
-        const cleanPath = window.location.pathname.replace(/\/[^/]+$/, '')
-        window.history.replaceState(window.history.state, '', cleanPath)
-      }
       return urlToken
     }
     try {
@@ -52,17 +48,39 @@ export default function AdRequestStatusPage() {
     }
   })
 
+  useEffect(() => {
+    if (!urlToken) return
+    try {
+      sessionStorage.setItem('ad_request_token', urlToken)
+    } catch {}
+    if (typeof window !== 'undefined' && window.history.replaceState) {
+      const stripped = window.location.pathname.replace(/\/+$/, '')
+      const suffix = `/${urlToken}`
+      if (stripped.endsWith(suffix)) {
+        const cleanPath = stripped.slice(0, -suffix.length) || '/'
+        window.history.replaceState(window.history.state, '', cleanPath)
+      }
+    }
+    setToken(urlToken)
+  }, [urlToken])
+
   // توکن‌های پیگیری حاوی اطلاعات حساس هستند؛ جلوگیری از leakage در Referer
   // و عدم ایندکس‌گذاری توسط موتورهای جست‌وجو.
   usePageHead({
     title: 'وضعیت درخواست تبلیغ',
     description: 'وضعیت درخواست تبلیغ خود را پیگیری کنید.',
+    path: null,
     noindex: true,
     referrerPolicy: 'no-referrer',
     type: 'website',
   })
 
   useEffect(() => {
+    if (!token) {
+      setError('این درخواست پیدا نشد یا لینک پیگیری معتبر نیست.')
+      return
+    }
+    setError('')
     // با عوض شدن توکن/خروج از صفحه، درخواست قبلی واقعاً قطع می‌شود.
     const controller = new AbortController()
     fetchAdRequestStatus(token, { signal: controller.signal })

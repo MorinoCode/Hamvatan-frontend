@@ -278,6 +278,7 @@ const MANAGED_SELECTOR = [
   'meta[name="description"]',
   'meta[property^="og:"]',
   'meta[name="robots"]',
+  'meta[name="referrer"]',
   'meta[name^="twitter:"]',
 ].join(',')
 

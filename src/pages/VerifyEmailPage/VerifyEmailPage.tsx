@@ -12,14 +12,25 @@ import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 export default function VerifyEmailPage() {
   useDocumentTitle('تأیید ایمیل')
   // توکن داخل URL است: noindex و no-referrer جلوی ایندکس و نشت آن در Referer را می‌گیرد.
-  usePageHead({ title: 'تأیید ایمیل', description: 'تأیید ایمیل حساب کاربری Hamvatan.se', noindex: true, referrerPolicy: 'no-referrer', type: 'website' })
+  usePageHead({ title: 'تأیید ایمیل', description: 'تأیید ایمیل حساب کاربری Hamvatan.se', path: null, noindex: true, referrerPolicy: 'no-referrer', type: 'website' })
 
   const { token: pathToken = '' } = useParams<{ token?: string }>()
   const [searchParams] = useSearchParams()
-  const token = pathToken || searchParams.get('token') || ''
+  const rawToken = pathToken || searchParams.get('token') || ''
+  const [token] = useState(rawToken)
   const navigate = useNavigate()
   const { user } = useAuth()
   const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (!rawToken) return
+    if (typeof window !== 'undefined' && window.history.replaceState) {
+      const cleanPath = pathToken
+        ? window.location.pathname.replace(/\/+$/, '').replace(/\/[^/]+$/, '') || '/'
+        : window.location.pathname
+      window.history.replaceState(window.history.state, '', cleanPath)
+    }
+  }, [rawToken, pathToken])
 
   const [verified, setVerified] = useState(false)
   const [verifying, setVerifying] = useState(false)

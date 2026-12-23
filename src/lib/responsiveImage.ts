@@ -5,6 +5,8 @@
 // نردبان `UPLOAD_VARIANT_WIDTHS` (پیش‌فرض ۶۴…۱۹۲۰) یا خود عرض اصلی تصویر.
 // تصویر خارجی یا داده‌ای (http، data:) دست‌نخورده می‌ماند.
 
+import { safeTargetUrl } from '@/lib/url'
+
 export const BANNER_WIDTHS = [320, 640, 960, 1280, 1920] as const
 export const LOGO_WIDTHS = [64, 128, 256] as const
 
@@ -93,12 +95,18 @@ export function responsiveSources(
  * دو فرمت هم‌زمان دانلود نمی‌شود. تصویر خارجی (یا غیرآپلودی) فقط `href` می‌گیرد
  * چون `responsiveSources` برایش srcset نمی‌سازد.
  */
+const SAFE_DATA_RASTER_IMAGE = /^data:image\/(?:png|jpeg|webp|avif);base64,[A-Za-z0-9+/]+={0,2}$/i
+
 export function coverPreload(
   url: string | undefined,
   sizes: string = NEWS_COVER_SIZES,
 ): PreloadImage | undefined {
   if (!url) return undefined
-  const sources = responsiveSources(url, { sizes })
-  if (!sources.avifSrcSet) return { href: url }
+  const trimmed = url.trim()
+  const isSafeRelative = trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('\\')
+  const safeUrl = isSafeRelative || SAFE_DATA_RASTER_IMAGE.test(trimmed) ? trimmed : safeTargetUrl(trimmed)
+  if (!safeUrl) return undefined
+  const sources = responsiveSources(safeUrl, { sizes })
+  if (!sources.avifSrcSet) return { href: safeUrl }
   return { href: sources.src, srcSet: sources.avifSrcSet, sizes: sources.sizes, type: 'image/avif' }
 }

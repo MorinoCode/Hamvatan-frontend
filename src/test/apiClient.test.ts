@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => {
     post: vi.fn(),
     patch: vi.fn(),
     interceptors: {
+      request: {
+        use: vi.fn(),
+      },
       response: {
         use: (ok: (response: unknown) => unknown, reject: (error: unknown) => Promise<never>) => {
           state.ok = ok

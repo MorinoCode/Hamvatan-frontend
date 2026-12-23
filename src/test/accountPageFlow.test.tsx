@@ -175,10 +175,11 @@ describe('AccountPage — two-factor status', () => {
     expect(screen.queryByRole('button', { name: 'تنظیم ورود دومرحله‌ای' })).not.toBeInTheDocument()
   })
 
-  it('offers setup when the status request fails', async () => {
+  it('fails closed with an alert when the status request fails', async () => {
     api.fetchTwoFactorStatus.mockRejectedValue(new Error('down'))
     renderPage()
-    expect(await screen.findByRole('button', { name: 'تنظیم ورود دومرحله‌ای' })).toBeInTheDocument()
+    expect(await screen.findByText('دریافت وضعیت ورود دومرحله‌ای ممکن نشد؛ صفحه را تازه کنید.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'تنظیم ورود دومرحله‌ای' })).not.toBeInTheDocument()
   })
 
   it('ignores a stale status response once the user changed and a newer status arrived', async () => {

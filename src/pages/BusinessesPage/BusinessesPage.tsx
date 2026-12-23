@@ -32,9 +32,9 @@ export default function BusinessesPage() {
   const categories = useBusinessCategories()
   const categoriesData: TaxonomyData = categories.data
   const categoryLabel = activeCategory
-    ? findLabel(categoriesData.categories, activeCategory, activeCategory)
+    ? findLabel(categoriesData.categories, activeCategory)
     : ''
-  const head = listHead('businesses', activeCategory ? categoryLabel : null)
+  const head = listHead('businesses', categoryLabel || null)
 
   useDocumentTitle(head.title)
   usePageHead({

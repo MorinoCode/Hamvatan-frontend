@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from 'react'
 import { ExternalLink, Newspaper } from 'lucide-react'
+import { safeTargetUrl } from '@/lib/url'
 import './SourceNote.css'
 
 interface SourceNoteProps {
@@ -17,7 +18,8 @@ interface SourceNoteProps {
  * با نشانی، دکمه به نسخهٔ اصلی در تب تازه می‌رود؛ بدون نشانی فقط برچسب است.
  */
 export default function SourceNote({ label, name, url, className, textAttrs }: SourceNoteProps) {
-  const classes = ['btn', 'btn--ghost', 'source-note', !url && 'source-note--static', className]
+  const safeUrl = safeTargetUrl(url)
+  const classes = ['btn', 'btn--ghost', 'source-note', !safeUrl && 'source-note--static', className]
     .filter(Boolean)
     .join(' ')
   const content = (
@@ -26,12 +28,12 @@ export default function SourceNote({ label, name, url, className, textAttrs }: S
       <span className="source-note__text">
         {label}: <strong>{name}</strong>
       </span>
-      {url && <ExternalLink className="source-note__ext" size={14} aria-hidden="true" />}
+      {safeUrl && <ExternalLink className="source-note__ext" size={14} aria-hidden="true" />}
     </>
   )
 
-  return url ? (
-    <a className={classes} href={url} target="_blank" rel="noopener noreferrer nofollow" {...textAttrs}>
+  return safeUrl ? (
+    <a className={classes} href={safeUrl} target="_blank" rel="noopener noreferrer nofollow" {...textAttrs}>
       {content}
     </a>
   ) : (

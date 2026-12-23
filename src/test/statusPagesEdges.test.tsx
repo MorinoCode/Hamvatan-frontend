@@ -176,21 +176,14 @@ describe('ListingStatusPage edges', () => {
     expect(m.fetchListingStatus).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['the server message', new ApiError('تعداد درخواست‌ها زیاد است.', { status: 429 }), 'تعداد درخواست‌ها زیاد است.'],
-    ['a generic message', new Error('network'), 'انجام این کار ممکن نشد؛ کمی بعد دوباره تلاش کنید.'],
-  ])('a failed token rotation keeps the expired view and shows %s', async (_l, err, shown) => {
-    const user = userEvent.setup()
+  it('keeps the expired view without offering unauthenticated rotation on 410 manage_token_expired', async () => {
     m.fetchListingStatus.mockRejectedValue(
       new ApiError('لینک مدیریت منقضی شده است.', { status: 410, code: 'manage_token_expired' }),
     )
-    m.rotateListingToken.mockRejectedValue(err)
     renderListing(`/post-ad/status/job/${TOKEN}`)
-    await user.click(await screen.findByRole('button', { name: 'صدور لینک مدیریت جدید' }))
-    expect(await screen.findByText(shown)).toBeInTheDocument()
-    expect(m.rotateListingToken).toHaveBeenCalledWith('job', TOKEN)
-    expect(screen.getByText(/لینک مدیریت منقضی شده است/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'صدور لینک مدیریت جدید' })).toBeEnabled()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/لینک مدیریت منقضی شده است/)
+    expect(screen.queryByRole('button', { name: 'صدور لینک مدیریت جدید' })).not.toBeInTheDocument()
+    expect(m.rotateListingToken).not.toHaveBeenCalled()
     expect(m.fetchListingStatus).toHaveBeenCalledTimes(1)
   })
 

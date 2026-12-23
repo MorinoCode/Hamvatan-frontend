@@ -60,24 +60,27 @@ function PushSettingsModalContent({
   const [newsEnabled, setNewsEnabled] = useState(() =>
     defaultChannel === 'news' ? true : stored ? Boolean(savedNews) : true,
   )
-  const [newsCategory, setNewsCategory] = useState(() =>
-    defaultChannel === 'news' && defaultCategory ? defaultCategory : (savedNews?.categorySlug ?? ''),
-  )
+  const [newsCategory, setNewsCategory] = useState(() => {
+    const valid = NEWS_CATEGORIES.some((c) => c.slug === defaultCategory)
+    return defaultChannel === 'news' && valid ? (defaultCategory ?? '') : (savedNews?.categorySlug ?? '')
+  })
   const [jobsEnabled, setJobsEnabled] = useState(() =>
     defaultChannel === 'job' ? true : Boolean(savedJob),
   )
-  const [jobCategory, setJobCategory] = useState(() =>
-    defaultChannel === 'job' && defaultCategory ? defaultCategory : (savedJob?.categorySlug ?? ''),
-  )
+  const [jobCategory, setJobCategory] = useState(() => {
+    const valid = JOB_CATEGORIES.some((c) => c.slug === defaultCategory)
+    return defaultChannel === 'job' && valid ? (defaultCategory ?? '') : (savedJob?.categorySlug ?? '')
+  })
   const [jobQuery, setJobQuery] = useState(() => savedJob?.q ?? '')
   const [classifiedsEnabled, setClassifiedsEnabled] = useState(() =>
     defaultChannel === 'classified' ? true : Boolean(savedClassified),
   )
-  const [classifiedCategory, setClassifiedCategory] = useState(() =>
-    defaultChannel === 'classified' && defaultCategory
-      ? defaultCategory
-      : (savedClassified?.categorySlug ?? ''),
-  )
+  const [classifiedCategory, setClassifiedCategory] = useState(() => {
+    const valid = CLASSIFIED_CATEGORIES.some((c) => c.slug === defaultCategory)
+    return defaultChannel === 'classified' && valid
+      ? (defaultCategory ?? '')
+      : (savedClassified?.categorySlug ?? '')
+  })
   const [classifiedQuery, setClassifiedQuery] = useState(() => savedClassified?.q ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

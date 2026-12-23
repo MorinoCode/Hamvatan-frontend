@@ -24,6 +24,7 @@ export default function AlertManagePage() {
   usePageHead({
     title: 'مدیریت هشدار جست‌وجو',
     description: 'مدیریت یا لغو هشدار جست‌وجوی ذخیره‌شده در Hamvatan.se.',
+    path: null,
     noindex: true,
     referrerPolicy: 'no-referrer',
     type: 'website',

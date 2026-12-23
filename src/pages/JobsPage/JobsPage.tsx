@@ -36,9 +36,9 @@ export default function JobsPage() {
   const openPushModal = useUiStore((s) => s.openPushModal)
   const categoriesData: TaxonomyData = categories.data
   const categoryLabel = activeCategory
-    ? findLabel(categoriesData.categories, activeCategory, activeCategory)
+    ? findLabel(categoriesData.categories, activeCategory)
     : ''
-  const head = listHead('jobs', activeCategory ? categoryLabel : null)
+  const head = listHead('jobs', categoryLabel || null)
 
   useDocumentTitle(head.title)
   usePageHead({

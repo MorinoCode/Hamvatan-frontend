@@ -32,7 +32,7 @@ export const DEFAULT_OG_IMAGE_HEIGHT = 630
 
 /** مسیرهای توکن‌دار (پیگیری/مدیریت، بازیابی رمز، تأیید ایمیل) که robots خودشان را می‌بندند. */
 const PRIVATE_PAGE_PATTERN =
-  /^\/(?:(?:alerts|post-ad\/status)\/|(?:advertise\/status|reset-password|verify-email)(?:[/?]|$))/
+  /^\/(?:(?:alerts|post-ad\/status)\/|(?:advertise\/status|reset-password|verify-email)(?:[/?]|$))/i
 
 /** متن ایمن برای عنوان/توضیح و مقادیر attribute. */
 export function escapeHtml(value) {

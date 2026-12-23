@@ -98,8 +98,11 @@ const ROBOTS_ALLOW = [
 /** مسیرهایی که خزنده نباید ببیند: API (به‌جز رسانه‌های عمومی بالا)؛ صفحه‌های `noindex` با متا مسدود می‌شوند. */
 const ROBOTS_DISALLOW = ['/api/']
 
+const XML_INVALID_CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g
+
 export function escapeXml(value) {
   return String(value)
+    .replace(XML_INVALID_CONTROL, '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')

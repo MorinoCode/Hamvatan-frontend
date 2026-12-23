@@ -130,10 +130,20 @@ function safeJson(value) {
 }
 
 function preferredEncoding(req) {
+  if (req.method === 'HEAD') return null
   const header = String(req.headers['accept-encoding'] ?? '')
   if (/\bbr\b/.test(header)) return 'br'
   if (/\bgzip\b/.test(header)) return 'gzip'
   return null
+}
+
+const TOKEN_URL_REDACT = /(\/(?:alerts|ad-reports|status\/(?:job|classified)|advertise\/status|post-ad\/status\/(?:job|classified))\/)([^/?#\s]+)/gi
+const QUERY_TOKEN_REDACT = /([?&](?:token|secret|code)=)([^&#\s]+)/gi
+
+function redactLogUrl(url) {
+  return String(url ?? '')
+    .replace(TOKEN_URL_REDACT, '$1[redacted]')
+    .replace(QUERY_TOKEN_REDACT, '$1[redacted]')
 }
 
 function compressBuffer(buffer, encoding) {
@@ -178,16 +188,24 @@ function isCompressible(contentType) {
   )
 }
 
-function sendBuffer(req, res, { status = 200, headers = {}, body, etag, compress = true }) {
-  const allowed = compress && isCompressible(headers['Content-Type'])
+function sendBuffer(req, res, { status = 200, headers = {}, body, etag, compress = true, compressed = null }) {
+  const allowed = req.method !== 'HEAD' && compress && isCompressible(headers['Content-Type'])
   const encoding = allowed && body.length >= COMPRESS_MIN_BYTES ? preferredEncoding(req) : null
-  const payload = encoding ? compressBuffer(body, encoding) : body
+  let payload = body
+  if (encoding) {
+    if (compressed && compressed[encoding]) {
+      payload = compressed[encoding]
+    } else {
+      payload = compressBuffer(body, encoding)
+      if (compressed) compressed[encoding] = payload
+    }
+  }
 
   const outgoing = { ...SECURITY_HEADERS, ...headers }
   if (etag) outgoing.ETag = etag
   if (compress) outgoing.Vary = 'Accept-Encoding'
   if (encoding) outgoing['Content-Encoding'] = encoding
-  outgoing['Content-Length'] = String(payload.length)
+  outgoing['Content-Length'] = String(encoding ? payload.length : body.length)
 
   res.writeHead(status, outgoing)
   if (req.method === 'HEAD') res.end()
@@ -486,8 +504,15 @@ function routeStylesHtml(pageFile) {
   return blocks.length ? `    ${blocks.join('\n    ')}\n` : ''
 }
 
+const PRIVATE_SSR_PATTERN =
+  /^\/(?:(?:alerts|post-ad\/status)\/|(?:advertise\/status|reset-password|verify-email)(?:[/?]|$))/i
+
 const htmlCache = new Map() // url -> { result, at }
 const renderInflight = new Map()
+
+function isSafeRedirectPath(target) {
+  return typeof target === 'string' && /^\/(?!\/)[^\r\n\0]*$/.test(target)
+}
 
 // مبدأ در JSON-LD/canonical نتیجه جاسازی می‌شود؛ بدون SITE_ORIGIN، هاست‌های
 // مختلف باید ورودی کش جدا بگیرند تا یک هاست دلخواه کش دیگران را آلوده نکند.
@@ -514,16 +539,16 @@ async function renderFresh(url, origin) {
       // با کدام مبدأ ساخته شود. در تولید SITE_ORIGIN را صریح تنظیم کنید.
       const result = await ssrRender(url, `${API_ORIGIN}/api`, origin ?? '')
       const status = result?.status ?? 200
-      // ۴۰۴، ۴۱۰ و ریدایرکت‌ها در htmlCache نمی‌نشینند تا تغییر وضعیت (تمدید آگهی،
-      // انتشار ترجمهٔ سوئدی، اصلاح URL) فوراً دیده شود.
-      if (status === 200 && !result?.redirect) {
+      const privatePage = PRIVATE_SSR_PATTERN.test(url)
+      // ۴۰۴، ۴۱۰، ریدایرکت‌ها و صفحه‌های توکن‌دار خصوصی در htmlCache نمی‌نشینند.
+      if (status === 200 && !result?.redirect && !privatePage) {
         rememberHtml(key, result)
         return { ...result, cache: 'miss' }
       }
       htmlCache.delete(key)
       return { ...result, cache: 'bypass' }
     } catch (error) {
-      logLine({ msg: 'ssr render failed; falling back to shell', url, error: String(error?.message ?? error) })
+      logLine({ msg: 'ssr render failed; falling back to shell', url: redactLogUrl(url), error: String(error?.message ?? error) })
       return null
     } finally {
       renderInflight.delete(key)
@@ -536,6 +561,7 @@ async function renderFresh(url, origin) {
 
 async function renderCached(url, origin) {
   if (!ssrRender) return null
+  if (PRIVATE_SSR_PATTERN.test(url)) return renderFresh(url, origin)
   const cached = htmlCache.get(htmlCacheKey(url, origin))
   const age = cached ? Date.now() - cached.at : Infinity
 
@@ -663,7 +689,7 @@ async function servePage(req, res, pathname, search) {
   //     نشانی را زنده می‌کند و ۳۰۱ در مرورگرها ماندگار می‌شد.
   // `max-age=300` عمداً کوتاه است: اگر ریدایرکتی اشتباه ثبت شود، حداکثر پنج
   // دقیقه در کش می‌ماند و اصلاح می‌شود.
-  if (result.redirect) {
+  if (result.redirect && isSafeRedirectPath(result.redirect)) {
     sendBuffer(req, res, {
       status: result.redirectStatus === 301 ? 301 : 302,
       headers: {
@@ -679,15 +705,17 @@ async function servePage(req, res, pathname, search) {
   const document = buildDocument(result, origin, url)
   const body = Buffer.from(document, 'utf8')
   const status = result.status ?? 200
+  const privatePage = PRIVATE_SSR_PATTERN.test(url)
 
   sendBuffer(req, res, {
     status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Language': result.locale === 'sv' ? 'sv' : 'fa',
-      // ۴۱۰ آگهی منقضی کش مشترک نمی‌شود: تمدید آگهی باید سریع دیده شود.
-      'Cache-Control':
-        status === 410 || status === 404
+      ...(privatePage ? { 'Referrer-Policy': 'no-referrer' } : {}),
+      'Cache-Control': privatePage
+        ? 'private, no-store'
+        : status === 410 || status === 404
           ? 'public, max-age=0, must-revalidate'
           : `public, max-age=0, s-maxage=${Math.round(HTML_FRESH_MS / 1000)}, stale-while-revalidate=${Math.round(HTML_STALE_MS / 1000)}`,
       'X-Render': `ssr-${result.cache}${status === 200 ? '' : `-${status}`}`,
@@ -720,8 +748,17 @@ function serveSpaShell(req, res) {
 // ایندکس‌شده، فقط slug + lastmod)؛ XML و ایندکس در همین لایه ساخته و کش
 // می‌شوند. ربات‌ها فقط صفحه‌های canonical را می‌گیرند، نه `?cursor=`.
 
+const MAX_AUX_CACHE_ENTRIES = 64
 const sitemapCache = new Map() // `${base}|${name}` -> { body, etag, at }
 const sitemapInflight = new Map()
+
+function rememberBounded(cache, key, value, maxEntries = MAX_AUX_CACHE_ENTRIES) {
+  cache.delete(key)
+  cache.set(key, value)
+  while (cache.size > maxEntries) {
+    cache.delete(cache.keys().next().value)
+  }
+}
 
 /**
  * مبدأ عمومی برای نشانی‌های مطلق (sitemap/robots/feed). `SITE_ORIGIN` بر هدر
@@ -814,7 +851,7 @@ async function buildSitemap(base, name) {
   }
 
   const record = { body, etag: bodyEtag(body), at: Date.now() }
-  sitemapCache.set(`${base}|${name}`, record)
+  rememberBounded(sitemapCache, `${base}|${name}`, record)
   return record
 }
 
@@ -933,7 +970,7 @@ async function buildFeed(base) {
     subtitle: FEED_SUBTITLE,
   })
   const record = { body, etag: bodyEtag(body), at: Date.now() }
-  feedCache.set(base, record)
+  rememberBounded(feedCache, base, record)
   return record
 }
 
@@ -1032,14 +1069,26 @@ const PRIVATE_API_PREFIXES = [
   '/api/account',
   '/api/session',
   '/api/users',
+  '/api/alerts',
+  '/api/ingest',
+  '/api/ad-reports',
 ]
+
+const PRIVATE_STATUS_ROUTE = /^\/api\/(?:jobs|classifieds|ad-requests)\/status(?:\/|$)/i
+const MAX_BODY_BYTES = 4 * 1024 * 1024
+const BODY_READ_TIMEOUT_MS = 15_000
+const UPSTREAM_TIMEOUT_MS = 20_000
+const TRUST_PROXY_FORWARDED = ['1', 'true', 'yes', 'on'].includes(
+  String(process.env.TRUST_PROXY ?? '').toLowerCase(),
+)
 
 /** درخواستی که هویت کاربر را همراه دارد هرگز به کش مشترک نمی‌رود. */
 function requestCarriesIdentity(req) {
-  return Boolean(req.headers.authorization || req.headers.cookie)
+  return Boolean(req.headers.authorization || req.headers.cookie || req.headers['x-ingest-key'])
 }
 
 function isPrivateApiPath(pathname) {
+  if (PRIVATE_STATUS_ROUTE.test(pathname)) return true
   return PRIVATE_API_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )
@@ -1049,21 +1098,27 @@ function parseCacheControl(value) {
   const directives = String(value ?? '')
     .split(',')
     .map((part) => part.trim().toLowerCase())
-  let maxAge = 0
+  let maxAge
+  let sMaxAge
   let staleWhileRevalidate = 0
   let noStore = false
+  let noCache = false
   let isPrivate = false
   for (const directive of directives) {
+    if (!directive) continue
     if (directive === 'no-store') noStore = true
-    if (directive === 'private') isPrivate = true
-    if (directive === 'immutable') maxAge = Math.max(maxAge, 31_536_000)
+    if (directive === 'no-cache' || directive.startsWith('no-cache=')) noCache = true
+    if (directive === 'private' || directive.startsWith('private=')) isPrivate = true
+    if (directive === 'immutable') maxAge = Math.max(maxAge ?? 0, 31_536_000)
     const [name, raw] = directive.split('=')
-    const seconds = Number(raw)
-    if (!Number.isFinite(seconds)) continue
-    if (name === 'max-age' || name === 's-maxage') maxAge = Math.max(maxAge, seconds)
+    const seconds = Number(raw?.replace(/^"|"$/g, ''))
+    if (!Number.isFinite(seconds) || seconds < 0) continue
+    if (name === 's-maxage') sMaxAge = seconds
+    if (name === 'max-age') maxAge = seconds
     if (name === 'stale-while-revalidate') staleWhileRevalidate = Math.max(staleWhileRevalidate, seconds)
   }
-  return { maxAge, staleWhileRevalidate, noStore, isPrivate }
+  const effectiveMaxAge = noCache ? 0 : (sMaxAge ?? maxAge ?? 0)
+  return { maxAge: effectiveMaxAge, staleWhileRevalidate, noStore: noStore || noCache, isPrivate }
 }
 
 function rememberApiEntry(key, entry) {
@@ -1097,6 +1152,7 @@ function cacheableEntry(upstream, body) {
     contentType: upstream.headers.get('content-type') ?? 'application/octet-stream',
     cacheControl,
     etag: upstream.headers.get('etag'),
+    compressed: {},
     storedAt: now,
     freshUntil: now + parsed.maxAge * 1000,
     staleUntil: now + (parsed.maxAge + parsed.staleWhileRevalidate) * 1000,
@@ -1112,33 +1168,76 @@ function upstreamHeaders(req) {
     'authorization',
     'content-type',
     'cookie',
+    'origin',
+    'referer',
+    'sec-fetch-site',
+    'sec-fetch-mode',
     'user-agent',
+    'x-csrf-token',
     'x-requested-with',
-    // کلید دریافت خبر از ابزار: بدون این هدر، POST /api/ingest/news و
-    // GET /api/ingest/news/:externalId از دامنهٔ عمومی به بک‌اند می‌رسند ولی
-    // همیشه ۴۰۱ می‌گیرند (فقط مسیر سرور-به-سرور).
     'x-ingest-key',
-    // اعتبارسنجی شرطی به بک‌اند می‌رود: پاسخ ۳۰۴ بدون بدنه می‌آید و همان
-    // بدنه‌ای را که مرورگر دارد تأیید می‌کند (ارزان‌ترین مسیر برای no-cache).
     'if-none-match',
   ]) {
     if (req.headers[name]) headers[name] = req.headers[name]
   }
-  // بدنه‌ی بک‌اند همیشه بدون فشرده‌سازی گرفته می‌شود: کلید کش و ETag روی
-  // محتوای اصلی است و پاسخ به مرورگر را همین لایه با br/gzip فشرده می‌کند.
   headers['accept-encoding'] = 'identity'
-  const forwarded = req.headers['x-forwarded-for']
-  const ip = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : req.socket.remoteAddress
+  const peer = req.socket?.remoteAddress
+  const isTrustedPeer =
+    TRUST_PROXY_FORWARDED ||
+    peer === '127.0.0.1' ||
+    peer === '::1' ||
+    peer === '::ffff:127.0.0.1'
+  const forwarded = isTrustedPeer ? req.headers['x-forwarded-for'] : undefined
+  const ip = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : peer
   if (ip) headers['x-forwarded-for'] = ip
   return headers
+}
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('payload_too_large')
+    this.statusCode = 413
+  }
 }
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = []
-    req.on('data', (chunk) => chunks.push(chunk))
-    req.on('end', () => resolve(Buffer.concat(chunks)))
-    req.on('error', reject)
+    let bytes = 0
+    const timer = setTimeout(() => {
+      cleanup()
+      req.destroy()
+      reject(new Error('body_read_timeout'))
+    }, BODY_READ_TIMEOUT_MS)
+
+    const onData = (chunk) => {
+      bytes += chunk.length
+      if (bytes > MAX_BODY_BYTES) {
+        cleanup()
+        req.destroy()
+        reject(new PayloadTooLargeError())
+        return
+      }
+      chunks.push(chunk)
+    }
+    const onEnd = () => {
+      cleanup()
+      resolve(Buffer.concat(chunks))
+    }
+    const onError = (err) => {
+      cleanup()
+      reject(err)
+    }
+    function cleanup() {
+      clearTimeout(timer)
+      req.off('data', onData)
+      req.off('end', onEnd)
+      req.off('error', onError)
+    }
+
+    req.on('data', onData)
+    req.on('end', onEnd)
+    req.on('error', onError)
   })
 }
 
@@ -1148,6 +1247,7 @@ async function fetchUpstream(req, body) {
     headers: upstreamHeaders(req),
     body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
     redirect: 'manual',
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   })
   const payload = Buffer.from(await response.arrayBuffer())
   return { response, payload }
@@ -1237,7 +1337,13 @@ function sendApi(req, res, entry, state) {
     Age: String(Math.max(0, Math.round((Date.now() - entry.storedAt) / 1000))),
   }
   if (entry.etag) headers.ETag = entry.etag
-  sendBuffer(req, res, { status: entry.status, headers, body: entry.body, compress: true })
+  sendBuffer(req, res, {
+    status: entry.status,
+    headers,
+    body: entry.body,
+    compressed: entry.compressed,
+    compress: true,
+  })
 }
 
 function sendPlainApi(req, res, upstream, payload) {
@@ -1279,7 +1385,13 @@ await loadSsr()
 
 const server = http.createServer(async (req, res) => {
   const startedAt = Date.now()
-  const parsed = new URL(req.url ?? '/', 'http://localhost')
+  let parsed
+  try {
+    parsed = new URL(req.url ?? '/', 'http://localhost')
+  } catch {
+    res.writeHead(400, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end('bad request')
+    return
+  }
   const pathname = parsed.pathname
   let renderMode = null
 
@@ -1308,8 +1420,6 @@ const server = http.createServer(async (req, res) => {
       } else if (pathname.startsWith('/assets/') || path.extname(pathname)) {
         const served = await serveStatic(req, res, pathname)
         if (!served) {
-          // مسیر نقطه‌دار که فایل نیست (`/wp-login.php`, `/news/a.b`) هم باید
-          // از SSR بگذرد تا ۴۰۴ واقعی بگیرد، نه پوستهٔ ۲۰۰ (soft-404).
           if (redirectTrailingSlash(req, res, pathname, parsed.search)) renderMode = 'redirect-slash'
           else if (wantsHtml(req)) renderMode = await servePage(req, res, pathname, parsed.search)
           else serveSpaShell(req, res)
@@ -1322,20 +1432,26 @@ const server = http.createServer(async (req, res) => {
         serveSpaShell(req, res)
       }
     } else {
-      const body = await readBody(req)
-      const { response, payload } = await fetchUpstream(req, body)
-      sendPlainApi(req, res, response, payload)
+      res
+        .writeHead(405, {
+          ...SECURITY_HEADERS,
+          Allow: 'GET, HEAD',
+          'Content-Type': 'text/plain; charset=utf-8',
+        })
+        .end('method not allowed')
+      renderMode = 'method-405'
     }
   } catch (error) {
-    logLine({ msg: 'request failed', url: req.url, error: String(error?.message ?? error) })
+    const status = error instanceof PayloadTooLargeError ? 413 : 500
+    logLine({ msg: 'request failed', url: redactLogUrl(req.url), error: String(error?.message ?? error) })
     if (!res.headersSent) {
-      res.writeHead(500, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
-      res.end('internal server error')
+      res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' })
+      res.end(status === 413 ? 'payload too large' : 'internal server error')
     }
   } finally {
     logLine({
       method: req.method,
-      url: req.url,
+      url: redactLogUrl(req.url),
       status: res.statusCode,
       ms: Date.now() - startedAt,
       mode: renderMode,

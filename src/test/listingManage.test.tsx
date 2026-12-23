@@ -194,20 +194,14 @@ describe('مدیریت آگهی مهمان با توکن پیگیری', () => {
     expect(mockedFetch.mock.calls[0][1]).toBe(TOKEN)
   })
 
-  it('در ۴۱۰ توکن منقضی، دکمهٔ صدور لینک جدید توکن تازه را ذخیره و دوباره بارگذاری می‌کند', async () => {
-    const NEW_TOKEN = '22222222-2222-2222-2222-222222222222'
+  it('در ۴۱۰ توکن منقضی، پیام راهنمای امن را نشان می‌دهد و توکن منقضی را چرخش نمی‌دهد', async () => {
     mockedFetch.mockRejectedValueOnce(
       new ApiError('لینک مدیریت منقضی شده است.', { status: 410, code: 'manage_token_expired' }),
     )
-    mockedFetch.mockResolvedValue(jobStatus())
-    mockedRotate.mockResolvedValue({ token: NEW_TOKEN, expiresAt: '2027-01-01T00:00:00.000Z' })
 
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'صدور لینک مدیریت جدید' }))
-
-    await waitFor(() => expect(mockedRotate).toHaveBeenCalledWith('job', TOKEN))
-    await screen.findByRole('button', { name: 'تمدید ۳۰ روزه' })
-    expect(mockedFetch).toHaveBeenLastCalledWith('job', NEW_TOKEN, expect.anything())
-    expect(sessionStorage.getItem('listing_token_job')).toBe(NEW_TOKEN)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/لینک مدیریت منقضی شده است/)
+    expect(screen.queryByRole('button', { name: 'صدور لینک مدیریت جدید' })).not.toBeInTheDocument()
+    expect(mockedRotate).not.toHaveBeenCalled()
   })
 })

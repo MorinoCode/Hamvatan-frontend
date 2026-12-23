@@ -88,12 +88,24 @@ export function useVerifyTwoFactor() {
   })
 }
 
+function clearSensitiveStorage() {
+  if (typeof sessionStorage === 'undefined') return
+  try {
+    sessionStorage.removeItem('ad_request_token')
+    sessionStorage.removeItem('listing_token_job')
+    sessionStorage.removeItem('listing_token_classified')
+  } catch {
+    // نادیده‌گرفتن خطای حالت خصوصی مرورگر
+  }
+}
+
 export function useLogout() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: logoutApi,
-    onSuccess: () => {
+    onSettled: () => {
+      clearSensitiveStorage()
       queryClient.setQueryData(authKeys.me, { user: null })
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
     },

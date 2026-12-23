@@ -31,7 +31,8 @@ function safeLinks(links: ChatLink[]): ChatLink[] {
       typeof link.to === 'string' &&
       link.to.startsWith('/') &&
       !link.to.startsWith('//') &&
-      !link.to.includes('\\'),
+      !link.to.includes('\\') &&
+      !/[\x00-\x1f\x7f]/.test(link.to),
   )
 }
 

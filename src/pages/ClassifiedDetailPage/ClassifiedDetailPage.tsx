@@ -25,6 +25,7 @@ import { expiredListingDetails } from '@/lib/listingExpiry'
 import { summarizeDescription } from '@/lib/pageHead'
 import { NEWS_COVER_SIZES } from '@/lib/responsiveImage'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
+import { safePhoneHref } from '@/lib/url'
 import type { Classified, ExpiredListingContext } from '@/types'
 import { formatDate } from '@/utils/format'
 import './ClassifiedDetailPage.css'
@@ -95,6 +96,7 @@ export default function ClassifiedDetailPage() {
 
   const categoryLabel = findLabel(CLASSIFIED_CATEGORIES, item.category)
   const cityLabel = findLabel(CITIES, item.city?.toLowerCase(), item.city ?? '—')
+  const phoneHref = safePhoneHref(item.contactPhone)
 
   return (
     <div className="container page classified-detail">
@@ -159,20 +161,22 @@ export default function ClassifiedDetailPage() {
                 ...(item.contactName
                   ? [{ key: 'name', label: 'نام', value: item.contactName, icon: <UserRound size={17} /> }]
                   : []),
-                ...(item.contactPhone
+                ...(phoneHref && item.contactPhone
                   ? [
                       {
                         key: 'phone',
                         label: 'تلفن',
                         value: (
-                          <a className="detail-facts__link" href={`tel:${item.contactPhone}`} dir="ltr">
+                          <a className="detail-facts__link" href={phoneHref} dir="ltr">
                             {item.contactPhone}
                           </a>
                         ),
                         icon: <Phone size={17} />,
                       },
                     ]
-                  : []),
+                  : item.contactPhone
+                    ? [{ key: 'phone', label: 'تلفن', value: item.contactPhone, icon: <Phone size={17} /> }]
+                    : []),
                 ...(item.contactEmail
                   ? [
                       {
