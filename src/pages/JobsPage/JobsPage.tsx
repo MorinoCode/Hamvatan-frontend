@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Bell } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import EmptyState from '@/components/EmptyState/EmptyState'
@@ -32,6 +33,7 @@ export default function JobsPage() {
   const { pathname, search } = useLocation()
   const [searchParams] = useSearchParams()
   const activeCategory = searchParams.get('category') ?? ''
+  const activeCity = searchParams.get('city') ?? ''
   const categories = useJobCategories()
   const openPushModal = useUiStore((s) => s.openPushModal)
   const categoriesData: TaxonomyData = categories.data
@@ -49,6 +51,7 @@ export default function JobsPage() {
   const activeSearch = (searchParams.get('q') ?? '').trim()
   const params: ListQuery = {
     category: activeCategory || undefined,
+    city: activeCity || undefined,
     limit: paging.limit,
     cursor: paging.cursor ?? undefined,
     q: activeSearch.length >= 2 ? activeSearch : undefined,
@@ -76,10 +79,10 @@ export default function JobsPage() {
     !jobs.isPlaceholderData,
   )
 
-  const chipHref = (slug: string) => {
+  const filterHref = (key: 'category' | 'city', slug: string) => {
     const rest = new URLSearchParams(search)
-    if (slug) rest.set('category', slug)
-    else rest.delete('category')
+    if (slug) rest.set(key, slug)
+    else rest.delete(key)
     rest.delete('cursor')
     rest.delete('trail')
     rest.delete('page')
@@ -128,7 +131,24 @@ export default function JobsPage() {
           <h1 className="page-title">{head.title}</h1>
           <p className="page-description">{head.description}</p>
         </div>
-        <JobAdRequestForm />
+        <div className="page-header__actions">
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm push-trigger-btn"
+            aria-label="دریافت نوتیفیکیشن"
+            title="دریافت نوتیفیکیشن"
+            onClick={() =>
+              openPushModal({
+                channel: 'job',
+                category: activeCategory || undefined,
+              })
+            }
+          >
+            <Bell size={18} className="push-trigger-btn__icon" aria-hidden="true" />
+            <span className="push-trigger-btn__label">دریافت نوتیفیکیشن</span>
+          </button>
+          <JobAdRequestForm />
+        </div>
       </header>
 
       <ListSearch
@@ -140,12 +160,24 @@ export default function JobsPage() {
         <FilterDropdown
           label="دسته‌های آگهی کاری"
           items={[
-            { key: 'all', label: 'همه دسته‌ها', to: chipHref(''), active: !activeCategory },
+            { key: 'all', label: 'همه دسته‌ها', to: filterHref('category', ''), active: !activeCategory },
             ...categoriesData.categories.map((category) => ({
               key: category.slug,
               label: category.label,
-              to: chipHref(category.slug),
+              to: filterHref('category', category.slug),
               active: activeCategory === category.slug,
+            })),
+          ]}
+        />
+        <FilterDropdown
+          label="شهرهای آگهی کاری"
+          items={[
+            { key: 'all', label: 'همه شهرها', to: filterHref('city', ''), active: !activeCity },
+            ...categoriesData.locations.map((city) => ({
+              key: city.slug,
+              label: city.label,
+              to: filterHref('city', city.slug),
+              active: activeCity === city.slug,
             })),
           ]}
         />
@@ -156,21 +188,6 @@ export default function JobsPage() {
         category={activeCategory}
         query={activeSearch.length >= 2 ? activeSearch : ''}
       />
-
-      <div className="page-header__push">
-        <button
-          type="button"
-          className="btn btn--ghost btn--sm"
-          onClick={() =>
-            openPushModal({
-              channel: 'job',
-              category: activeCategory || undefined,
-            })
-          }
-        >
-          دریافت نوتیفیکیشن آگهی کاری تازه
-        </button>
-      </div>
 
       {jobs.isPending && <ListSkeleton variant="job" label="در حال دریافت آگهی‌ها…" />}
 

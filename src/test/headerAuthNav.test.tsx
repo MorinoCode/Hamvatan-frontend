@@ -18,23 +18,22 @@ function renderHeader(path = '/') {
   )
 }
 
-describe('Header: احراز هویت و دکمه‌های اصلی', () => {
+describe('Header: دکمه‌های اصلی و منوی موبایل', () => {
   beforeEach(() => {
     authState.user = null
   })
   afterEach(() => useUiStore.setState({ isMobileMenuOpen: false }))
 
-  it('مهمان: لینک «ورود» به /login می‌رود', () => {
-    renderHeader()
-    expect(screen.getByRole('link', { name: 'ورود' })).toHaveAttribute('href', '/login')
+  it('لینک‌های «ورود» و «حساب من» فعلاً در هدر نمایش داده نمی‌شوند', () => {
+    const { unmount } = renderHeader()
+    expect(screen.queryByRole('link', { name: 'ورود' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'حساب من' })).not.toBeInTheDocument()
-  })
+    unmount()
 
-  it('کاربر واردشده: «حساب من» به /account می‌رود', () => {
     authState.user = { id: 'u1' }
     renderHeader()
-    expect(screen.getByRole('link', { name: 'حساب من' })).toHaveAttribute('href', '/account')
     expect(screen.queryByRole('link', { name: 'ورود' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'حساب من' })).not.toBeInTheDocument()
   })
 
   it('«ثبت آگهی» به /post-ad و «تبلیغات» به /advertise می‌رود', () => {
@@ -80,12 +79,13 @@ describe('Header: احراز هویت و دکمه‌های اصلی', () => {
     outside.remove()
   })
 
-  it('کشوی موبایل: لینک احراز هویت و کلیک روی لینک، کشو را می‌بندد', () => {
+  it('کشوی موبایل: لینک‌های احراز هویت مخفی هستند و کلیک روی لینک کشو را می‌بندد', () => {
     renderHeader()
     fireEvent.click(screen.getByRole('button', { name: 'باز و بسته کردن منو' }))
     const drawer = screen.getByRole('navigation', { name: 'ناوبری موبایل' })
 
-    expect(within(drawer).getByRole('link', { name: 'ورود' })).toHaveAttribute('href', '/login')
+    expect(within(drawer).queryByRole('link', { name: 'ورود' })).not.toBeInTheDocument()
+    expect(within(drawer).queryByRole('link', { name: 'حساب من' })).not.toBeInTheDocument()
     fireEvent.click(within(drawer).getByRole('link', { name: 'ثبت آگهی' }))
     expect(screen.queryByRole('navigation', { name: 'ناوبری موبایل' })).not.toBeInTheDocument()
   })

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { Search } from 'lucide-react'
 import './ListSearch.css'
 
 interface ListSearchProps {
@@ -42,21 +43,28 @@ export default function ListSearch({ value, onSearch, placeholder, children }: L
 
   return (
     <form className="list-search" role="search" onSubmit={submit}>
-      <input
-        id={searchId}
-        name="q"
-        type="search"
-        className="list-search__input"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        maxLength={64}
-      />
-      <button type="submit" className="btn btn--ghost list-search__submit">
-        جست‌وجو
-      </button>
-      {children}
+      <div className="list-search__bar">
+        <input
+          id={searchId}
+          name="q"
+          type="search"
+          className="list-search__input"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          maxLength={64}
+        />
+        <button
+          type="submit"
+          className="btn btn--ghost list-search__submit"
+          aria-label="جست‌وجو"
+        >
+          <Search size={18} className="list-search__icon" aria-hidden="true" />
+          <span className="list-search__label">جست‌وجو</span>
+        </button>
+      </div>
+      {children && <div className="list-search__filters">{children}</div>}
     </form>
   )
 }

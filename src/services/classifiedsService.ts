@@ -1,13 +1,13 @@
 import type { Classified, CursorPage, ListQuery } from '@/types'
 import { apiClient, type RequestOptions } from '@/services/apiClient'
 
-// GET /classifieds?category=&limit=&cursor= → { items, limit, hasMore, nextCursor }
+// GET /classifieds?category=&city=&limit=&cursor= → { items, limit, hasMore, nextCursor }
 export function fetchClassifieds(
-  { category, limit, cursor, q }: ListQuery = {},
+  { category, city, limit, cursor, q }: ListQuery = {},
   { signal }: RequestOptions = {},
 ): Promise<CursorPage<Classified>> {
   return apiClient.get<CursorPage<Classified>>('/classifieds', {
-    params: { category, limit, cursor, q },
+    params: { category, city, limit, cursor, q },
     signal,
   })
 }

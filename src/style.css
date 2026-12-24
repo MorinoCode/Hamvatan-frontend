@@ -487,6 +487,58 @@ button {
   margin-bottom: var(--space-3);
 }
 
+.page-header__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: nowrap;
+}
+
+.page-header__row .page-title {
+  min-width: 0;
+}
+
+.page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.page-header__actions .btn {
+  height: 44px;
+  padding-block: 0;
+}
+
+.push-trigger-btn {
+  flex-shrink: 0;
+  height: 44px;
+  padding-block: 0;
+  white-space: nowrap;
+}
+
+.push-trigger-btn__icon {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .push-trigger-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .push-trigger-btn__label {
+    display: none;
+  }
+
+  .push-trigger-btn__icon {
+    display: block;
+  }
+}
+
 .push-foreground-banner {
   position: fixed;
   top: calc(env(safe-area-inset-top, 0px) + var(--space-3));

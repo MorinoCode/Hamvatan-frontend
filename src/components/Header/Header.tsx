@@ -2,7 +2,6 @@ import { Link, NavLink, type NavLinkRenderProps, useLocation } from 'react-route
 import { Bell } from 'lucide-react'
 import { ROUTE_PATTERNS } from '@/config/routes'
 import { BRAND_WORDMARK, BrandMark } from '@/components/BrandLogo/BrandLogo'
-import { useAuth } from '@/hooks/useAuth'
 import { useUiStore } from '@/store/uiStore'
 import { useEffect, useRef } from 'react'
 import './Header.css'
@@ -28,16 +27,10 @@ export default function Header() {
   const closeMobileMenu = useUiStore((state) => state.closeMobileMenu)
   const openPushModal = useUiStore((state) => state.openPushModal)
   const { pathname } = useLocation()
-  const { user } = useAuth()
   const burgerRef = useRef<HTMLButtonElement>(null)
 
   const navClassName = ({ isActive }: NavLinkRenderProps) =>
     isActive ? 'header__link header__link--active' : 'header__link'
-
-  // حساب کاربری برای کاربر واردشده و ورود برای مهمان.
-  const authLink = user
-    ? { to: ROUTE_PATTERNS.account, label: 'حساب من' }
-    : { to: ROUTE_PATTERNS.login, label: 'ورود' }
 
   // بستن منو موبایل در تغییر مسیر (POP/PUSH).
   useEffect(() => {
@@ -97,9 +90,6 @@ export default function Header() {
             <Bell size={18} aria-hidden="true" />
           </button>
           <div className="header__cta">
-            <Link to={authLink.to} className="btn btn--ghost">
-              {authLink.label}
-            </Link>
             <Link to={ROUTE_PATTERNS.postAd} className="btn btn--gold">
               ثبت آگهی
             </Link>
@@ -137,9 +127,6 @@ export default function Header() {
             </NavLink>
           ))}
           <div className="mobile-nav__auth">
-            <Link to={authLink.to} className="btn btn--ghost btn--block" onClick={closeMobileMenu}>
-              {authLink.label}
-            </Link>
             <Link to={ROUTE_PATTERNS.postAd} className="btn btn--gold btn--block" onClick={closeMobileMenu}>
               ثبت آگهی
             </Link>

@@ -2,14 +2,22 @@
   display: flex;
   gap: var(--space-2, 0.5rem);
   align-items: center;
-  margin: var(--space-3, 0.75rem) 0;
-  flex-wrap: wrap;
+  margin: var(--space-3, 0.75rem) 0 var(--space-4, 1rem);
+}
+
+.list-search__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .list-search__input {
-  flex: 1 1 16rem;
+  flex: 1 1 auto;
   min-width: 0;
-  padding: 0.65rem 0.9rem;
+  height: 44px;
+  padding: 0 0.9rem;
   border: 1px solid var(--border, #d8d2c8);
   border-radius: var(--radius-sm, 10px);
   background: var(--surface, #fff);
@@ -26,16 +34,73 @@
 }
 
 .list-search__submit {
+  flex: 0 0 auto;
+  height: 44px;
+  padding-block: 0;
   white-space: nowrap;
 }
 
-/* منوی کشویی کنار دکمهٔ جست‌وجو: هم‌قد و هم‌گوشهٔ فیلد جست‌وجو */
+.list-search__icon {
+  display: none;
+}
+
+.list-search__filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* منوی کشویی کنار جست‌وجو: هم‌قد و هم‌گوشهٔ فیلد جست‌وجو */
 .list-search .filter-dropdown {
-  align-self: stretch;
+  min-width: 0;
 }
 
 .list-search .filter-dropdown__trigger {
-  height: 100%;
-  min-height: 44px;
+  height: 44px;
+  min-width: 168px;
   border-radius: var(--radius-sm, 10px);
+}
+
+/* تبلت: نوار جست‌وجو تمام‌عرض، فیلترها هم‌عرض در ردیف دوم (بدون ردیف یتیم) */
+@media (max-width: 900px) {
+  .list-search {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .list-search__filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    width: 100%;
+  }
+
+  .list-search .filter-dropdown,
+  .list-search .filter-dropdown__trigger {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* موبایل: دکمهٔ جست‌وجو آیکونی ۴۴×۴۴ کنار ورودی، فیلترها ۵۰/۵۰ یا تمام‌عرض */
+@media (max-width: 640px) {
+  .list-search__submit {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .list-search__label {
+    display: none;
+  }
+
+  .list-search__icon {
+    display: block;
+  }
+
+  .list-search__filters {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
 }

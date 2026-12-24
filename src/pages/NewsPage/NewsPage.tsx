@@ -1,4 +1,5 @@
 import { useEffect, Fragment } from 'react'
+import { Bell } from 'lucide-react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import EmptyState from '@/components/EmptyState/EmptyState'
@@ -129,18 +130,15 @@ export default function NewsPage() {
       <AdSlot placement={PLACEMENT.NEWS_TOP} priority />
 
       <header className="page-header">
-        <h1 className="page-title">
-          {activeCategory ? `اخبار ${categoryLabel}` : 'اخبار سوئد به فارسی'}
-        </h1>
-        <p className="page-description">
-          {activeCategory
-            ? `خبرهای دستهٔ ${categoryLabel}، خلاصه‌شده به فارسی و با ذکر منبع اصلی.`
-            : 'خبرهای مهم سوئد، خلاصه‌شده و به فارسی، با ذکر منبع اصلی.'}
-        </p>
-        <div className="page-header__push">
+        <div className="page-header__row">
+          <h1 className="page-title">
+            {activeCategory ? `اخبار ${categoryLabel}` : 'اخبار سوئد به فارسی'}
+          </h1>
           <button
             type="button"
-            className="btn btn--ghost btn--sm"
+            className="btn btn--ghost btn--sm push-trigger-btn"
+            aria-label="دریافت نوتیفیکیشن این بخش"
+            title="دریافت نوتیفیکیشن این بخش"
             onClick={() =>
               openPushModal({
                 channel: 'news',
@@ -148,9 +146,15 @@ export default function NewsPage() {
               })
             }
           >
-            دریافت نوتیفیکیشن این بخش
+            <Bell size={18} className="push-trigger-btn__icon" aria-hidden="true" />
+            <span className="push-trigger-btn__label">دریافت نوتیفیکیشن این بخش</span>
           </button>
         </div>
+        <p className="page-description">
+          {activeCategory
+            ? `خبرهای دستهٔ ${categoryLabel}، خلاصه‌شده به فارسی و با ذکر منبع اصلی.`
+            : 'خبرهای مهم سوئد، خلاصه‌شده و به فارسی، با ذکر منبع اصلی.'}
+        </p>
       </header>
 
       {/* معرفی انسانی دسته: صفحهٔ آرشیو با این پاراگراف‌ها از فهرست «فقط لینک»
