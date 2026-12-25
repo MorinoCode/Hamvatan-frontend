@@ -5,6 +5,7 @@
 // نردبان `UPLOAD_VARIANT_WIDTHS` (پیش‌فرض ۶۴…۱۹۲۰) یا خود عرض اصلی تصویر.
 // تصویر خارجی یا داده‌ای (http، data:) دست‌نخورده می‌ماند.
 
+import { resolveMediaUrl } from '@/lib/mediaUrl'
 import { safeTargetUrl } from '@/lib/url'
 
 export const BANNER_WIDTHS = [320, 640, 960, 1280, 1920] as const
@@ -62,7 +63,7 @@ export function responsiveSources(
   }: { sizes: string; naturalWidth?: number; ladder?: readonly number[] },
 ): ResponsiveSources {
   const media = MEDIA_PATH.exec(url)
-  if (!media) return { src: url }
+  if (!media) return { src: resolveMediaUrl(url) }
 
   const widths =
     naturalWidth && naturalWidth > 1
@@ -74,13 +75,14 @@ export function responsiveSources(
         ].sort((a, b) => a - b)
       : [...new Set(ladder)]
 
-  if (!widths.length) return { src: url }
+  if (!widths.length) return { src: resolveMediaUrl(url) }
 
+  const mediaBase = resolveMediaUrl(media[1])
   const srcSetFor = (format: 'webp' | 'avif') =>
-    widths.map((width) => `${media[1]}-${width}.${format} ${width}w`).join(', ')
+    widths.map((width) => `${mediaBase}-${width}.${format} ${width}w`).join(', ')
 
   return {
-    src: url,
+    src: resolveMediaUrl(url),
     sizes,
     webpSrcSet: srcSetFor('webp'),
     avifSrcSet: srcSetFor('avif'),

@@ -8,8 +8,22 @@ function read(key: string, fallback: string): string {
   return typeof value === 'string' ? value : fallback
 }
 
+function deriveApiOrigin(apiBaseUrl: string): string {
+  if (!/^https?:\/\//i.test(apiBaseUrl)) return ''
+  try {
+    return new URL(apiBaseUrl).origin
+  } catch {
+    return ''
+  }
+}
+
+const apiBaseUrl = read('VITE_API_BASE_URL', '/api').replace(/\/+$/, '')
+
 export const env = {
-  apiBaseUrl: read('VITE_API_BASE_URL', '/api'),
+  apiBaseUrl,
+  // در بیلد وب نسبی ('') است؛ در بیلد Capacitor (https://hamvatan.se/api) مبدأ مطلق می‌شود
+  // تا مسیرهای /api/media/... در WebView به localhost اشاره نکنند.
+  apiOrigin: deriveApiOrigin(apiBaseUrl),
   isDev: import.meta.env.DEV,
   // نام پلتفرم با املای سوئدی؛ تنها منبعش `config/brand.ts` است.
   appName: APP_NAME,

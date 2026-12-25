@@ -35,6 +35,23 @@ interface ErrorResponseBody {
   details?: unknown
 }
 
+export interface AppGateNotice {
+  status: 'force' | 'maintenance'
+  message?: string | null
+  storeUrl?: string | null
+}
+
+let nativeHeadersProvider: (() => Record<string, string>) | null = null
+let appGateHandler: ((notice: AppGateNotice) => void) | null = null
+
+export function setNativeHeadersProvider(provider: (() => Record<string, string>) | null) {
+  nativeHeadersProvider = provider
+}
+
+export function setAppGateHandler(handler: ((notice: AppGateNotice) => void) | null) {
+  appGateHandler = handler
+}
+
 const CANCELED_CODE = 'canceled'
 
 /** درخواست با AbortController قطع شده است؛ نه خطای شبکه و نه خطای سرور. */
@@ -88,11 +105,17 @@ const client = axios.create({
 })
 
 client.interceptors.request.use((config) => {
+  config.headers = config.headers ?? {}
+  if (nativeHeadersProvider) {
+    const nativeHeaders = nativeHeadersProvider()
+    for (const [key, value] of Object.entries(nativeHeaders)) {
+      config.headers[key] = value
+    }
+  }
   const method = (config.method ?? 'get').toUpperCase()
   if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
     const token = csrfToken()
     if (token) {
-      config.headers = config.headers ?? {}
       config.headers['X-CSRF-Token'] = token
     }
   }
@@ -109,7 +132,26 @@ export function setApiBaseUrl(url: string) {
 
 client.interceptors.response.use(
   (response) => response,
-  (error: unknown) => Promise.reject(toApiError(error)),
+  (error: unknown) => {
+    const apiError = toApiError(error)
+    if (appGateHandler) {
+      const details = apiError.details as { storeUrl?: string | null } | undefined
+      if (apiError.status === 426 && apiError.code === 'upgrade_required') {
+        appGateHandler({
+          status: 'force',
+          message: apiError.message,
+          storeUrl: details?.storeUrl ?? null,
+        })
+      } else if (apiError.status === 503 && apiError.code === 'maintenance') {
+        appGateHandler({
+          status: 'maintenance',
+          message: apiError.message,
+          storeUrl: null,
+        })
+      }
+    }
+    return Promise.reject(apiError)
+  },
 )
 
 // پاسخ‌ها فقط بدنه JSON را برمی‌گردانند؛ نوع بدنه با ژنریک هر فراخوانی مشخص می‌شود.

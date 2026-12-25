@@ -11,6 +11,7 @@ import RequireAuth from '@/components/RequireAuth/RequireAuth'
 import RequireGuest from '@/components/RequireGuest/RequireGuest'
 
 const PushSettingsModal = lazy(() => import('@/components/PushSettingsModal/PushSettingsModal'))
+const AppUpdateGate = lazy(() => import('@/components/AppUpdateGate/AppUpdateGate'))
 
 const HomePage = PAGES.home.component
 const NewsPage = PAGES.news.component
@@ -90,6 +91,11 @@ export default function App() {
 
   return (
     <ErrorBoundary>
+      {isNative && (
+        <Suspense fallback={null}>
+          <AppUpdateGate />
+        </Suspense>
+      )}
       {isNative && <NativePushBridge />}
       <Suspense fallback={<PageLoader label="در حال بارگذاری صفحه…" />}>
         <Routes>

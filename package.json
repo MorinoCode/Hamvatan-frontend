@@ -8,7 +8,7 @@
     "build": "npm run build:client && npm run build:ssr && node scripts/check-budget.mjs",
     "build:client": "vite build",
     "build:ssr": "vite build --ssr src/entry-server.tsx --outDir dist-ssr",
-    "build:app": "vite build --config vite.config.app.ts",
+    "build:app": "vite build --config vite.config.app.ts --mode app",
     "cap:sync": "npm run build:app && npx cap sync",
     "start": "node server/origin.mjs",
     "check:origin": "node server/verify-origin.mjs",
