@@ -78,6 +78,7 @@ export default function AppUpdateGate() {
     setAppGateHandler((notice) => setGateNotice(notice))
     void checkConfig()
 
+    let disposed = false
     let removeStateListener = () => {}
     let removeUrlListener = () => {}
 
@@ -86,6 +87,10 @@ export default function AppUpdateGate() {
         const stateHandle = await App.addListener('appStateChange', ({ isActive }) => {
           if (isActive) void checkConfig()
         })
+        if (disposed) {
+          void stateHandle.remove()
+          return
+        }
         removeStateListener = () => {
           void stateHandle.remove()
         }
@@ -94,6 +99,10 @@ export default function AppUpdateGate() {
           const internalPath = extractDeepLinkPath(url)
           if (internalPath) navigate(internalPath)
         })
+        if (disposed) {
+          void urlHandle.remove()
+          return
+        }
         removeUrlListener = () => {
           void urlHandle.remove()
         }
@@ -103,6 +112,7 @@ export default function AppUpdateGate() {
       })
 
     return () => {
+      disposed = true
       setNativeHeadersProvider(null)
       setAppGateHandler(null)
       removeStateListener()

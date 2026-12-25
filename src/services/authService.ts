@@ -38,10 +38,6 @@ export interface TwoFactorVerifyPayload {
   code: string
 }
 
-export interface TwoFactorEnablePayload {
-  code: string
-}
-
 export interface TwoFactorDisablePayload {
   password: string
   code: string

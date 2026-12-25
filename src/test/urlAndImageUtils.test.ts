@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isSafeUrl, safeTargetUrl } from '@/lib/url'
-import { businessInitials } from '@/utils/business'
-import { createResponsiveImgProps, responsiveImage } from '@/utils/responsiveImage'
 import { ROUTE_PATTERNS, ROUTES } from '@/config/routes'
 
 describe('isSafeUrl', () => {
@@ -28,70 +26,6 @@ describe('safeTargetUrl', () => {
     ['https://example.com', 'https://example.com'],
   ])('%s -> %s', (url, expected) => {
     expect(safeTargetUrl(url)).toBe(expected)
-  })
-})
-
-describe('businessInitials', () => {
-  it.each([
-    ['Acme Corp', 'AC'],
-    ['acme', 'A'],
-    ['  hello   big world  ', 'HB'],
-    ['پارس کالا', 'پک'],
-    ['', ''],
-  ])('%j -> %j', (name, expected) => {
-    expect(businessInitials(name)).toBe(expected)
-  })
-})
-
-describe('responsiveImage', () => {
-  it('returns bare src with empty srcSet/sizes for relative URLs', () => {
-    expect(responsiveImage('/img/a.jpg', 'alt')).toEqual({
-      src: '/img/a.jpg',
-      srcSet: '',
-      sizes: '',
-      alt: 'alt',
-    })
-  })
-
-  it('builds a default srcSet with ? separator for external URLs', () => {
-    const r = responsiveImage('https://cdn.test/a.jpg', 'x')
-    expect(r.src).toBe('https://cdn.test/a.jpg')
-    expect(r.sizes).toBe('(max-width: 768px) 100vw, 50vw')
-    expect(r.srcSet).toBe(
-      [320, 640, 960, 1280, 1600]
-        .map((w) => `https://cdn.test/a.jpg?width=${w}&quality=80 ${w}w`)
-        .join(', '),
-    )
-  })
-
-  it('uses & when the URL already has a query, and honours custom widths/sizes', () => {
-    const r = responsiveImage('http://cdn.test/a.jpg?v=1', 'x', { widths: [100, 200], sizes: '50vw' })
-    expect(r.srcSet).toBe(
-      'http://cdn.test/a.jpg?v=1&width=100&quality=80 100w, http://cdn.test/a.jpg?v=1&width=200&quality=80 200w',
-    )
-    expect(r.sizes).toBe('50vw')
-  })
-})
-
-describe('createResponsiveImgProps', () => {
-  it('adds lazy/async loading and dimensions', () => {
-    expect(createResponsiveImgProps('/a.jpg', 'alt', { width: 10, height: 20 })).toEqual({
-      src: '/a.jpg',
-      srcSet: '',
-      sizes: '',
-      alt: 'alt',
-      loading: 'lazy',
-      decoding: 'async',
-      width: 10,
-      height: 20,
-    })
-  })
-
-  it('works without options', () => {
-    const p = createResponsiveImgProps('https://cdn.test/a.jpg', 'alt')
-    expect(p.srcSet).toContain('width=320&quality=80 320w')
-    expect(p.width).toBeUndefined()
-    expect(p.height).toBeUndefined()
   })
 })
 

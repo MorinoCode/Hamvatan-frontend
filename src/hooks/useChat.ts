@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { ApiError } from '@/services/apiClient'
 import {
   sendChatMessage,
   type ChatLanguage,
@@ -49,17 +50,19 @@ export function useChat({ greeting, initialSuggestions }: UseChatOptions) {
   const [suggestions, setSuggestions] = useState<ChatSuggestion[]>(initialSuggestions)
   const [pending, setPending] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   // قفل هم‌زمان: دو رویداد پشت‌سرهم (Enter و کلیک) نباید دو پیام بفرستند؛
   // state تا رندر بعدی به‌روز نمی‌شود، پس تصمیم با ref گرفته می‌شود.
   const sendingRef = useRef(false)
 
   const send = useCallback(
-    async (rawMessage: string) => {
+    async (rawMessage: string): Promise<boolean> => {
       const text = rawMessage.trim().slice(0, MAX_MESSAGE_LENGTH)
-      if (!text || sendingRef.current) return
+      if (!text || sendingRef.current) return false
 
       sendingRef.current = true
       setFailed(false)
+      setErrorMessage(null)
       setPending(true)
       setMessages((current) => [
         ...current,
@@ -79,9 +82,18 @@ export function useChat({ greeting, initialSuggestions }: UseChatOptions) {
           },
         ])
         setSuggestions(Array.isArray(reply.suggestions) ? reply.suggestions : [])
-      } catch {
-        // متن خطا در رابط کاربری به زبان جاری نمایش داده می‌شود.
+        return true
+      } catch (caught) {
+        // متن خطای نرخ/اعتبارسنجی سرور نمایش داده می‌شود؛ خطای شبکه به متن زبان جاری برمی‌گردد.
         setFailed(true)
+        if (
+          caught instanceof ApiError &&
+          (caught.status === 429 || caught.status === 422) &&
+          caught.message
+        ) {
+          setErrorMessage(caught.message)
+        }
+        return false
       } finally {
         sendingRef.current = false
         setPending(false)
@@ -90,5 +102,5 @@ export function useChat({ greeting, initialSuggestions }: UseChatOptions) {
     [],
   )
 
-  return { messages, language, suggestions, pending, failed, send }
+  return { messages, language, suggestions, pending, failed, errorMessage, send }
 }

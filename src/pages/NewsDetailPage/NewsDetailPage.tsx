@@ -95,7 +95,7 @@ export default function NewsDetailPage() {
   const movedTo = movedListingPath(error)
 
   if (movedTo) {
-    return <Navigate to={movedTo} replace />
+    return <Navigate to={locale === 'sv' ? `${movedTo}/sv` : movedTo} replace />
   }
 
   if (isLoading) return <PageLoader label="در حال دریافت خبر…" />

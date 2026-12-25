@@ -418,7 +418,8 @@ export async function prefetchRoute(
   }
 
   if (pathname === '/jobs') {
-    const params = listQuery(search)
+    const city = (search.get('city') ?? '').trim() || undefined
+    const params = { ...listQuery(search), ...(city ? { city } : {}) }
     await Promise.all([
       prefetch(queryClient, jobKeys.list(params), () => fetchJobs(params)),
       prefetchAds(queryClient),
@@ -443,7 +444,8 @@ export async function prefetchRoute(
   }
 
   if (pathname === '/classifieds') {
-    const params = listQuery(search)
+    const city = (search.get('city') ?? '').trim() || undefined
+    const params = { ...listQuery(search), ...(city ? { city } : {}) }
     await Promise.all([
       prefetch(queryClient, classifiedKeys.list(params), () => fetchClassifieds(params)),
       prefetchAds(queryClient),

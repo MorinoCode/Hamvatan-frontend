@@ -552,7 +552,14 @@ export default function PostAdPage() {
                   id="priceType"
                   label="نوع قیمت"
                   value={values.priceType as ListingPriceType}
-                  onChange={(event) => setValue('priceType', event.target.value as ListingPriceType)}
+                  onChange={(event) => {
+                    const nextType = event.target.value as ListingPriceType
+                    setValue('priceType', nextType)
+                    if (nextType === 'free' || nextType === 'negotiable') {
+                      setValue('priceAmount', '')
+                    }
+                  }}
+                  error={fieldErrors.priceType}
                   required
                 >
                   <option value="fixed">قیمت ثابت</option>
@@ -565,6 +572,7 @@ export default function PostAdPage() {
                   label="مبلغ (کرون)"
                   type="text"
                   inputMode="numeric"
+                  disabled={values.priceType === 'free' || values.priceType === 'negotiable'}
                   value={values.priceAmount}
                   onChange={(event) => setValue('priceAmount', event.target.value)}
                   error={fieldErrors.priceAmount}

@@ -29,7 +29,7 @@ interface ChatPanelProps {
 export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const [draft, setDraft] = useState('')
   const initialCopy = CHAT_COPY.fa
-  const { messages, language, suggestions, pending, failed, send } = useChat({
+  const { messages, language, suggestions, pending, failed, errorMessage, send } = useChat({
     greeting: initialCopy.greeting,
     initialSuggestions: initialCopy.suggestions,
   })
@@ -51,8 +51,11 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
   const submit = (event?: FormEvent) => {
     event?.preventDefault()
     if (!isSendable(draft) || pending) return
-    void send(draft)
+    const text = draft
     setDraft('')
+    void Promise.resolve(send(text)).then((ok) => {
+      if (ok === false) setDraft((prev) => prev || text)
+    })
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -64,8 +67,10 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
     // هنوز به‌روز نشده باشد (تایپ سریع یا ورودی خودکار).
     const value = event.currentTarget.value
     if (!isSendable(value) || pending) return
-    void send(value)
     setDraft('')
+    void Promise.resolve(send(value)).then((ok) => {
+      if (ok === false) setDraft((prev) => prev || value)
+    })
   }
 
   return (
@@ -137,7 +142,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
 
         {failed && (
           <p className="chat__status chat__status--error" role="alert">
-            {copy.error}
+            {errorMessage || copy.error}
           </p>
         )}
       </div>

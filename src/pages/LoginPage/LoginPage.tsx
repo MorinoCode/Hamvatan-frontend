@@ -2,7 +2,7 @@ import './LoginPage.css'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
-import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
 import { useAuth, useLogin, useVerifyTwoFactor, getFieldErrors } from '@/hooks/useAuth'
 import { safeRedirectTarget } from '@/lib/safeRedirect'
@@ -15,7 +15,7 @@ interface LocationState {
 }
 
 export default function LoginPage() {
-  useDocumentTitle('ورود به سایت')
+  usePageHead({ title: 'ورود به سایت', description: 'ورود به حساب کاربری هم‌وطن.', path: null, noindex: true })
 
   const { user, isLoading } = useAuth()
   const login = useLogin()

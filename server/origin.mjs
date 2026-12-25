@@ -1176,6 +1176,8 @@ function upstreamHeaders(req) {
     'x-csrf-token',
     'x-requested-with',
     'x-ingest-key',
+    'x-app-platform',
+    'x-app-version',
     'if-none-match',
   ]) {
     if (req.headers[name]) headers[name] = req.headers[name]

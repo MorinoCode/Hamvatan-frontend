@@ -49,7 +49,7 @@
   padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface-50);
+  background: var(--surface-muted);
 }
 
 .report-content__head {
