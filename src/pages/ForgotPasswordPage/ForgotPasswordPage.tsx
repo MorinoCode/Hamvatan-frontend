@@ -1,7 +1,7 @@
 import './ForgotPasswordPage.css'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
 import { forgotPassword } from '@/services/authService'
 import FormAlert from '@/components/FormAlert/FormAlert'
@@ -9,7 +9,7 @@ import FormField from '@/components/FormField/FormField'
 import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 
 export default function ForgotPasswordPage() {
-  useDocumentTitle('فراموشی رمز عبور')
+  usePageHead({ title: 'فراموشی رمز عبور', description: 'بازیابی رمز عبور حساب هم‌وطن.', path: null, noindex: true })
 
   const navigate = useNavigate()
   const [email, setEmail] = useState('')

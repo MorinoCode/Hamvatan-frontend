@@ -57,8 +57,8 @@ export function updatePushPreferences(payload: {
 }
 
 export function unsubscribePush(payload: {
-  subscriptionId?: string
-  manageSecret?: string
+  subscriptionId: string
+  manageSecret: string
   platform?: PushPlatform
   deviceToken?: string
 }): Promise<{ deactivated: boolean }> {

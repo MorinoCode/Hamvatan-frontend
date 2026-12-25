@@ -34,18 +34,6 @@ export interface TaxonomyLocation {
   label: string
 }
 
-export interface TaxonomyResponse {
-  categories: TaxonomyCategory[]
-  locations: TaxonomyLocation[]
-}
-
-export interface TaxonomyAllResponse {
-  classifieds: { categories: TaxonomyCategory[] }
-  jobs: { categories: TaxonomyCategory[] }
-  businesses: { categories: TaxonomyCategory[] }
-  locations: TaxonomyLocation[]
-}
-
 export type TaxonomyKind = 'classifieds' | 'jobs' | 'businesses'
 
 /**

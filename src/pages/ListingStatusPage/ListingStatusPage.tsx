@@ -201,7 +201,11 @@ export default function ListingStatusPage() {
   })
 
   useEffect(() => {
-    if (!kindIsValid || !token) return
+    if (!kindIsValid) return
+    if (!token) {
+      setError('نشانی پیگیری آگهی پیدا نشد؛ لطفاً از لینک رسید ثبت آگهی دوباره وارد شوید.')
+      return
+    }
 
     // با عوض شدن توکن/خروج از صفحه، درخواست قبلی واقعاً قطع می‌شود.
     const controller = new AbortController()
@@ -238,6 +242,9 @@ export default function ListingStatusPage() {
       setEditing(false)
       setMessage(success)
     } catch (caught) {
+      if (caught instanceof ApiError && caught.fields && Object.keys(caught.fields).length > 0) {
+        setFieldErrors(caught.fields)
+      }
       setActionError(
         caught instanceof ApiError && caught.message
           ? caught.message
@@ -276,6 +283,9 @@ export default function ListingStatusPage() {
       setToken(newToken)
       setMessage('لینک مدیریت جدید صادر شد. این لینک نیز تا ۳۰ روز معتبر است.')
     } catch (caught) {
+      if (caught instanceof ApiError && caught.fields && Object.keys(caught.fields).length > 0) {
+        setFieldErrors(caught.fields)
+      }
       setActionError(
         caught instanceof ApiError && caught.message
           ? caught.message
@@ -628,7 +638,13 @@ export default function ListingStatusPage() {
               <Field label="نوع قیمت" error={fieldErrors.priceType}>
                 <select
                   value={draft.priceType}
-                  onChange={(event) => update('priceType', event.target.value)}
+                  onChange={(event) => {
+                    const nextType = event.target.value
+                    update('priceType', nextType)
+                    if (nextType === 'free' || nextType === 'negotiable') {
+                      update('priceAmount', '')
+                    }
+                  }}
                 >
                   <option value="fixed">مبلغ ثابت</option>
                   <option value="per_month">ماهانه</option>
@@ -640,6 +656,7 @@ export default function ListingStatusPage() {
                 <input
                   inputMode="numeric"
                   dir="ltr"
+                  disabled={draft.priceType === 'free' || draft.priceType === 'negotiable'}
                   value={draft.priceAmount}
                   onChange={(event) => update('priceAmount', event.target.value)}
                 />

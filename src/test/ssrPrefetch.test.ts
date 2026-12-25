@@ -485,4 +485,12 @@ describe('prefetch resilience', () => {
     await vi.advanceTimersByTimeAsync(1600)
     await expect(pending).resolves.toMatchObject({ meta: expect.any(Object) })
   })
+
+  it('پارامتر city را روی /jobs و /classifieds در SSR پیش‌واکشی می‌کند', async () => {
+    await prefetchRoute(client, '/jobs?city=stockholm&category=it')
+    expect(fetchJobs).toHaveBeenCalledWith(expect.objectContaining({ city: 'stockholm', category: 'it' }))
+
+    await prefetchRoute(client, '/classifieds?city=goteborg')
+    expect(fetchClassifieds).toHaveBeenCalledWith(expect.objectContaining({ city: 'goteborg' }))
+  })
 })

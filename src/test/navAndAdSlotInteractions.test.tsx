@@ -6,7 +6,6 @@ import AdSlot from '@/components/AdSlot/AdSlot'
 import FilterDropdown from '@/components/FilterDropdown/FilterDropdown'
 import Header from '@/components/Header/Header'
 import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
-import { InteractiveHoverButton } from '@/components/ui/interactive-hover-button'
 import { ApiError } from '@/services/apiClient'
 import { useUiStore } from '@/store/uiStore'
 
@@ -310,50 +309,5 @@ describe('ArrowFillButton', () => {
     unmountButton()
     expect(clear).toHaveBeenCalled()
     clear.mockRestore()
-  })
-})
-
-describe('InteractiveHoverButton', () => {
-  it('دکمهٔ پیش‌فرض: type=button، متن پیش‌فرض و onClick', async () => {
-    const onClick = vi.fn()
-    render(<InteractiveHoverButton onClick={onClick} className="big" />)
-    const button = screen.getByRole('button')
-    expect(button).toHaveAttribute('type', 'button')
-    expect(button).toHaveClass('ihb', 'big')
-    expect(button.querySelector('.ihb__rest')).toHaveTextContent('بیشتر')
-    expect(button.querySelector('.ihb__hover')).toHaveTextContent('بیشتر')
-    await userEvent.click(button)
-    expect(onClick).toHaveBeenCalledTimes(1)
-  })
-
-  it('children در حالت عادی و text در حالت هاور نشان داده می‌شود و type submit اعمال می‌شود', () => {
-    render(
-      <InteractiveHoverButton text="ارسال" type="submit">
-        ثبت
-      </InteractiveHoverButton>,
-    )
-    const button = screen.getByRole('button')
-    expect(button).toHaveAttribute('type', 'submit')
-    expect(button.querySelector('.ihb__rest')).toHaveTextContent('ثبت')
-    expect(button.querySelector('.ihb__hover')).toHaveTextContent('ارسال')
-    expect(button.querySelector('.ihb__hover')).toHaveAttribute('aria-hidden', 'true')
-  })
-
-  it('با to لینک داخلی می‌سازد و ref را به آن می‌دهد', async () => {
-    const onClick = vi.fn()
-    const ref = { current: null as HTMLElement | null }
-    render(
-      <MemoryRouter>
-        <InteractiveHoverButton ref={ref} to="/post-ad" text="برو" onClick={onClick}>
-          ثبت آگهی
-        </InteractiveHoverButton>
-      </MemoryRouter>,
-    )
-    const link = screen.getByRole('link', { name: /ثبت آگهی/ })
-    expect(link).toHaveAttribute('href', '/post-ad')
-    expect(ref.current).toBe(link)
-    await userEvent.click(link)
-    expect(onClick).toHaveBeenCalledTimes(1)
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })

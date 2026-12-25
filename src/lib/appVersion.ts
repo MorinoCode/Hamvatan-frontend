@@ -72,8 +72,15 @@ export async function readNativeAppInfo(): Promise<{
   try {
     const { App } = await import('@capacitor/app')
     const info = await App.getInfo()
-    if (/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(info.version)) {
-      version = info.version
+    const raw = String(info.version ?? '').trim()
+    const fullMatch = raw.match(/^(\d{1,5}\.\d{1,5}\.\d{1,5})(?:[-+].*)?$/)
+    const shortMatch = !fullMatch ? raw.match(/^(\d{1,5}\.\d{1,5})$/) : null
+    if (fullMatch) {
+      version = fullMatch[1]
+    } else if (shortMatch) {
+      version = `${shortMatch[1]}.0`
+    } else if (raw) {
+      version = raw
     }
   } catch {
     // در محیط مرورگر یا شبیه‌ساز بدون پلاگین native، نسخه اختیاری است.
