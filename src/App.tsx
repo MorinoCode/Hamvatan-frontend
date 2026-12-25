@@ -6,6 +6,7 @@ import PageLoader from '@/components/PageLoader/PageLoader'
 import { PAGES } from '@/config/pages'
 import { ROUTE_PATTERNS } from '@/config/routes'
 import type { ForegroundNotice } from '@/lib/pushClient'
+import { setNativeHeadersProvider } from '@/services/apiClient'
 import { useUiStore } from '@/store/uiStore'
 import RequireAuth from '@/components/RequireAuth/RequireAuth'
 import RequireGuest from '@/components/RequireGuest/RequireGuest'
@@ -42,16 +43,21 @@ function NativePushBridge() {
   const [foregroundNotice, setForegroundNotice] = useState<ForegroundNotice | null>(null)
 
   useEffect(() => {
+    let disposed = false
     let cleanup = () => {}
     void import('@/lib/pushClient').then(({ setupNativePushListeners }) =>
       setupNativePushListeners(
         (path) => navigate(path),
         (notice) => setForegroundNotice(notice),
       ).then((fn) => {
-        cleanup = fn
+        if (disposed) fn()
+        else cleanup = fn
       }),
     )
-    return () => cleanup()
+    return () => {
+      disposed = true
+      cleanup()
+    }
   }, [navigate])
 
   if (!foregroundNotice) return null
@@ -88,6 +94,14 @@ export default function App() {
     Boolean(
       (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
     )
+  if (isNative) {
+    const capPlatform = (
+      window as { Capacitor?: { getPlatform?: () => string } }
+    ).Capacitor?.getPlatform?.()
+    if (capPlatform === 'ios' || capPlatform === 'android') {
+      setNativeHeadersProvider(() => ({ 'X-App-Platform': capPlatform }))
+    }
+  }
 
   return (
     <ErrorBoundary>

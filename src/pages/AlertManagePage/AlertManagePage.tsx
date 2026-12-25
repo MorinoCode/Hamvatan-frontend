@@ -36,6 +36,9 @@ export default function AlertManagePage() {
   const [unsubscribed, setUnsubscribed] = useState(false)
 
   useEffect(() => {
+    setAlert(null)
+    setError('')
+    setUnsubscribed(false)
     const controller = new AbortController()
     fetchSavedAlert(token, { signal: controller.signal })
       .then((result) => setAlert(result))

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { ApiError } from '@/services/apiClient'
+import './DetailErrorBoundary.css'
 
 interface DetailErrorBoundaryProps {
   error: Error | null
@@ -32,7 +33,6 @@ export default function DetailErrorBoundary({
 
   const isNotFound = apiError !== null && (apiError.status === 404 || apiError.status === 410)
   const isRateLimit = apiError !== null && apiError.status === 429
-  const isServerError = apiError !== null && apiError.status !== undefined && apiError.status >= 500
 
   const statusMessage = useMemo(() => {
     if (apiError !== null) {
@@ -77,12 +77,17 @@ export default function DetailErrorBoundary({
 
   const fields = apiError !== null ? (apiError.fields as Record<string, string> ?? {}) : {}
 
-  const actionLabel = isRateLimit || isServerError ? 'تلاش دوباره' : 'بازگشت'
+  const actionLabel = onNotFound && isNotFound ? 'بازگشت' : 'تلاش دوباره'
+
+  useEffect(() => {
+    if (isError && !isPlaceholderData && isNotFound && onNotFound) {
+      onNotFound()
+    }
+  }, [isError, isPlaceholderData, isNotFound, onNotFound])
 
   if (!isError || isPlaceholderData) return children ?? null
 
   if (isNotFound && onNotFound) {
-    onNotFound()
     return null
   }
 

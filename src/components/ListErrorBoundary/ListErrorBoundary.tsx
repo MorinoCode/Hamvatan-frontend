@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { ApiError } from '@/services/apiClient'
+import './ListErrorBoundary.css'
 
 interface ListErrorBoundaryProps {
   error: Error | null
@@ -109,7 +110,7 @@ export default function ListErrorBoundary({
         {isInvalidCursor && onResetFilters && showResetFilters && (
           <button
             type="button"
-            className="btn btn--secondary"
+            className="btn btn--ghost"
             onClick={onResetFilters}
           >
             بازنشانی فیلترها

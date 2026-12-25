@@ -163,7 +163,7 @@ describe('ListingStatusPage edges', () => {
 
   it('does not query the API when neither the URL nor storage has a token', async () => {
     renderListing('/post-ad/status/job')
-    await waitFor(() => expect(screen.getByText('در حال دریافت وضعیت…')).toBeInTheDocument())
+    expect(await screen.findByText(/نشانی پیگیری آگهی پیدا نشد/)).toBeInTheDocument()
     expect(m.fetchListingStatus).not.toHaveBeenCalled()
   })
 
@@ -172,7 +172,7 @@ describe('ListingStatusPage edges', () => {
       throw new Error('SecurityError')
     })
     renderListing('/post-ad/status/job')
-    await waitFor(() => expect(screen.getByText('در حال دریافت وضعیت…')).toBeInTheDocument())
+    expect(await screen.findByText(/نشانی پیگیری آگهی پیدا نشد/)).toBeInTheDocument()
     expect(m.fetchListingStatus).not.toHaveBeenCalled()
   })
 

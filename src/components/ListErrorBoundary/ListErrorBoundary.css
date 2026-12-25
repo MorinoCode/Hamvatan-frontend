@@ -4,23 +4,23 @@
   align-items: center;
   padding: var(--space-8) var(--space-4);
   text-align: center;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   gap: var(--space-4);
 }
 
 .list-error-boundary__title {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: 1.125rem;
   font-weight: 600;
-  color: var(--color-text);
+  color: var(--text-900);
 }
 
 .list-error-boundary__desc {
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-base);
+  color: var(--text-500);
+  font-size: 1rem;
   line-height: 1.6;
 }
 
@@ -39,10 +39,10 @@
 
 .list-error-boundary__fields li {
   padding: var(--space-2) var(--space-3);
-  background: var(--color-error-bg);
-  border-radius: var(--radius);
-  font-size: var(--text-sm);
-  color: var(--color-error);
+  background: var(--danger-50);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  color: var(--danger-600);
 }
 
 .list-error-boundary__actions {
@@ -55,11 +55,12 @@
 
 .list-error-boundary__rate-limit {
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-warning);
-  background: var(--color-warning-bg);
+  font-size: 0.875rem;
+  color: var(--accent-700);
+  background: var(--surface-muted);
+  border: 1px solid var(--accent-500);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   width: 100%;
   max-width: 400px;
   text-align: center;

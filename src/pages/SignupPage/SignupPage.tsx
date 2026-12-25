@@ -1,7 +1,7 @@
 import './SignupPage.css'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
 import { useSignup, getFieldErrors } from '@/hooks/useAuth'
 import FormAlert from '@/components/FormAlert/FormAlert'
@@ -10,7 +10,7 @@ import PasswordField from '@/components/PasswordField/PasswordField'
 import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 
 export default function SignupPage() {
-  useDocumentTitle('ثبت‌نام')
+  usePageHead({ title: 'ثبت‌نام', description: 'ساخت حساب کاربری در هم‌وطن.', path: null, noindex: true })
 
   const signup = useSignup()
   const navigate = useNavigate()
