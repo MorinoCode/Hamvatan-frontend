@@ -2,3 +2,8 @@
 picture.responsive-image {
   display: contents;
 }
+
+/* تگ‌های <source> داخل display:contents نباید در flex/grid به‌عنوان فرزند و فاصله‌ساز حساب شوند. */
+picture.responsive-image > source {
+  display: none;
+}

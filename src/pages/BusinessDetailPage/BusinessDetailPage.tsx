@@ -83,9 +83,9 @@ export default function BusinessDetailPage() {
           description="ممکن است آدرس اشتباه باشد یا پروفایل هنوز منتشر نشده باشد."
         />
         <div className="business-detail__back">
-          <Link to={ROUTE_PATTERNS.businesses} className="btn btn--ghost">
+          <ArrowFillButton to={ROUTE_PATTERNS.businesses}>
             بازگشت به فهرست کسب‌وکارها
-          </Link>
+          </ArrowFillButton>
         </div>
       </div>
     )
@@ -110,16 +110,17 @@ export default function BusinessDetailPage() {
         lead={business.tagline || undefined}
         media={
           business.logoUrl ? (
-            <ResponsiveImage
-              className="business-detail__logo"
-              src={business.logoUrl}
-              alt=""
-              width={80}
-              height={80}
-              sizes="80px"
-              ladder={LOGO_WIDTHS}
-              loading="eager"
-            />
+            <span className="business-detail__logo">
+              <ResponsiveImage
+                src={business.logoUrl}
+                alt=""
+                width={80}
+                height={80}
+                sizes="80px"
+                ladder={LOGO_WIDTHS}
+                loading="eager"
+              />
+            </span>
           ) : (
             // بدون لوگو: آیکون فروشگاه (حروف اول فارسی به هم می‌چسبیدند).
             <span className="business-detail__avatar" aria-hidden="true">
@@ -183,7 +184,7 @@ export default function BusinessDetailPage() {
         ]}
         aside={
           // بازگشت به فهرست بالای صفحه و روبه‌روی تیتر، مثل بقیهٔ صفحه‌های جزئیات
-          <ArrowFillButton to={ROUTE_PATTERNS.businesses} tone="light" className="business-detail__back-link">
+          <ArrowFillButton to={ROUTE_PATTERNS.businesses} className="business-detail__back-link">
             بازگشت به کسب‌وکارها
           </ArrowFillButton>
         }

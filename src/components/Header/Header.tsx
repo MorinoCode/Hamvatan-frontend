@@ -2,6 +2,8 @@ import { Link, NavLink, type NavLinkRenderProps, useLocation } from 'react-route
 import { Bell } from 'lucide-react'
 import { ROUTE_PATTERNS } from '@/config/routes'
 import { BRAND_WORDMARK, BrandMark } from '@/components/BrandLogo/BrandLogo'
+import RobotAvatar from '@/components/ChatWidget/RobotAvatar'
+import { CHAT_COPY } from '@/components/ChatWidget/chatCopy'
 import { useUiStore } from '@/store/uiStore'
 import { useEffect, useRef } from 'react'
 import './Header.css'
@@ -25,6 +27,8 @@ export default function Header() {
   const isMobileMenuOpen = useUiStore((state) => state.isMobileMenuOpen)
   const toggleMobileMenu = useUiStore((state) => state.toggleMobileMenu)
   const closeMobileMenu = useUiStore((state) => state.closeMobileMenu)
+  const isChatOpen = useUiStore((state) => state.isChatOpen)
+  const toggleChat = useUiStore((state) => state.toggleChat)
   const openPushModal = useUiStore((state) => state.openPushModal)
   const { pathname } = useLocation()
   const burgerRef = useRef<HTMLButtonElement>(null)
@@ -80,6 +84,19 @@ export default function Header() {
         </nav>
 
         <div className="header__actions">
+          <button
+            type="button"
+            className="header__chat-btn"
+            aria-label={CHAT_COPY.fa.open}
+            aria-expanded={isChatOpen}
+            title={CHAT_COPY.fa.agent}
+            onClick={() => {
+              closeMobileMenu()
+              toggleChat()
+            }}
+          >
+            <RobotAvatar size={28} />
+          </button>
           <button
             type="button"
             className="header__bell"

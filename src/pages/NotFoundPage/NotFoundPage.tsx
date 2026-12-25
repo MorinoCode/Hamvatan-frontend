@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
 import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { NEWS_CATEGORIES } from '@/constants/categories'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -71,9 +72,9 @@ export default function NotFoundPage() {
         ))}
       </nav>
 
-      <Link to={ROUTE_PATTERNS.home} className="btn btn--ghost">
+      <ArrowFillButton to={ROUTE_PATTERNS.home}>
         بازگشت به صفحه اصلی
-      </Link>
+      </ArrowFillButton>
     </div>
   )
 }

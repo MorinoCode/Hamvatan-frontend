@@ -47,23 +47,6 @@
   font-size: 0.95rem;
 }
 
-.news-detail__related-hub {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--brand-50);
-  color: var(--brand-600);
-  font-size: 0.85rem;
-  font-weight: 700;
-  transition: background 0.15s ease;
-}
-
-.news-detail__related-hub:hover {
-  background: #e0eaf4;
-}
-
 /* برچسب دسته = لینک hub موضوع؛ ظاهر badge دست‌نخورده می‌ماند و فقط
    قابل‌کلیک می‌شود. */
 .news-detail__category-link {
@@ -121,8 +104,21 @@
 
 /* لینک‌های متنی خبر در موبایل هدف لمسی ۴۰px می‌گیرند. */
 @media (max-width: 860px) {
-  .news-detail__related-hub,
   .news-detail__locale-link {
     min-height: 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  .news-detail__header-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .news-detail__locale-link {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    white-space: nowrap;
   }
 }

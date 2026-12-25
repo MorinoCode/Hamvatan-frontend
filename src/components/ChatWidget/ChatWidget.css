@@ -95,13 +95,15 @@
   }
 }
 
-@media (max-width: 520px) {
+/* در موبایل دکمهٔ شناور پنهان است تا روی کارت‌ها و نوار پایین قرار نگیرد؛
+   دستیار از آیکون کنار زنگ در هدر باز می‌شود و پنلش بالای نوار شیشه‌ای می‌نشیند. */
+@media (max-width: 860px) {
   .chat {
-    inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    inset-block-end: calc(86px + env(safe-area-inset-bottom, 0px));
     inset-inline-end: var(--space-3);
   }
 
-  .chat__launcher-label {
+  .chat__launcher {
     display: none;
   }
 }

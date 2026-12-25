@@ -60,9 +60,19 @@
   background: var(--border);
 }
 
-.steps-card__list li:last-child::before {
+.steps-card__list li:nth-child(1)::before {
+  background: var(--brand-700);
+  color: #ffffff;
+}
+
+.steps-card__list li:nth-child(2)::before {
   background: var(--accent-500);
   color: var(--brand-900);
+}
+
+.steps-card__list li:nth-child(3)::before {
+  background: var(--success-600);
+  color: #ffffff;
 }
 
 .steps-card__list strong {

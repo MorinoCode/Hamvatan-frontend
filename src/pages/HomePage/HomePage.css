@@ -60,7 +60,9 @@
 
 @media (max-width: 480px) {
   .home__hubs-list {
-    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 20px;
   }
 }
 

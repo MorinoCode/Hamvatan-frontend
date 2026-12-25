@@ -30,3 +30,42 @@
   border-radius: 999px;
   background: linear-gradient(var(--accent-500) 0 50%, var(--brand-500) 50% 100%);
 }
+
+@media (max-width: 640px) {
+  .related-section__head {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .related-section__title {
+    font-size: clamp(0.95rem, 4.2vw, 1.1rem);
+    white-space: nowrap;
+  }
+
+  .related-section__head .afb {
+    --afb-circle: 22px;
+    --afb-end: 4px;
+    height: 32px;
+    padding-inline: 11px calc(var(--afb-circle) + var(--afb-end) + 7px);
+    font-size: 0.72rem;
+  }
+
+  .related-section__head .afb__label--fill {
+    padding-inline: 11px calc(var(--afb-circle) + var(--afb-end) + 7px);
+  }
+
+  .related-section__head .afb__circle svg {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+@media (max-width: 390px) {
+  .related-section__head {
+    flex-wrap: wrap;
+  }
+
+  .related-section__head .afb {
+    font-size: 0.68rem;
+  }
+}

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useUiStore } from '@/store/uiStore'
 import RobotAvatar from './RobotAvatar'
 import { CHAT_COPY } from './chatCopy'
 import './ChatWidget.css'
@@ -15,28 +16,40 @@ const loadPanel = () => {
 }
 
 /**
- * دکمهٔ شناور دستیار سایت در همهٔ مسیرها (در `Layout` نصب می‌شود).
+ * دستیار سایت در همهٔ مسیرها (در `Layout` نصب می‌شود).
  *
  * تقسیم عمدی است: دکمه سبک و در چانک اولیه می‌ماند تا FCP/LCP صفحه به چت
- * گره نخورد، و پنل تنبل است. بعد از اولین باز شدن، پنل در DOM می‌ماند و فقط
- * با `hidden` پنهان می‌شود تا پیام‌ها با بستن/باز کردن از دست نروند.
+ * گره نخورد، و پنل تنبل است. در دسکتاپ دکمهٔ شناور پایین صفحه و در موبایل
+ * دکمهٔ هدر کنار آیکون نوتیفیکیشن همان وضعیت `isChatOpen` را کنترل می‌کنند.
+ * بعد از اولین باز شدن، پنل در DOM می‌ماند و فقط با `hidden` پنهان می‌شود
+ * تا پیام‌ها با بستن/باز کردن از دست نروند.
  */
 export default function ChatWidget() {
-  const [open, setOpen] = useState(false)
+  const open = useUiStore((state) => state.isChatOpen)
+  const openChat = useUiStore((state) => state.openChat)
+  const closeChat = useUiStore((state) => state.closeChat)
   // تا اولین باز شدن، پنل اصلاً mount نمی‌شود (و چانکش دانلود نمی‌شود).
   const [mounted, setMounted] = useState(false)
   const launcherRef = useRef<HTMLButtonElement>(null)
   const copy = CHAT_COPY.fa
 
+  // اگر چت از دکمهٔ هدر موبایل باز شود هم پنل تنبل mount و لود می‌شود.
+  useEffect(() => {
+    if (open) setMounted(true)
+  }, [open])
+
+  // پاک‌سازی هنگام unmount تا در تست‌های مستقل وضعیت باز نماند.
+  useEffect(() => () => closeChat(), [closeChat])
+
   // پنل بسته‌شده پنهان می‌شود و فوکوس، که داخل پنل بود، به body می‌رود؛
-  // پس بعد از بسته شدن (Escape یا ×) فوکوس را به دکمهٔ شناور برمی‌گردانیم.
+  // پس بعد از بسته شدن (Escape یا ×) فوکوس را به دکمهٔ شناور (اگر نمایش داده شود) برمی‌گردانیم.
   useEffect(() => {
     if (mounted && !open) launcherRef.current?.focus()
   }, [open, mounted])
 
   const openPanel = () => {
     setMounted(true)
-    setOpen(true)
+    openChat()
   }
 
   return (
@@ -62,7 +75,7 @@ export default function ChatWidget() {
 
       {mounted && (
         <Suspense fallback={null}>
-          <ChatPanel open={open} onClose={() => setOpen(false)} />
+          <ChatPanel open={open} onClose={closeChat} />
         </Suspense>
       )}
     </div>

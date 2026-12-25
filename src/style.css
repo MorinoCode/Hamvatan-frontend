@@ -304,7 +304,39 @@ button {
   color: var(--accent-700);
 }
 
+/* رنگ‌بندی هماهنگ با تم سایت برای برچسب نوع همکاری (با کنتراست WCAG AA) */
+.badge--job-full-time {
+  background: #eaf2f9;
+  color: var(--brand-700);
+  border: 1px solid #cfe0ef;
+}
+
+.badge--job-part-time {
+  background: #fdf4dd;
+  color: #78560c;
+  border: 1px solid #f3dfb0;
+}
+
+.badge--job-remote {
+  background: #e7f5ee;
+  color: #196741;
+  border: 1px solid #c6e8d7;
+}
+
+.badge--job-internship {
+  background: #f0effa;
+  color: #493d8b;
+  border: 1px solid #dcd8f4;
+}
+
+.badge--job-temporary {
+  background: #f1f5f9;
+  color: var(--text-700);
+  border: 1px solid #d7e0ea;
+}
+
 .card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -317,19 +349,20 @@ button {
 }
 
 /*
- * لینک نامرئی «کل کارت کلیک‌پذیر» (آگهی‌های کاری/متفرقه و کارت خبر).
+ * لینک نامرئی «کل کارت کلیک‌پذیر» (آگهی‌های کاری/متفرقه، کسب‌وکار و خبر).
  *
- * کارتِ میزبان position:relative است و این لایه کل قاب را می‌پوشاند، پس کلیک
- * روی هر جای کارت (نه فقط تیتر) به صفحهٔ جزئیات می‌رود. به‌طور پیش‌فرض پنهان
- * است و هر کارت فقط از ۹۰۱px به بالا آن را نشان می‌دهد؛ در موبایل لمس کارت
- * با اسکرول و لینک‌های داخل کارت تداخل نمی‌کند.
+ * کارتِ میزبان position:relative است و این لایه کل قاب را در دسکتاپ و موبایل
+ * می‌پوشاند، پس لمس یا کلیک روی هر جای کارت به صفحهٔ جزئیات می‌رود.
+ * لینک‌های ثانویهٔ داخل کارت (مثل برچسب دسته یا «مشاهده پروفایل») با z-index: 3
+ * مستقل باقی می‌مانند.
  */
 .card-hit-area {
-  display: none;
+  display: block;
   position: absolute;
   inset: 0;
   z-index: 2;
   border-radius: inherit;
+  touch-action: manipulation;
 }
 
 .card:hover {
@@ -523,6 +556,20 @@ button {
 }
 
 @media (max-width: 640px) {
+  .jobs-page__header,
+  .classifieds-page__header {
+    gap: var(--space-3);
+  }
+
+  .page-header__actions:has(> .btn--primary) {
+    width: 100%;
+  }
+
+  .page-header__actions > .btn--primary {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
   .push-trigger-btn {
     width: 44px;
     min-width: 44px;

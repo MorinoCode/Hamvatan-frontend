@@ -1,5 +1,5 @@
 import { MemoryRouter, Link, Route, Routes } from 'react-router-dom'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Layout from '@/components/Layout/Layout'
 
@@ -56,7 +56,8 @@ describe('مرز خطای هر مسیر', () => {
 
     expect(screen.getByText('مشکلی پیش آمد')).toBeInTheDocument()
     // قالب زنده است: هدر، لینک پرش و main سر جایشان هستند.
-    expect(screen.getByRole('link', { name: 'اخبار سوئد' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'ناوبری اصلی' })
+    expect(within(nav).getByRole('link', { name: 'اخبار سوئد' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'پرش به محتوای اصلی' })).toBeInTheDocument()
     expect(document.getElementById('main')).toBeInTheDocument()
   })
@@ -66,7 +67,8 @@ describe('مرز خطای هر مسیر', () => {
     fireEvent.click(screen.getByRole('link', { name: 'رفتن به صفحهٔ خراب' }))
     expect(screen.getByText('مشکلی پیش آمد')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('link', { name: 'اخبار سوئد' }))
+    const nav = screen.getByRole('navigation', { name: 'ناوبری اصلی' })
+    fireEvent.click(within(nav).getByRole('link', { name: 'اخبار سوئد' }))
 
     expect(screen.queryByText('مشکلی پیش آمد')).not.toBeInTheDocument()
     expect(screen.getByText('صفحهٔ اخبار')).toBeInTheDocument()
@@ -76,6 +78,7 @@ describe('مرز خطای هر مسیر', () => {
     ui('/boom')
 
     expect(screen.getByText('مشکلی پیش آمد')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'اخبار سوئد' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'ناوبری اصلی' })
+    expect(within(nav).getByRole('link', { name: 'اخبار سوئد' })).toBeInTheDocument()
   })
 })

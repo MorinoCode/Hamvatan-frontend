@@ -8,6 +8,22 @@
   margin-bottom: var(--space-5);
 }
 
+/* نوار گرادیانی عمودی کنار عنوان صفحهٔ تبلیغات، هماهنگ با تیترهای سایر بخش‌ها */
+.advertise .article-header__title {
+  padding-block-end: 0;
+  padding-inline-start: 14px;
+}
+
+.advertise .article-header__title::after {
+  inset-block-end: auto;
+  top: 0.22em;
+  bottom: 0.22em;
+  inset-inline-start: 0;
+  width: 4px;
+  height: auto;
+  background: linear-gradient(180deg, var(--accent-500), var(--brand-500));
+}
+
 .advertise__form {
   display: flex;
   flex-direction: column;

@@ -38,7 +38,9 @@ export default function JobCard({ job, highlight }: JobCardProps) {
             <HighlightText text={job.title} query={highlight} />
           </Link>
         </h3>
-        {typeLabel && <span className="badge badge--accent">{typeLabel}</span>}
+        {typeLabel && (
+          <span className={`badge badge--accent badge--job-${job.type}`}>{typeLabel}</span>
+        )}
       </div>
 
       <p className="job-card__company">{job.company}</p>

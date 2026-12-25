@@ -155,22 +155,44 @@
     inset: auto;
     left: auto;
     order: 1;
-    z-index: auto;
+    z-index: 0;
     flex: none;
     align-self: center;
     width: 100%;
     aspect-ratio: 4 / 3;
     margin-top: -8px;
-    -webkit-mask-image:
-      linear-gradient(to bottom, transparent 0%, #000 12%, #000 84%, transparent 100%),
-      linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to bottom, transparent 0%, #000 12%, #000 84%, transparent 100%),
-      linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    mask-composite: intersect;
+    overflow: hidden;
+    /* حذف mask-image/mask-composite از روی لایهٔ GPU ویدیو تا خط ۱پیکسلی پایین
+       در موبایل/DPR اعشاری هرگز نشت نکند. */
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
+  .home-hero__media::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    z-index: 2;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to bottom,
+        var(--surface-muted) 0%,
+        rgba(246, 248, 250, 0) 14%,
+        rgba(246, 248, 250, 0) 78%,
+        var(--surface-muted) 93%,
+        var(--surface-muted) 100%
+      ),
+      linear-gradient(
+        to right,
+        var(--surface-muted) 0%,
+        rgba(246, 248, 250, 0) 10%,
+        rgba(246, 248, 250, 0) 90%,
+        var(--surface-muted) 100%
+      );
+  }
+
+  .home-hero__media img,
   .home-hero__media video {
     position: absolute;
     inset: 0;

@@ -1,8 +1,9 @@
 import './PostAdPage.css'
 import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Briefcase, CheckCircle2, FileText, ImagePlus, Tag } from 'lucide-react'
+import { CheckCircle2, ImagePlus } from 'lucide-react'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
+import { ClassifiedsNavIcon, JobsNavIcon } from '@/components/BottomNav/NavIcons'
 import DetailLayout from '@/components/DetailLayout/DetailLayout'
 import FormSection from '@/components/FormSection/FormSection'
 import StepsCard from '@/components/StepsCard/StepsCard'
@@ -312,27 +313,35 @@ export default function PostAdPage() {
         lead="نوع آگهی را انتخاب کنید و فرم را کامل کنید. آگهی پس از تأیید مدیریت منتشر می‌شود."
       />
 
-      {/* انتخاب نوع آگهی: دو گزینهٔ هم‌اندازه مثل کنترل بخش‌بندی */}
+      {/* انتخاب نوع آگهی: دو گزینهٔ رنگی هم‌سبک کارت‌های صفحهٔ اصلی */}
       <div className="postad-kind" role="group" aria-label="نوع آگهی">
         <button
           type="button"
-          className={`postad-kind__option${kind === 'job' ? ' is-active' : ''}`}
+          className={`postad-kind__option postad-kind__option--job${kind === 'job' ? ' is-active' : ''}`}
           aria-pressed={kind === 'job'}
           onClick={() => setKind('job')}
         >
-          <Briefcase size={20} aria-hidden="true" />
-          <span className="postad-kind__label">آگهی کاری</span>
-          <span className="postad-kind__hint">استخدام و فرصت شغلی</span>
+          <span className="postad-kind__icon" aria-hidden="true">
+            <JobsNavIcon size={28} />
+          </span>
+          <span className="postad-kind__text">
+            <span className="postad-kind__label">آگهی کاری</span>
+            <span className="postad-kind__hint">استخدام و فرصت شغلی</span>
+          </span>
         </button>
         <button
           type="button"
-          className={`postad-kind__option${kind === 'classified' ? ' is-active' : ''}`}
+          className={`postad-kind__option postad-kind__option--classified${kind === 'classified' ? ' is-active' : ''}`}
           aria-pressed={kind === 'classified'}
           onClick={() => setKind('classified')}
         >
-          <Tag size={20} aria-hidden="true" />
-          <span className="postad-kind__label">آگهی متفرقه</span>
-          <span className="postad-kind__hint">خرید و فروش، مسکن و خدمات</span>
+          <span className="postad-kind__icon" aria-hidden="true">
+            <ClassifiedsNavIcon size={28} />
+          </span>
+          <span className="postad-kind__text">
+            <span className="postad-kind__label">آگهی متفرقه</span>
+            <span className="postad-kind__hint">خرید و فروش، مسکن و خدمات</span>
+          </span>
         </button>
       </div>
 
@@ -358,7 +367,6 @@ export default function PostAdPage() {
           <FormSection
             title="مشخصات اصلی"
             description="عنوان روشن و توضیح کامل، آگهی را زودتر به نتیجه می‌رساند."
-            icon={<FileText size={20} />}
           >
             <FormField
               id="title"
@@ -421,7 +429,6 @@ export default function PostAdPage() {
             <FormSection
               title="جزئیات آگهی کاری"
               description="کارفرما، نوع همکاری و راه درخواست."
-              icon={<Briefcase size={20} />}
             >
               <div className="form-grid">
                 <FormField
@@ -509,7 +516,6 @@ export default function PostAdPage() {
             <FormSection
               title="جزئیات آگهی متفرقه"
               description="راه تماس، قیمت و یک تصویر."
-              icon={<Tag size={20} />}
             >
               <FormField
                 id="contactName"

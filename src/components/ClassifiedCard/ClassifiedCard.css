@@ -91,17 +91,3 @@
     transform: none;
   }
 }
-
-/*
- * دسکتاپ: کل کارت یک هدف کلیک است، نه فقط تیتر (لینک نامرئی هم‌مقصد روی قاب).
- * زیر ۹۰۱px این لایه پنهان است تا لمس با اسکرول/محتوای کارت تداخل نکند.
- */
-@media (min-width: 901px) {
-  .classified-card {
-    position: relative;
-  }
-
-  .card-hit-area {
-    display: block;
-  }
-}

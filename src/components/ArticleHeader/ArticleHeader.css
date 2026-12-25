@@ -12,11 +12,38 @@
   gap: var(--space-3);
 }
 
+.article-header__top--eyebrow-row {
+  justify-content: flex-start;
+  gap: var(--space-2) var(--space-4);
+}
+
+.article-header__eyebrow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .article-header__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
+  color: var(--text-500);
+  font-size: 0.84rem;
+}
+
+.article-header__action-row {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+
+.article-header__meta-item--trailing {
   color: var(--text-500);
   font-size: 0.84rem;
 }
@@ -93,7 +120,119 @@
 }
 
 @media (max-width: 640px) {
+  .article-header {
+    gap: var(--space-3);
+  }
+
+  .article-header__top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  /* در صفحه‌هایی مثل خبر: دسته و دکمهٔ بازگشت در ردیف ۱ کنار هم، تاریخ/زمان مطالعه در ردیف ۲ تمام‌عرض */
+  .article-header__top--eyebrow-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'eyebrow aside'
+      'meta    meta';
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 8px;
+  }
+
+  .article-header__top--eyebrow-row .article-header__eyebrow {
+    grid-area: eyebrow;
+    min-width: 0;
+  }
+
+  .article-header__top--eyebrow-row .article-header__aside {
+    grid-area: aside;
+    justify-self: end;
+  }
+
+  .article-header__top--eyebrow-row .article-header__meta {
+    grid-area: meta;
+  }
+
+  .article-header__meta {
+    gap: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  .article-header__action-row {
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .article-header__meta-item--trailing {
+    min-width: 0;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .article-header__aside {
+    flex: none;
+    margin-inline-start: 0;
+  }
+
+  .article-header__aside .afb {
+    --afb-circle: 22px;
+    --afb-end: 4px;
+    height: 32px;
+    padding-inline: 11px calc(var(--afb-circle) + var(--afb-end) + 7px);
+    font-size: 0.72rem;
+  }
+
+  .article-header__aside .afb__label--fill {
+    padding-inline: 11px calc(var(--afb-circle) + var(--afb-end) + 7px);
+  }
+
+  .article-header__aside .afb__circle svg {
+    width: 11px;
+    height: 11px;
+  }
+
   .article-header__title-row {
     gap: var(--space-3);
+  }
+
+  .article-header__title {
+    padding-block-end: 10px;
+    font-size: clamp(1.22rem, 5.2vw, 1.5rem);
+    line-height: 1.4;
+  }
+
+  .article-header__title::after {
+    width: 56px;
+    height: 4px;
+  }
+
+  .article-header__lead {
+    font-size: 0.94rem;
+    line-height: 1.85;
+  }
+}
+
+@media (max-width: 360px) {
+  .article-header__meta-item--trailing {
+    font-size: 0.68rem;
+    gap: 4px;
+  }
+
+  .article-header__aside .afb {
+    --afb-circle: 20px;
+    --afb-end: 3px;
+    height: 28px;
+    padding-inline: 9px calc(var(--afb-circle) + var(--afb-end) + 6px);
+    font-size: 0.66rem;
+  }
+
+  .article-header__aside .afb__label--fill {
+    padding-inline: 9px calc(var(--afb-circle) + var(--afb-end) + 6px);
   }
 }

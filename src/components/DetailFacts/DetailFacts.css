@@ -54,20 +54,29 @@
 
 .detail-facts__text {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
   min-width: 0;
 }
 
 .detail-facts dt {
-  color: var(--text-400);
-  font-size: 0.76rem;
+  flex: 0 0 auto;
+  color: var(--text-500);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.detail-facts dt::after {
+  content: ':';
 }
 
 .detail-facts dd {
   margin: 0;
   color: var(--text-900);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
   overflow-wrap: anywhere;
 }

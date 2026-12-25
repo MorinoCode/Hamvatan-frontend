@@ -65,6 +65,24 @@
   outline-offset: 2px;
 }
 
+@media (max-width: 480px) {
+  .hub-card {
+    min-height: 72px;
+    padding: var(--space-3);
+    border-radius: 15px;
+  }
+
+  .hub-card__title {
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  .hub-card__hint {
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hub-card,
   .hub-card__hint {

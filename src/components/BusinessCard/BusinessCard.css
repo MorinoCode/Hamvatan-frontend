@@ -22,9 +22,17 @@
 }
 
 .business-card__logo {
-  object-fit: cover;
+  display: block;
+  overflow: hidden;
   border: 1px solid var(--border);
   background: var(--surface-muted);
+}
+
+.business-card__logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .business-card__avatar {

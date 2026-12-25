@@ -120,7 +120,7 @@ export default function ClassifiedDetailPage() {
         ]}
         aside={
           // بازگشت به فهرست بالای صفحه و روبه‌روی تیتر، مثل صفحهٔ خبر و آگهی کاری
-          <ArrowFillButton to={ROUTE_PATTERNS.classifieds} tone="light" className="classified-detail__back-link">
+          <ArrowFillButton to={ROUTE_PATTERNS.classifieds} className="classified-detail__back-link">
             بازگشت به آگهی‌ها
           </ArrowFillButton>
         }

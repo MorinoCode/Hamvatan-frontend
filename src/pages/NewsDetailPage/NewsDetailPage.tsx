@@ -1,5 +1,5 @@
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, Clock3, Languages } from 'lucide-react'
+import { CalendarDays, Clock3, Languages } from 'lucide-react'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
 import CompactNewsList from '@/components/CompactNewsList/CompactNewsList'
 import DetailLayout from '@/components/DetailLayout/DetailLayout'
@@ -123,9 +123,9 @@ export default function NewsDetailPage() {
           description="ممکن است آدرس اشتباه باشد یا خبر حذف شده باشد."
         />
         <div className="news-detail__back">
-          <Link to={ROUTE_PATTERNS.news} className="btn btn--ghost">
+          <ArrowFillButton to={ROUTE_PATTERNS.news}>
             بازگشت به فهرست اخبار
-          </Link>
+          </ArrowFillButton>
         </div>
       </div>
     )
@@ -185,7 +185,7 @@ export default function NewsDetailPage() {
                 {locale === 'sv' ? 'نسخهٔ فارسی' : 'Svensk version'}
               </Link>
             )}
-            <ArrowFillButton to={ROUTE_PATTERNS.news} tone="light" className="news-detail__back-link">
+            <ArrowFillButton to={ROUTE_PATTERNS.news} className="news-detail__back-link">
               همهٔ اخبار
             </ArrowFillButton>
           </div>
@@ -246,10 +246,9 @@ export default function NewsDetailPage() {
           title={relatedItems.length > 0 ? 'اخبار مرتبط' : 'تازه‌ترین اخبار'}
           action={
             categoryName && item.category ? (
-              <Link className="news-detail__related-hub" to={ROUTES.news(item.category)}>
+              <ArrowFillButton to={ROUTES.news(item.category)} className="news-detail__related-hub">
                 بیشتر از دستهٔ {categoryName}
-                <ArrowLeft size={16} aria-hidden="true" />
-              </Link>
+              </ArrowFillButton>
             ) : null
           }
         >

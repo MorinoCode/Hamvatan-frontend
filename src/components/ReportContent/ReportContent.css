@@ -4,9 +4,24 @@
   border-top: 1px dashed var(--border);
 }
 
-/* دکمهٔ «گزارش این محتوا» از ظاهر لینک زیرخط‌دار به دکمهٔ استاندارد سایت
-   (btn btn--ghost) تبدیل شد؛ اندازه/فونتش عیناً همان دکمه‌های کنارش است و
-   کلاس `report-content__toggle` فقط قلاب تست/استایل است. */
+/* دکمهٔ «گزارش این محتوا» همیشه قرمز با متن سفید تا به‌وضوح دیده شود. */
+.btn.report-content__toggle {
+  background: var(--danger-600, #b42318);
+  border-color: var(--danger-600, #b42318);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.btn.report-content__toggle:hover {
+  background: #912018;
+  border-color: #912018;
+  color: #ffffff;
+}
+
+.btn.report-content__toggle:focus-visible {
+  outline: 2px solid var(--danger-600, #b42318);
+  outline-offset: 2px;
+}
 
 /* فرم/رسید باز شده زیر دکمه و در ردیف دکمه‌ها تمام‌عرض می‌شود. `order` باعث
    می‌شود در ردیف دکمه‌ها به انتهای ردیف برود تا بقیهٔ دکمه‌ها کنار هم بمانند و

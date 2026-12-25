@@ -29,16 +29,17 @@ export default function BusinessCard({ business, highlight }: BusinessCardProps)
     >
       <div className="business-card__head">
         {business.logoUrl ? (
-          <ResponsiveImage
-            className="business-card__logo"
-            src={business.logoUrl}
-            alt=""
-            width={56}
-            height={56}
-            sizes="56px"
-            ladder={LOGO_WIDTHS}
-            loading="lazy"
-          />
+          <span className="business-card__logo">
+            <ResponsiveImage
+              src={business.logoUrl}
+              alt=""
+              width={56}
+              height={56}
+              sizes="56px"
+              ladder={LOGO_WIDTHS}
+              loading="lazy"
+            />
+          </span>
         ) : (
           // بدون لوگو: آیکون فروشگاه روی زمینهٔ آبی/زرد (حروف اول فارسی به هم
           // می‌چسبیدند و کلمهٔ بی‌معنی می‌ساختند).

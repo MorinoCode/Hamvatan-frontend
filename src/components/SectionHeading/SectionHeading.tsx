@@ -17,10 +17,8 @@ export default function SectionHeading({
 }: SectionHeadingProps) {
   return (
     <div className="section-heading">
-      <div>
-        <h2 className="section-heading__title">{title}</h2>
-        {description && <p className="section-heading__description">{description}</p>}
-      </div>
+      <h2 className="section-heading__title">{title}</h2>
+      {description && <p className="section-heading__description">{description}</p>}
 
       {linkTo && linkLabel && (
         <ArrowFillButton to={linkTo} className="section-heading__link">

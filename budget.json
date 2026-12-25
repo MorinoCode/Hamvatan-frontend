@@ -23,14 +23,15 @@
     "به‌روزرسانی پایهٔ هِرو تعاملی هم‌وطن (HeroBackground + gaze-frames.json؛ ویدیوی /hero-scrub.mp4 جدا از باندل JS/CSS و تصویر محاسبه می‌شود): totalJsGzipBytes 204000→208000، distBytes 750000→758000.",
     "افزودن زیرساخت پوش نوتیفیکیشن (Service Worker وب + مودال تنبل PushSettingsModal + کلاینت Capacitor؛ بارگذاری تنبل تا JS اولیه دست‌نخورده بماند): totalJsGzipBytes 208000→225000، distBytes 758000→810000.",
     "ارتقای سئو و CWV (تکمیل اسکیماهای JSON-LD، لینک‌سازی داخلی موضوعی و شهر×دسته، بخش کسب‌وکارهای برگزیده در خانه و افزودن poster فشردهٔ ۳۷KB برای LCP فوری هِرو به‌جای دریافت ویدیوی ۱۳MB): totalJsGzipBytes 225000→230000، distBytes 810000→875000.",
-    "تولید و فشرده‌سازی .vite/manifest.json برای تزریق CSS اختصاصی هر مسیر در SSR و حذف FOUC/CLS بین چانک‌ها: distBytes 875000→890000."
+    "تولید و فشرده‌سازی .vite/manifest.json برای تزریق CSS اختصاصی هر مسیر در SSR و حذف FOUC/CLS بین چانک‌ها: distBytes 875000→890000.",
+    "نوار ناوبری شیشه‌ای پایین موبایل (BottomNav + ۵ آیکون اختصاصی SVG چندلایه در NavIcons)، انتقال دکمهٔ دستیار هوش مصنوعی به هدر موبایل، آکاردئون SEO-safe فوتر موبایل و اصلاحات واکنش‌گرای صفحه‌ها: initialJsGzipBytes 130000→135000، initialCssGzipBytes 4500→5800، totalJsGzipBytes 230000→236000، distBytes 890000→920000."
   ],
   "performance": {
-    "initialJsGzipBytes": 130000,
-    "initialCssGzipBytes": 4500,
-    "totalJsGzipBytes": 230000,
+    "initialJsGzipBytes": 135000,
+    "initialCssGzipBytes": 5800,
+    "totalJsGzipBytes": 236000,
     "largestAssetBytes": 251000,
-    "distBytes": 890000
+    "distBytes": 920000
   },
   "images": {
     "maxImageBytes": 120000,

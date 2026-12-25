@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle2, Megaphone } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
 import FormSection from '@/components/FormSection/FormSection'
@@ -40,6 +40,15 @@ export default function AdRequestForm() {
 
   const setValue = <K extends keyof AdRequestFormValues>(key: K, value: AdRequestFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }))
+    // به محض پر کردن تلفن یا ایمیل، خطای «حداقل یکی لازم است» از روی هر دو پاک می‌شود.
+    if (key === 'contactPhone' || key === 'contactEmail') {
+      setFieldErrors((current) => {
+        const next = { ...current }
+        delete next.contactPhone
+        delete next.contactEmail
+        return next
+      })
+    }
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -124,7 +133,6 @@ export default function AdRequestForm() {
       <FormSection
         title="اطلاعات تماس"
         description="فرم را پر کنید؛ بعد از تماس، جایگاه و نحوهٔ نمایش تبلیغ را با هم نهایی می‌کنیم."
-        icon={<Megaphone size={20} />}
       >
         <div className="form-grid">
           <FormField
@@ -156,9 +164,10 @@ export default function AdRequestForm() {
             autoComplete="tel"
             value={values.contactPhone}
             onChange={(event) => setValue('contactPhone', event.target.value)}
+            required={!values.contactEmail.trim()}
             maxLength={32}
             error={fieldErrors.contactPhone}
-            hint="تلفن یا ایمیل — حداقل یکی لازم است."
+            hint="حداقل یکی از تلفن یا ایمیل الزامی است."
           />
           <FormField
             id="ad-request-email"
@@ -168,9 +177,10 @@ export default function AdRequestForm() {
             autoComplete="email"
             value={values.contactEmail}
             onChange={(event) => setValue('contactEmail', event.target.value)}
+            required={!values.contactPhone.trim()}
             maxLength={254}
             error={fieldErrors.contactEmail}
-            hint="اختیاری، اگر تلفن را وارد کرده‌اید."
+            hint="حداقل یکی از تلفن یا ایمیل الزامی است."
           />
         </div>
 

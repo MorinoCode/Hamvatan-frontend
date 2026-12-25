@@ -35,30 +35,41 @@
   object-fit: cover;
 }
 
-/* قیمت پررنگ‌ترین عنصر ستون کناری: قاب آبی روشن با لبهٔ طلایی */
+/* قیمت با همان زبان بصری کارت‌های سایت (سطح سفید، حاشیهٔ ظریف و نوار گرادیانی کنار برچسب) */
 .classified-detail__price-card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   padding: var(--space-4);
   border: 1px solid var(--border);
-  border-inline-start: 4px solid var(--accent-500);
   border-radius: var(--radius-lg);
-  background: var(--brand-50);
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
 
 .classified-detail__price-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--text-500);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.classified-detail__price-label::before {
+  content: '';
+  width: 4px;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent-500), var(--brand-500));
 }
 
 .classified-detail__price {
   margin: 0;
-  color: var(--brand-700);
-  font-size: 1.45rem;
+  color: var(--brand-900);
+  font-size: 1.38rem;
   font-weight: 900;
-  line-height: 1.5;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 

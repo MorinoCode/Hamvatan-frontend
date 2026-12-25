@@ -101,6 +101,17 @@
   }
 
   .list-search__filters {
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .list-search__filters > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 400px) {
+  .list-search .filter-dropdown__trigger {
+    padding-inline: 10px;
+    font-size: 0.84rem;
   }
 }

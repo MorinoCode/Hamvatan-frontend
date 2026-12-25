@@ -118,14 +118,18 @@ export default function JobDetailPage() {
       <ArticleHeader
         className="job-detail__header"
         title={job.title}
-        eyebrow={typeLabel ? <span className="badge badge--accent">{typeLabel}</span> : null}
+        eyebrow={
+          typeLabel ? (
+            <span className={`badge badge--accent badge--job-${job.type}`}>{typeLabel}</span>
+          ) : null
+        }
         meta={[
           { key: 'company', icon: <Building2 size={16} aria-hidden="true" />, text: job.company },
           { key: 'date', icon: <CalendarDays size={16} aria-hidden="true" />, text: formatDate(job.publishedAt) },
         ]}
         aside={
           // بازگشت به فهرست بالای صفحه و روبه‌روی تیتر، مثل صفحهٔ خبر
-          <ArrowFillButton to={ROUTE_PATTERNS.jobs} tone="light" className="job-detail__back-link">
+          <ArrowFillButton to={ROUTE_PATTERNS.jobs} className="job-detail__back-link">
             بازگشت به آگهی‌های کاری
           </ArrowFillButton>
         }

@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom'
+import BottomNav from '@/components/BottomNav/BottomNav'
 import ChatWidget from '@/components/ChatWidget/ChatWidget'
 import ErrorBoundary from '@/components/ErrorBoundary/ErrorBoundary'
 import Footer from '@/components/Footer/Footer'
@@ -34,6 +35,7 @@ export default function Layout() {
         </ErrorBoundary>
       </main>
       <Footer />
+      <BottomNav />
 
       {/* دستیار محلی روی همهٔ مسیرها در دسترس است؛ در Layout نصب می‌شود تا
           هر صفحهٔ تازه هم بدون کار اضافه آن را داشته باشد. */}
