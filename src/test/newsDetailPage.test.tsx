@@ -82,7 +82,7 @@ describe('NewsDetailPage', () => {
     renderAt('/news/demo')
     expect(await screen.findByRole('heading', { name: 'خبر فارسی' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'ایران' })).toBeInTheDocument()
-    expect(screen.getByText('3 دقیقه مطالعه')).toBeInTheDocument()
+    expect(screen.getByText('۳ دقیقه مطالعه')).toBeInTheDocument()
     expect(screen.getByText(/منبع/)).toBeInTheDocument()
     expect(screen.getByRole('img')).toHaveAttribute('alt', 'کاور')
     expect(screen.getByRole('link', { name: 'Svensk version' })).toHaveAttribute(

@@ -29,15 +29,15 @@ export default function DetailFacts({ items, title, empty, className }: DetailFa
         <dl className="detail-facts__list">
           {items.map((item) => (
             <div key={item.key} className="detail-facts__row">
-              {item.icon && (
-                <span className="detail-facts__icon" aria-hidden="true">
-                  {item.icon}
-                </span>
-              )}
-              <div className="detail-facts__text">
-                <dt>{item.label}</dt>
-                <dd>{item.value}</dd>
-              </div>
+              <dt className="detail-facts__term">
+                {item.icon && (
+                  <span className="detail-facts__icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                )}
+                <span className="detail-facts__label">{item.label}</span>
+              </dt>
+              <dd>{item.value}</dd>
             </div>
           ))}
         </dl>

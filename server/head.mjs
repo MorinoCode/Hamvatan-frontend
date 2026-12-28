@@ -17,6 +17,7 @@
  */
 
 import { renderJsonLdScript } from './jsonld.mjs'
+import { normalizeSecurityPath } from './proxyGuard.mjs'
 
 const SITE_NAME = 'Hamvatan.se'
 
@@ -50,6 +51,24 @@ export function escapeHtml(value) {
 // `trail` هم بخشی از زنجیرهٔ keyset است (cursorهای صفحه‌های قبل)؛ آینهٔ صفحهٔ
 // کلاینت؛ اگر در canonical بماند، هر صفحه canonical یکتای خودش را می‌گیرد.
 const PAGINATION_PARAMS = ['cursor', 'trail', 'limit', 'offset', 'page']
+const TRACKING_PARAMS = new Set([
+  'fbclid',
+  'gclid',
+  'msclkid',
+  'dclid',
+  'mc_cid',
+  'mc_eid',
+  '_cb',
+])
+
+function isStrippedCanonicalParam(key) {
+  const lower = key.toLowerCase()
+  return (
+    PAGINATION_PARAMS.includes(lower) ||
+    TRACKING_PARAMS.has(lower) ||
+    lower.startsWith('utm_')
+  )
+}
 
 /**
  * صفحهٔ نتیجهٔ جست‌وجو (`?q=` غیرخالی)؛ آینهٔ `isSearchResultPath` در
@@ -85,7 +104,7 @@ export function cleanPagePath(url) {
   const kept = []
   for (const [rawKey, value] of new URLSearchParams(rawQuery)) {
     const key = rawKey.trim()
-    if (!key || PAGINATION_PARAMS.includes(key.toLowerCase())) continue
+    if (!key || isStrippedCanonicalParam(key)) continue
     if (!value.trim()) continue
     kept.push([key, value])
   }
@@ -121,16 +140,16 @@ export function headTagsHtml(result, { origin = '', url = '/', siteName = SITE_N
   const description = escapeHtml(result.meta.description)
   const missingPage = result.status === 404
   const gonePage = result.status === 410
-  const privatePage = PRIVATE_PAGE_PATTERN.test(url)
+  const privatePage = PRIVATE_PAGE_PATTERN.test(normalizeSecurityPath(url))
 
-  // صفحهٔ ۴۰۴ هیچ canonical ندارد — نه به خودش و نه به دیگری؛ همان canonical
-  // خودارجاع بود که صفحهٔ خالی را قابل ایندکس می‌کرد. مسیر هر صفحه هم از
-  // پارامترهای صفحه‌بندی پاک می‌شود، حتی وقتی SSR مسیر تمیزی نداده است.
-  const canonicalUrlPath = missingPage
-    ? null
-    : result.canonicalPath === null
+  // صفحهٔ ۴۰۴ و مسیرهای خصوصی/توکن‌دار هیچ canonical ندارند — نه به خودشان
+  // و نه به دیگری تا نه صفحهٔ خالی ایندکس شود و نه توکن به canonical/og:url نشت کند.
+  const canonicalUrlPath =
+    missingPage || privatePage
       ? null
-      : cleanPagePath(result.canonicalPath ?? url)
+      : result.canonicalPath === null
+        ? null
+        : cleanPagePath(result.canonicalPath ?? url)
   const canonical = canonicalUrlPath === null ? null : origin ? `${origin}${canonicalUrlPath}` : canonicalUrlPath
 
   const alternates = (result.alternates ?? []).map((alternate) => ({

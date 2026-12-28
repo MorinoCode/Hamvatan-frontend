@@ -30,7 +30,6 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const frontendDir = projectRoot
 const distDir = path.join(frontendDir, 'dist')
 const srcDir = path.join(frontendDir, 'src')
-const benchmarksDir = path.join(frontendDir, '.ecc', 'benchmarks')
 
 const installUiDir = path.join(distDir, 'screenshots') + path.sep
 
@@ -348,7 +347,7 @@ async function checkApiBudget(budget, baseUrl) {
         if (response.ok || response.status === 401) { // 401 is ok for auth endpoint
           latencies.push(duration)
         }
-      } catch (error) {
+      } catch {
         // Network error, skip
       }
     }

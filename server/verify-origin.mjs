@@ -94,7 +94,7 @@ function breadcrumbChecks(prefix, nodes, origin) {
 
 /** متن H1 صفحه برای تطبیق داده ساختاریافته با محتوای قابل مشاهده. */
 function firstH1(html, className) {
-  const match = new RegExp(`class="${className}">([^<]+)`).exec(html)
+  const match = new RegExp(`class="${className}"[^>]*>([^<]+)`).exec(html)
   return match ? match[1].trim() : null
 }
 
@@ -154,7 +154,7 @@ async function main() {
   // ۱) HTML واقعی و متای مخصوص مسیر -----------------------------------------
   const home = await request('/', { headers: { accept: 'text/html' } })
   check('home: 200', home.status === 200)
-  check('home: عنوان سئو', /<title>اخبار سوئد به فارسی \| Hamvatan\.se<\/title>/.test(home.text))
+  check('home: عنوان سئو', /<title>اخبار سوئد به فارسی[^<]*\| Hamvatan\.se<\/title>/.test(home.text))
   check('home: وضعیت React Query همراه HTML', home.text.includes('<script id="__RQ_STATE__"'))
   check(
     'home: ریشه خالی نیست',
@@ -182,7 +182,7 @@ async function main() {
     /<title>[^<|]+ — [^<|]+ \| Hamvatan\.se<\/title>/.test(job?.text ?? ''),
   )
   check('job detail: og:type=article', (job?.text ?? '').includes('property="og:type" content="article"'))
-  check('job detail: H1 از سرور', /class="job-detail__title">[^<]+/.test(job?.text ?? ''))
+  check('job detail: H1 از سرور', /class="article-header__title"[^>]*>[^<]+/.test(job?.text ?? ''))
 
   const newsLoc = process.env.NEWS_SLUG
     ? `${ORIGIN}/news/${process.env.NEWS_SLUG}`
@@ -194,7 +194,7 @@ async function main() {
   if (news) {
     check('news detail: عنوان خبر در <title>', news.text.includes('| Hamvatan.se</title>') && !news.text.includes('<title>خبر |'))
     check('news detail: og:type=article', news.text.includes('property="og:type" content="article"'))
-    check('news detail: عنوان خبر در H1', /class="news-detail__title">[^<]+/.test(news.text))
+    check('news detail: عنوان خبر در H1', /class="article-header__title"[^>]*>[^<]+/.test(news.text))
   }
 
   // ۱.۵) robots.txt و نقشهٔ سایت --------------------------------------------
@@ -203,8 +203,8 @@ async function main() {
   check('robots.txt: از نوع متن', (robots.headers.get('content-type') ?? '').startsWith('text/plain'))
   check('robots.txt: Sitemap مطلق', robots.text.includes(`Sitemap: ${ORIGIN}/sitemap.xml`))
   check(
-    'robots.txt: مسیرهای خصوصی بسته',
-    robots.text.includes('Disallow: /api/') && robots.text.includes('Disallow: /post-ad'),
+    'robots.txt: مسیرهای خصوصی بسته و رسانه‌های عمومی باز',
+    robots.text.includes('Disallow: /api/') && robots.text.includes('Allow: /api/media/news/'),
   )
 
   const sitemapIndex = await request('/sitemap.xml')
@@ -315,21 +315,25 @@ async function main() {
   check('JobPosting: بدون placeholder', !hasPlaceholders(jobNodes))
   check(
     'JobPosting: title با H1 قابل مشاهده یکی است',
-    jobPosting?.title === firstH1(job.text, 'job-detail__title'),
+    jobPosting?.title === firstH1(job.text, 'article-header__title'),
   )
   breadcrumbChecks('job detail', jobNodes, ORIGIN)
 
   if (news) {
     const newsNodes = jsonLdNodes(news.text)
     const article = jsonLdNode(newsNodes, 'NewsArticle')
+    const resolveRef = (ref) =>
+      ref?.['@id'] && !ref.name ? newsNodes.find((node) => node['@id'] === ref['@id']) ?? ref : ref
+    const author = resolveRef(article?.author)
+    const publisher = resolveRef(article?.publisher)
     check('NewsArticle: حاضر در HTML واقعی', Boolean(article))
     check('NewsArticle: headline', filledText(article?.headline))
     check('NewsArticle: datePublished ISO', isoDate(article?.datePublished))
-    check('NewsArticle: author.name', filledText(article?.author?.name))
-    check('NewsArticle: publisher.name', filledText(article?.publisher?.name))
+    check('NewsArticle: author.name', filledText(author?.name))
+    check('NewsArticle: publisher.name', filledText(publisher?.name))
     check(
       'NewsArticle: publisher.logo تصویر واقعی',
-      /^https?:\/\/.+\.(png|jpe?g|webp|gif)$/.test(article?.publisher?.logo?.url ?? ''),
+      /^https?:\/\/.+\.(png|jpe?g|webp|gif)$/.test(publisher?.logo?.url ?? ''),
     )
     check('NewsArticle: url برابر canonical صفحه', article?.url === newsLoc)
     check(
@@ -339,23 +343,36 @@ async function main() {
     check('NewsArticle: بدون placeholder', !hasPlaceholders(newsNodes))
     check(
       'NewsArticle: headline با H1 قابل مشاهده یکی است',
-      article?.headline === firstH1(news.text, 'news-detail__title'),
+      article?.headline === firstH1(news.text, 'article-header__title'),
     )
     breadcrumbChecks('news detail', newsNodes, ORIGIN)
 
-    const logoPath = new URL(article.publisher.logo.url).pathname
-    const logo = await request(logoPath)
+    const logoUrl = publisher?.logo?.url
+    const logo = logoUrl ? await request(new URL(logoUrl).pathname) : null
     check(
       'NewsArticle: publisher.logo واقعاً سرو می‌شود',
-      logo.status === 200 && (logo.headers.get('content-type') ?? '').startsWith('image/'),
+      Boolean(logo) && logo.status === 200 && (logo.headers.get('content-type') ?? '').startsWith('image/'),
     )
   }
 
+  const LOCAL_BUSINESS_TYPES = new Set([
+    'LocalBusiness',
+    'Restaurant',
+    'BeautySalon',
+    'AccountingService',
+    'MedicalClinic',
+    'Store',
+    'EducationalOrganization',
+  ])
   const businessPage = businessLocs.length
     ? await request(new URL(businessLocs[0]).pathname, { headers: { accept: 'text/html' } })
     : null
   const businessNodes = businessPage ? jsonLdNodes(businessPage.text) : []
-  const localBusiness = jsonLdNode(businessNodes, 'LocalBusiness')
+  const localBusiness =
+    businessNodes.find((node) => {
+      const types = Array.isArray(node['@type']) ? node['@type'] : [node['@type']]
+      return types.some((type) => LOCAL_BUSINESS_TYPES.has(type))
+    }) ?? null
   check('LocalBusiness: حاضر در HTML واقعی', Boolean(localBusiness))
   check('LocalBusiness: name', filledText(localBusiness?.name))
   check('LocalBusiness: addressLocality', filledText(localBusiness?.address?.addressLocality))
@@ -365,18 +382,23 @@ async function main() {
   check('LocalBusiness: بدون placeholder', !hasPlaceholders(businessNodes))
   breadcrumbChecks('business detail', businessNodes, ORIGIN)
 
-  // ۲) کش مشترک بین دو کلاینت مستقل -----------------------------------------
+  // ۲) اعتبارسنجی شرطی (ETag / 304) برای فهرست عمومی (max-age=0, must-revalidate)
   const sharedPath = `/api/news?limit=5&probe=shared-${run}`
-  const beforeShared = await backendHits(sharedPath)
   const clientA = await request(sharedPath, { headers: { 'user-agent': 'verify-client-A' } })
+  const etag = clientA.headers.get('etag')
   const clientB = await request(sharedPath, {
-    headers: { 'user-agent': 'verify-client-B/1.0', 'accept-language': 'sv-SE' },
+    headers: {
+      'user-agent': 'verify-client-B/1.0',
+      'accept-language': 'sv-SE',
+      ...(etag ? { 'if-none-match': etag } : {}),
+    },
   })
-  const sharedHits = await hitsDelta(sharedPath, beforeShared)
-  check('shared: هر دو پاسخ 200', clientA.status === 200 && clientB.status === 200)
-  check('shared: پاسخ‌ها یکسان', clientA.text === clientB.text)
-  check('shared: کلاینت دوم از کش', clientB.headers.get('x-origin-cache') === 'hit')
-  check('shared: فقط یک رفتن به بک‌اند', sharedHits === 1, `hits=${sharedHits}`)
+  check('shared: پاسخ اول 200 با ETag معتبر', clientA.status === 200 && Boolean(etag), `etag=${etag ?? '—'}`)
+  check('shared: پاسخ دوم با If-None-Match برابر 304 بدون بدنه', clientB.status === 304 && clientB.text === '')
+  check(
+    'shared: سیاست must-revalidate حفظ شده',
+    /must-revalidate/.test(clientA.headers.get('cache-control') ?? ''),
+  )
 
   // ۳) پاسخ شخصی/کوکی‌دار هرگز کش نمی‌شود -----------------------------------
   const mePath = `/api/auth/me?probe=me-${run}`

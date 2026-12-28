@@ -101,12 +101,14 @@ describe('news hooks', () => {
 
     renderHook(() => useNewsItem(undefined), { wrapper })
     const options = client.getQueryCache().find({ queryKey: ['news', 'item', ''] })?.options
+    const queryFn = options?.queryFn as ((ctx: { signal: AbortSignal }) => Promise<unknown>) | undefined
     await expect(
-      Promise.resolve().then(() =>
-        (options?.queryFn as (ctx: { signal: AbortSignal }) => Promise<unknown>)({
+      Promise.resolve().then(() => {
+        if (!queryFn) throw new Error('missing queryFn')
+        return queryFn({
           signal: new AbortController().signal,
-        }),
-      ),
+        })
+      }),
     ).rejects.toThrow('نشانی خبر مشخص نیست')
   })
 })

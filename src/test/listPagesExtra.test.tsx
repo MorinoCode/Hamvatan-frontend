@@ -251,16 +251,28 @@ describe('NewsPage', () => {
     await waitFor(() => expect(fetchNewsMock).toHaveBeenCalled())
   })
 
-  it('مسیر قدیمی ?category= را با حفظ کوئری دیگر ریدایرکت می‌کند', async () => {
-    renderAt(
-      '/news?category=iran&utm=x',
+  it('مسیر قدیمی ?category= را با حفظ کوئری دیگر ریدایرکت می‌کند و دستهٔ ناشناخته را به /news می‌برد', async () => {
+    const { unmount } = renderAt(
+      '/news?category=economy&utm=x',
       <>
         <NewsPage />
         <LocationProbe />
       </>,
     )
     await waitFor(() =>
-      expect(screen.getByTestId('location').textContent).toBe('/news/category/iran?utm=x'),
+      expect(screen.getByTestId('location').textContent).toBe('/news/category/economy?utm=x'),
+    )
+    unmount()
+
+    renderAt(
+      '/news?category=unknown-slug&utm=x',
+      <>
+        <NewsPage />
+        <LocationProbe />
+      </>,
+    )
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toBe('/news?utm=x'),
     )
   })
 })

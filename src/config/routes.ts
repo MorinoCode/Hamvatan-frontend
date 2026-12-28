@@ -3,6 +3,7 @@
 
 export const ROUTE_PATTERNS = {
   home: '/',
+  search: '/search',
   news: '/news',
   newsCategory: '/news/category/:category',
   newsDetail: '/news/:slug',
@@ -32,10 +33,17 @@ export const ROUTE_PATTERNS = {
   verifyEmailQuery: '/verify-email',
   verifyEmail: '/verify-email/:token',
   account: '/account',
+  privacy: '/privacy',
+  terms: '/terms',
+  about: '/about',
+  support: '/support',
+  deleteAccount: '/delete-account',
 } as const
 
 export const ROUTES = {
   home: ROUTE_PATTERNS.home,
+  search: (q?: string) =>
+    q ? `${ROUTE_PATTERNS.search}?q=${encodeURIComponent(q)}` : ROUTE_PATTERNS.search,
   news: (category?: string) =>
     category
       ? `${ROUTE_PATTERNS.news}/category/${encodeURIComponent(category)}`
@@ -67,4 +75,9 @@ export const ROUTES = {
   resetPassword: (token = '') => `/reset-password/${encodeURIComponent(token)}`,
   verifyEmail: (token = '') => `/verify-email/${encodeURIComponent(token)}`,
   account: ROUTE_PATTERNS.account,
+  privacy: ROUTE_PATTERNS.privacy,
+  terms: ROUTE_PATTERNS.terms,
+  about: ROUTE_PATTERNS.about,
+  support: ROUTE_PATTERNS.support,
+  deleteAccount: ROUTE_PATTERNS.deleteAccount,
 }

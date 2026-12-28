@@ -56,8 +56,8 @@ describe('docLanguage', () => {
     expect(docLanguage(undefined)).toEqual({ lang: 'fa', dir: 'rtl' })
   })
 
-  it('همان جدولی است که سرور در origin.mjs اعمال می‌کند', () => {
-    const server = readFileSync('server/origin.mjs', 'utf8')
+  it('همان جدولی است که سرور در ssrEngine.mjs اعمال می‌کند', () => {
+    const server = readFileSync('server/ssrEngine.mjs', 'utf8')
     expect(server).toContain('`<html lang="${result.locale === \'sv\' ? \'sv\' : \'fa\'}"')
     expect(server).toContain('dir="${result.locale === \'sv\' ? \'ltr\' : \'rtl\'}"')
   })

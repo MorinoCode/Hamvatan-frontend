@@ -75,6 +75,7 @@ export function lazyPage(loader: PageLoader): PageEntry {
 
 export const PAGES = {
   home: lazyPage(() => import('@/pages/HomePage/HomePage')),
+  search: lazyPage(() => import('@/pages/SearchPage/SearchPage')),
   news: lazyPage(() => import('@/pages/NewsPage/NewsPage')),
   newsDetail: lazyPage(() => import('@/pages/NewsDetailPage/NewsDetailPage')),
   jobs: lazyPage(() => import('@/pages/JobsPage/JobsPage')),
@@ -96,6 +97,11 @@ export const PAGES = {
   resetPassword: lazyPage(() => import('@/pages/ResetPasswordPage/ResetPasswordPage')),
   verifyEmail: lazyPage(() => import('@/pages/VerifyEmailPage/VerifyEmailPage')),
   account: lazyPage(() => import('@/pages/AccountPage/AccountPage')),
+  privacy: lazyPage(() => import('@/pages/PrivacyPage/PrivacyPage')),
+  terms: lazyPage(() => import('@/pages/TermsPage/TermsPage')),
+  about: lazyPage(() => import('@/pages/AboutPage/AboutPage')),
+  support: lazyPage(() => import('@/pages/SupportPage/SupportPage')),
+  deleteAccount: lazyPage(() => import('@/pages/DeleteAccountPage/DeleteAccountPage')),
   notFound: lazyPage(() => import('@/pages/NotFoundPage/NotFoundPage')),
 } as const
 
@@ -103,6 +109,7 @@ type PageKey = keyof typeof PAGES
 
 const PAGE_SOURCES: Record<PageKey, string> = {
   home: 'src/pages/HomePage/HomePage.tsx',
+  search: 'src/pages/SearchPage/SearchPage.tsx',
   news: 'src/pages/NewsPage/NewsPage.tsx',
   newsDetail: 'src/pages/NewsDetailPage/NewsDetailPage.tsx',
   jobs: 'src/pages/JobsPage/JobsPage.tsx',
@@ -124,6 +131,11 @@ const PAGE_SOURCES: Record<PageKey, string> = {
   resetPassword: 'src/pages/ResetPasswordPage/ResetPasswordPage.tsx',
   verifyEmail: 'src/pages/VerifyEmailPage/VerifyEmailPage.tsx',
   account: 'src/pages/AccountPage/AccountPage.tsx',
+  privacy: 'src/pages/PrivacyPage/PrivacyPage.tsx',
+  terms: 'src/pages/TermsPage/TermsPage.tsx',
+  about: 'src/pages/AboutPage/AboutPage.tsx',
+  support: 'src/pages/SupportPage/SupportPage.tsx',
+  deleteAccount: 'src/pages/DeleteAccountPage/DeleteAccountPage.tsx',
   notFound: 'src/pages/NotFoundPage/NotFoundPage.tsx',
 }
 
@@ -131,6 +143,7 @@ const PAGE_SOURCES: Record<PageKey, string> = {
 // استفاده می‌شوند و مسیردهی واقعی همان <Routes> است.
 const ROUTE_LOADERS: Array<[RegExp, PageKey]> = [
   [/^\/$/, 'home'],
+  [/^\/search\/?$/, 'search'],
   [/^\/news\/category\/[^/]+\/?$/, 'news'],
   [/^\/news\/[^/]+\/sv\/?$/, 'newsDetail'],
   [/^\/news\/[^/]+\/?$/, 'newsDetail'],
@@ -156,6 +169,11 @@ const ROUTE_LOADERS: Array<[RegExp, PageKey]> = [
   [/^\/verify-email\/[^/]+\/?$/, 'verifyEmail'],
   [/^\/verify-email\/?$/, 'verifyEmail'],
   [/^\/account\/?$/, 'account'],
+  [/^\/privacy\/?$/, 'privacy'],
+  [/^\/terms\/?$/, 'terms'],
+  [/^\/about\/?$/, 'about'],
+  [/^\/support\/?$/, 'support'],
+  [/^\/delete-account\/?$/, 'deleteAccount'],
 ]
 
 function matchedPageKey(pathname: string): PageKey {

@@ -13,7 +13,10 @@ import { ApiError } from '@/services/apiClient'
 
 const api = vi.hoisted(() => ({
   fetchCurrentUser: vi.fn(),
+  fetchAuthProviders: vi.fn(),
   login: vi.fn(),
+  loginWithGoogle: vi.fn(),
+  loginWithApple: vi.fn(),
   signup: vi.fn(),
   verifyTwoFactor: vi.fn(),
   verifyEmail: vi.fn(),
@@ -70,6 +73,10 @@ function deferred<T>() {
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset()
   api.fetchCurrentUser.mockResolvedValue({ user: null })
+  api.fetchAuthProviders.mockResolvedValue({
+    google: { enabled: false, clientId: '' },
+    apple: { enabled: false, clientId: '', redirectUri: '' },
+  })
 })
 
 describe('LoginPage edges', () => {
@@ -133,20 +140,17 @@ describe('SignupPage edges', () => {
     const user = userEvent.setup()
     renderAt('/signup', route)
     await user.click(screen.getByRole('button', { name: 'ثبت‌نام' }))
-    expect(screen.getByLabelText(lbl('نام نمایشی'))).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByText('ایمیل را وارد کنید')).toBeInTheDocument()
     expect(screen.getByLabelText(lbl('رمز عبور'))).toHaveAttribute('aria-invalid', 'true')
     expect(api.signup).not.toHaveBeenCalled()
   })
 
-  it('rejects a one-letter name and a short password', async () => {
+  it('rejects a short password', async () => {
     const user = userEvent.setup()
     renderAt('/signup', route)
-    await user.type(screen.getByLabelText(lbl('نام نمایشی')), 'A')
     await user.type(screen.getByLabelText(lbl('ایمیل')), 'a@example.test')
     await user.type(screen.getByLabelText(lbl('رمز عبور')), 'short')
     await user.click(screen.getByRole('button', { name: 'ثبت‌نام' }))
-    expect(screen.getByText('نام باید حداقل ۲ نویسه باشد')).toBeInTheDocument()
     expect(screen.getByText('رمز عبور باید حداقل ۱۰ نویسه باشد')).toBeInTheDocument()
     expect(api.signup).not.toHaveBeenCalled()
   })
@@ -160,13 +164,12 @@ describe('SignupPage edges', () => {
       }),
     )
     renderAt('/signup', route)
-    await user.type(screen.getByLabelText(lbl('نام نمایشی')), '  Ali  ')
     await user.type(screen.getByLabelText(lbl('ایمیل')), ' a@example.test ')
     await user.type(screen.getByLabelText(lbl('رمز عبور')), 'Secret12345')
     await user.click(screen.getByRole('button', { name: 'ثبت‌نام' }))
     expect(await screen.findByText('این ایمیل قبلاً ثبت شده است')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('اطلاعات ارسالی معتبر نیست')
-    expect(api.signup).toHaveBeenCalledWith({ displayName: 'Ali', email: 'a@example.test', password: 'Secret12345' })
+    expect(api.signup).toHaveBeenCalledWith({ email: 'a@example.test', password: 'Secret12345' })
     expect(screen.queryByTestId('location')).not.toBeInTheDocument()
   })
 })

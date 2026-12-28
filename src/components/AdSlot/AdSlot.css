@@ -52,8 +52,9 @@
   }
 }
 
-/* کارت میان فهرست: در شبکهٔ کارت‌ها تمام عرض را می‌گیرد (ردیف را قطع می‌کند)
-   و قاب نسبت‌دار بنر را کنار می‌گذارد؛ ارتفاع کارت از محتوای خودش می‌آید. */
+/* جایگاه میان فهرست: در شبکهٔ کارت‌ها تمام عرض را می‌گیرد (ردیف را قطع می‌کند).
+   اگر کارت یا لینک متنی باشد ارتفاع از محتوای خودش می‌آید و اگر بنر باشد نسبت
+   استاندارد بنر حفظ می‌شود تا ارتفاعش صفر نشود. */
 .ad-slot--infeed {
   grid-column: 1 / -1;
   margin-block: var(--space-2);
@@ -61,6 +62,18 @@
 
 .ad-slot--infeed .ad-slot__frame {
   aspect-ratio: auto;
+  height: auto;
   min-height: 0;
   overflow: visible;
+}
+
+.ad-slot--infeed .ad-banner {
+  aspect-ratio: 970 / 250;
+}
+
+@media (max-width: 700px) {
+  .ad-slot--infeed .ad-banner {
+    aspect-ratio: auto;
+    height: 164px;
+  }
 }

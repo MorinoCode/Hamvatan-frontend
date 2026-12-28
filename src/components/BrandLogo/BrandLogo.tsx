@@ -1,9 +1,6 @@
 import { useId } from 'react'
-import { env } from '@/config/env'
+import { BRAND_WORDMARK } from './brandWordmark'
 import './BrandLogo.css'
-
-/** نام نمایشی لوگو بدون پسوند دامنه («Hamvatan» به‌جای «Hamvatan.se»). */
-export const BRAND_WORDMARK = env.appName.replace(/\.se$/i, '')
 
 /** نشانهٔ هم‌وطن (ستون‌های آبی و نقطهٔ طلایی)؛ همان آیکون هدر سایت. */
 export function BrandMark({ size = 38, className }: { size?: number; className?: string }) {

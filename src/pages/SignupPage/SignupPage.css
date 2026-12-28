@@ -19,42 +19,6 @@
   box-shadow: var(--shadow-md);
 }
 
-.signup-card__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-}
-
-.signup-card__logo {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--brand-500);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 18px;
-}
-
-.signup-card__brand div {
-  display: flex;
-  flex-direction: column;
-}
-
-.signup-card__brand strong {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-900);
-}
-
-.signup-card__brand span {
-  font-size: 14px;
-  color: var(--text-500);
-}
-
 .signup-card__intro {
   margin-bottom: var(--space-5);
 }

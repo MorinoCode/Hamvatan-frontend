@@ -1,9 +1,12 @@
 import { apiClient } from '@/services/apiClient'
 import type {
-  LoginPayload,
-  SignupPayload,
+  AppleOAuthPayload,
+  AuthProvidersResponse,
   AuthResponse,
+  GoogleOAuthPayload,
+  LoginPayload,
   MeResponse,
+  SignupPayload,
 } from '@/types'
 
 export interface LoginResponse {
@@ -39,13 +42,19 @@ export interface TwoFactorVerifyPayload {
 }
 
 export interface TwoFactorDisablePayload {
-  password: string
+  password?: string
   code: string
 }
 
 export interface StepUpPayload {
   password: string
   code: string
+}
+
+export interface DeleteAccountPayload {
+  password?: string
+  confirm?: boolean
+  code?: string
 }
 
 /**
@@ -58,6 +67,18 @@ export function login(payload: LoginPayload): Promise<LoginResponse> {
 
 export function signup(payload: SignupPayload): Promise<AuthResponse> {
   return apiClient.post<AuthResponse>('/auth/signup', payload)
+}
+
+export function fetchAuthProviders(): Promise<AuthProvidersResponse> {
+  return apiClient.get<AuthProvidersResponse>('/auth/providers')
+}
+
+export function loginWithGoogle(payload: GoogleOAuthPayload): Promise<LoginResponse> {
+  return apiClient.post<LoginResponse>('/auth/oauth/google', payload)
+}
+
+export function loginWithApple(payload: AppleOAuthPayload): Promise<LoginResponse> {
+  return apiClient.post<LoginResponse>('/auth/oauth/apple', payload)
 }
 
 export function fetchCurrentUser(): Promise<MeResponse> {
@@ -114,4 +135,27 @@ export function verifyEmail(payload: VerifyEmailPayload): Promise<{ ok: boolean;
 
 export function resendVerification(): Promise<{ ok: boolean; alreadyVerified: boolean }> {
   return apiClient.post<{ ok: boolean; alreadyVerified: boolean }>('/auth/resend-verification')
+}
+
+export function deleteAccount(payload: DeleteAccountPayload): Promise<{ ok: boolean }> {
+  return apiClient.delete<{ ok: boolean }>('/auth/account', { data: payload })
+}
+
+export function updateProfile(payload: { displayName: string }): Promise<AuthResponse> {
+  return apiClient.patch<AuthResponse>('/auth/profile', payload)
+}
+
+export function changePassword(payload: {
+  currentPassword?: string
+  newPassword: string
+}): Promise<{ ok: boolean; revokedOtherSessions: number; user: AuthResponse['user'] }> {
+  return apiClient.post('/auth/change-password', payload)
+}
+
+export function logoutAllDevices(keepCurrent = true): Promise<{ ok: boolean; revokedCount: number }> {
+  return apiClient.post('/auth/logout-all', { keepCurrent })
+}
+
+export function exportAccountData(): Promise<Record<string, unknown>> {
+  return apiClient.get<Record<string, unknown>>('/auth/export')
 }

@@ -43,49 +43,64 @@ export default function AppUpdateGate() {
   )
   const [checking, setChecking] = useState(false)
 
-  const checkConfig = useCallback(async () => {
-    setChecking(true)
-    try {
-      const info = await readNativeAppInfo()
-      if (!info) return
-      const result = await fetchAppConfig(info.platform, info.version)
-      setConfig(result)
-      if (result.updateStatus === 'force') {
-        setGateNotice({
-          status: 'force',
-          message: result.updateMessage,
-          storeUrl: result.storeUrl,
-        })
-      } else if (result.updateStatus === 'maintenance') {
-        setGateNotice({
-          status: 'maintenance',
-          message: result.maintenanceMessage,
-          storeUrl: null,
-        })
-      } else {
-        setGateNotice(null)
-      }
-    } catch {
-      // خطای شبکهٔ گذرا نباید کاربر را قفل کند؛ اگر سرور واقعاً 426/503 برگرداند،
-      // interceptor خود apiClient دروازه را فعال می‌کند.
-    } finally {
-      setChecking(false)
+  const applyConfig = useCallback((result: AppConfigResponse) => {
+    setConfig(result)
+    if (result.updateStatus === 'force') {
+      setGateNotice({
+        status: 'force',
+        message: result.updateMessage,
+        storeUrl: result.storeUrl,
+      })
+    } else if (result.updateStatus === 'maintenance') {
+      setGateNotice({
+        status: 'maintenance',
+        message: result.maintenanceMessage,
+        storeUrl: null,
+      })
+    } else {
+      setGateNotice(null)
     }
   }, [])
 
+  const fetchAndApplyConfig = useCallback(
+    async (isDisposed?: () => boolean) => {
+      try {
+        const info = await readNativeAppInfo()
+        if (!info || isDisposed?.()) return
+        const result = await fetchAppConfig(info.platform, info.version)
+        if (isDisposed?.()) return
+        applyConfig(result)
+      } catch {
+        // خطای شبکهٔ گذرا نباید کاربر را قفل کند؛ اگر سرور واقعاً 426/503 برگرداند،
+        // interceptor خود apiClient دروازه را فعال می‌کند.
+      }
+    },
+    [applyConfig],
+  )
+
+  const handleRetryCheck = useCallback(async () => {
+    setChecking(true)
+    try {
+      await fetchAndApplyConfig()
+    } finally {
+      setChecking(false)
+    }
+  }, [fetchAndApplyConfig])
+
   useEffect(() => {
+    let disposed = false
+    const isDisposed = () => disposed
     setNativeHeadersProvider(getNativeAppHeaders)
     setAppGateHandler((notice) => setGateNotice(notice))
-    void checkConfig()
+    void Promise.resolve().then(() => fetchAndApplyConfig(isDisposed))
 
-    let disposed = false
     let removeStateListener = () => {}
     let removeUrlListener = () => {}
 
     void import('@capacitor/app')
       .then(async ({ App }) => {
         const stateHandle = await App.addListener('appStateChange', ({ isActive }) => {
-          if (isActive) void checkConfig()
+          if (isActive) void fetchAndApplyConfig(isDisposed)
         })
         if (disposed) {
           void stateHandle.remove()
@@ -113,12 +128,11 @@ export default function AppUpdateGate() {
 
     return () => {
       disposed = true
-      setNativeHeadersProvider(null)
       setAppGateHandler(null)
       removeStateListener()
       removeUrlListener()
     }
-  }, [checkConfig, navigate])
+  }, [fetchAndApplyConfig, navigate])
 
   // ۱) صفحهٔ تمام‌صفحهٔ Force Update یا Maintenance
   if (gateNotice) {
@@ -152,7 +166,7 @@ export default function AppUpdateGate() {
               type="button"
               className="btn btn--primary btn--block"
               disabled={checking}
-              onClick={() => void checkConfig()}
+              onClick={() => void handleRetryCheck()}
             >
               {checking ? 'در حال بررسی…' : 'تلاش دوباره'}
             </button>

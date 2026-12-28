@@ -168,4 +168,8 @@ export const apiClient = {
     const response = await client.patch<T>(url, data, config)
     return response.data
   },
+  delete: async <T>(url: string, config?: AxiosRequestConfig): Promise<T> => {
+    const response = await client.delete<T>(url, config)
+    return response.data
+  },
 }

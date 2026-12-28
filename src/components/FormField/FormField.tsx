@@ -65,7 +65,10 @@ export default function FormField({
         )}
       </label>
 
-      <div className={`form-field__control ${adornment ? 'form-field__control--with-adornment' : ''}`}>
+      <div
+        className={`form-field__control ${adornment ? 'form-field__control--with-adornment' : ''}`}
+        dir={dir}
+      >
         <input
           id={id}
           name={name ?? id}

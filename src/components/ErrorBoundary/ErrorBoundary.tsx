@@ -10,14 +10,27 @@ interface ErrorBoundaryState {
   hasError: boolean
   error: unknown
   errorInfo: ErrorInfo | null
+  retryCount: number
+}
+
+function isChunkLoadError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? `${error.name} ${error.message}`
+      : typeof error === 'string'
+        ? error
+        : ''
+  return /ChunkLoadError|Loading chunk .* failed|Failed to fetch dynamically imported module|Importing a module script failed/i.test(
+    message,
+  )
 }
 
 // خطای رندر در هر بخش، کل سایت را سفید نمی‌کند.
-// خطا در تولید گزارش می‌شود و امکان تلاش دوباره با پاک‌سازی کش وجود دارد.
+// خطا در تولید گزارش می‌شود و امکان تلاش دوباره بدون حلقهٔ ریلود وجود دارد.
 export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  state: ErrorBoundaryState = { hasError: false, error: null, errorInfo: null }
+  state: ErrorBoundaryState = { hasError: false, error: null, errorInfo: null, retryCount: 0 }
 
-  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+  static getDerivedStateFromError(error: unknown): Partial<ErrorBoundaryState> {
     return { hasError: true, error, errorInfo: null }
   }
 
@@ -33,19 +46,44 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
       console.error('خطای رندر (تولید):', error, info.componentStack)
 
       // اگر گزارش‌دهنده خطا تعریف شده باشد، استفاده می‌کنیم
-      if (typeof window !== 'undefined' && (window as any).reportError) {
-        ;(window as any).reportError(error, info)
+      if (typeof window !== 'undefined' && (window as { reportError?: (err: unknown, detail?: ErrorInfo) => void }).reportError) {
+        ;(window as { reportError?: (err: unknown, detail?: ErrorInfo) => void }).reportError?.(error, info)
       }
     }
   }
 
   handleRetry = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null })
-    // پاک‌سازی کش چانک برای بارگذاری مجدد ماژول با نسخه تازه
-    if (typeof window !== 'undefined' && window.location) {
+    const caughtError = this.state.error
+    const previousRetries = this.state.retryCount
+    this.props.onReset?.()
+
+    // فقط برای خطای بارگذاری چانک (و حداکثر یک‌بار) کش را با _cb تازه می‌کنیم
+    // تا خطای رندر معمولی یا خطای پایدار سرور وارد حلقهٔ ریلود بی‌پایان نشود.
+    if (
+      isChunkLoadError(caughtError) &&
+      previousRetries === 0 &&
+      typeof window !== 'undefined' &&
+      window.location
+    ) {
       const url = new URL(window.location.href)
-      url.searchParams.set('_cb', Date.now().toString())
-      window.location.href = url.toString()
+      if (!url.searchParams.has('_cb')) {
+        url.searchParams.set('_cb', Date.now().toString())
+        window.location.replace(url.toString())
+        return
+      }
+    }
+
+    this.setState((prev) => ({
+      hasError: false,
+      error: null,
+      errorInfo: null,
+      retryCount: prev.retryCount + 1,
+    }))
+  }
+
+  handleHardReload = () => {
+    if (typeof window !== 'undefined' && window.location) {
+      window.location.reload()
     }
   }
 
@@ -58,14 +96,26 @@ export default class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBo
         <p className="error-boundary__text">
           این بخش به‌درستی بارگذاری نشد. لطفاً دوباره تلاش کنید.
         </p>
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={this.handleRetry}
-          aria-label="تلاش دوباره برای بارگذاری بخش"
-        >
-          تلاش دوباره
-        </button>
+        <div className="error-boundary__actions">
+          <button
+            type="button"
+            className="btn btn--primary"
+            onClick={this.handleRetry}
+            aria-label="تلاش دوباره برای بارگذاری بخش"
+          >
+            تلاش دوباره
+          </button>
+          {this.state.retryCount >= 1 && (
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={this.handleHardReload}
+              aria-label="بارگذاری مجدد صفحه"
+            >
+              بارگذاری مجدد صفحه
+            </button>
+          )}
+        </div>
       </div>
     )
   }

@@ -20,6 +20,7 @@ import {
 } from '@/services/pushService'
 import { ApiError } from '@/services/apiClient'
 import { useUiStore } from '@/store/uiStore'
+import PushChannelFields from './PushChannelFields'
 import './PushSettingsModal.css'
 
 export default function PushSettingsModal() {
@@ -71,6 +72,7 @@ function PushSettingsModalContent({
     const valid = JOB_CATEGORIES.some((c) => c.slug === defaultCategory)
     return defaultChannel === 'job' && valid ? (defaultCategory ?? '') : (savedJob?.categorySlug ?? '')
   })
+  const [jobCity, setJobCity] = useState(() => savedJob?.citySlug ?? '')
   const [jobQuery, setJobQuery] = useState(() => savedJob?.q ?? '')
   const [classifiedsEnabled, setClassifiedsEnabled] = useState(() =>
     defaultChannel === 'classified' ? true : Boolean(savedClassified),
@@ -81,6 +83,7 @@ function PushSettingsModalContent({
       ? (defaultCategory ?? '')
       : (savedClassified?.categorySlug ?? '')
   })
+  const [classifiedCity, setClassifiedCity] = useState(() => savedClassified?.citySlug ?? '')
   const [classifiedQuery, setClassifiedQuery] = useState(() => savedClassified?.q ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -108,6 +111,7 @@ function PushSettingsModalContent({
       prefs.push({
         channel: 'job',
         categorySlug: jobCategory || null,
+        citySlug: jobCity || null,
         q: jobQuery.trim().length >= 2 ? jobQuery.trim() : null,
         isEnabled: true,
       })
@@ -116,6 +120,7 @@ function PushSettingsModalContent({
       prefs.push({
         channel: 'classified',
         categorySlug: classifiedCategory || null,
+        citySlug: classifiedCity || null,
         q: classifiedQuery.trim().length >= 2 ? classifiedQuery.trim() : null,
         isEnabled: true,
       })
@@ -247,125 +252,28 @@ function PushSettingsModalContent({
         )}
 
         <form className="push-modal__form" onSubmit={handleSubmit}>
-          <fieldset className="push-channel-card">
-            <legend className="sr-only">تنظیمات اعلان بخش اخبار</legend>
-            <label className="push-channel-card__toggle">
-              <input
-                type="checkbox"
-                checked={newsEnabled}
-                onChange={(e) => setNewsEnabled(e.target.checked)}
-              />
-              <span>اخبار سوئد و خبرهای فوری</span>
-            </label>
-            {newsEnabled && (
-              <div className="push-channel-card__fields">
-                <label className="push-field-label" htmlFor="push-news-cat">
-                  دسته‌بندی خبر
-                </label>
-                <select
-                  id="push-news-cat"
-                  className="push-field-control"
-                  value={newsCategory}
-                  onChange={(e) => setNewsCategory(e.target.value)}
-                >
-                  <option value="">همه دسته‌های خبری</option>
-                  {NEWS_CATEGORIES.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </fieldset>
-
-          <fieldset className="push-channel-card">
-            <legend className="sr-only">تنظیمات اعلان آگهی کاری</legend>
-            <label className="push-channel-card__toggle">
-              <input
-                type="checkbox"
-                checked={jobsEnabled}
-                onChange={(e) => setJobsEnabled(e.target.checked)}
-              />
-              <span>آگهی‌های کاری جدید</span>
-            </label>
-            {jobsEnabled && (
-              <div className="push-channel-card__fields">
-                <label className="push-field-label" htmlFor="push-job-cat">
-                  دستهٔ شغلی
-                </label>
-                <select
-                  id="push-job-cat"
-                  className="push-field-control"
-                  value={jobCategory}
-                  onChange={(e) => setJobCategory(e.target.value)}
-                >
-                  <option value="">همه مشاغل</option>
-                  {JOB_CATEGORIES.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-                <label className="push-field-label" htmlFor="push-job-q">
-                  کلیدواژه (اختیاری)
-                </label>
-                <input
-                  id="push-job-q"
-                  className="push-field-control"
-                  type="text"
-                  maxLength={60}
-                  value={jobQuery}
-                  onChange={(e) => setJobQuery(e.target.value)}
-                  placeholder="مثلاً: برنامه‌نویس، آشپز، پرستار"
-                />
-              </div>
-            )}
-          </fieldset>
-
-          <fieldset className="push-channel-card">
-            <legend className="sr-only">تنظیمات اعلان آگهی متفرقه</legend>
-            <label className="push-channel-card__toggle">
-              <input
-                type="checkbox"
-                checked={classifiedsEnabled}
-                onChange={(e) => setClassifiedsEnabled(e.target.checked)}
-              />
-              <span>آگهی‌های متفرقه جدید</span>
-            </label>
-            {classifiedsEnabled && (
-              <div className="push-channel-card__fields">
-                <label className="push-field-label" htmlFor="push-cls-cat">
-                  دستهٔ آگهی
-                </label>
-                <select
-                  id="push-cls-cat"
-                  className="push-field-control"
-                  value={classifiedCategory}
-                  onChange={(e) => setClassifiedCategory(e.target.value)}
-                >
-                  <option value="">همه دسته‌ها</option>
-                  {CLASSIFIED_CATEGORIES.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-                <label className="push-field-label" htmlFor="push-cls-q">
-                  کلیدواژه (اختیاری)
-                </label>
-                <input
-                  id="push-cls-q"
-                  className="push-field-control"
-                  type="text"
-                  maxLength={60}
-                  value={classifiedQuery}
-                  onChange={(e) => setClassifiedQuery(e.target.value)}
-                  placeholder="مثلاً: آپارتمان، خودرو، دوچرخه"
-                />
-              </div>
-            )}
-          </fieldset>
+          <PushChannelFields
+            newsEnabled={newsEnabled}
+            newsCategory={newsCategory}
+            jobsEnabled={jobsEnabled}
+            jobCategory={jobCategory}
+            jobCity={jobCity}
+            jobQuery={jobQuery}
+            classifiedsEnabled={classifiedsEnabled}
+            classifiedCategory={classifiedCategory}
+            classifiedCity={classifiedCity}
+            classifiedQuery={classifiedQuery}
+            onNewsEnabledChange={setNewsEnabled}
+            onNewsCategoryChange={setNewsCategory}
+            onJobsEnabledChange={setJobsEnabled}
+            onJobCategoryChange={setJobCategory}
+            onJobCityChange={setJobCity}
+            onJobQueryChange={setJobQuery}
+            onClassifiedsEnabledChange={setClassifiedsEnabled}
+            onClassifiedCategoryChange={setClassifiedCategory}
+            onClassifiedCityChange={setClassifiedCity}
+            onClassifiedQueryChange={setClassifiedQuery}
+          />
 
           <div className="push-modal__actions">
             <button type="submit" className="btn btn--primary" disabled={busy || (!serverReady && !stored)}>

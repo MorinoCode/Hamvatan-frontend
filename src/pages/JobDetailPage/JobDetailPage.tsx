@@ -1,8 +1,9 @@
+import { useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { Briefcase, Building2, CalendarDays, ExternalLink, Mail, MapPin, Phone, Wallet } from 'lucide-react'
+import { Briefcase, Building2, CalendarDays, MapPin, Wallet } from 'lucide-react'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
-import DetailFacts from '@/components/DetailFacts/DetailFacts'
+import DetailContactAside from '@/components/DetailContactAside/DetailContactAside'
 import DetailLayout from '@/components/DetailLayout/DetailLayout'
 import RelatedSection from '@/components/RelatedSection/RelatedSection'
 import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
@@ -13,15 +14,17 @@ import EmptyState from '@/components/EmptyState/EmptyState'
 import ExpiredListing from '@/components/ExpiredListing/ExpiredListing'
 import JobCard from '@/components/JobCard/JobCard'
 import PageLoader from '@/components/PageLoader/PageLoader'
-import ReportContent from '@/components/ReportContent/ReportContent'
 import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
 import { CITIES, JOB_CATEGORIES, JOB_TYPES, findLabel } from '@/constants/categories'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useListingView } from '@/hooks/useListingView'
 import { usePageHead } from '@/hooks/usePageHead'
 import { expiredListingDetails } from '@/lib/listingExpiry'
+import { detailCrumbs } from '@/lib/detailCrumbs'
 import { summarizeDescription } from '@/lib/pageHead'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
+import { breadcrumbNode, jobPostingNode } from '@/lib/structuredData'
 import { safeTargetUrl } from '@/lib/url'
 import { jobKeys, useJobItem, useSimilarJobs } from '@/hooks/useJobs'
 import type { ExpiredListingContext, Job } from '@/types'
@@ -41,23 +44,43 @@ export default function JobDetailPage() {
   const expired = job ? null : (expiredListingDetails(error) ?? cachedExpired?.details ?? null)
   const similarItems = similar.data ?? cachedExpired?.similar ?? []
 
+  const missing = !isLoading && !job && !expired
   const pageTitle = expired
     ? `${expired.title} — آگهی منقضی شده`
     : job
       ? `${job.title} — ${job.company}`
-      : ''
+      : missing
+        ? 'آگهی پیدا نشد'
+        : ''
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const jsonLd = useMemo(() => {
+    if (!job || expired) return undefined
+    const canonical = ROUTES.jobDetail(job.slug)
+    return [
+      breadcrumbNode(detailCrumbs('jobs', canonical, job.title), origin),
+      jobPostingNode(
+        job,
+        { origin, url: canonical },
+        findLabel(CITIES, job.city?.toLowerCase(), job.city ?? ''),
+      ),
+    ]
+  }, [expired, job, origin])
 
   useDocumentTitle(pageTitle || undefined)
-  // همان عنوان/توضیح/robotsی که سرور برای این صفحه می‌سازد (خانه و ۴۱۰).
+  useListingView('job', job?.slug, Boolean(job && !expired))
+  // همان عنوان/توضیح/robots و JSON-LD که سرور برای این صفحه می‌سازد (۲۰۰، ۴۰۴ و ۴۱۰).
   usePageHead({
     title: pageTitle,
     description: expired
       ? 'این آگهی دیگر فعال نیست. آگهی‌های تازه و مشابه همان دسته را ببینید.'
-      : summarizeDescription(job?.description) || SITE_DESCRIPTION,
-    path: expired ? null : undefined,
-    type: expired ? 'website' : 'article',
-    image: expired ? undefined : job?.companyLogoUrl,
-    noindex: Boolean(expired),
+      : missing
+        ? 'این آگهی وجود ندارد یا منقضی شده است.'
+        : summarizeDescription(job?.description) || SITE_DESCRIPTION,
+    path: expired || missing ? null : job ? ROUTES.jobDetail(job.slug) : undefined,
+    type: expired || missing ? 'website' : 'article',
+    image: expired || missing ? undefined : job?.companyLogoUrl,
+    noindex: Boolean(expired || missing),
+    jsonLd,
   })
 
   // ۴۱۰ یک پاسخ نهایی است؛ حتی اگر کوئری هم‌زمان در حال retry باشد صفحهٔ
@@ -135,96 +158,59 @@ export default function JobDetailPage() {
         }
       />
 
-      {/* ستون کناری: خلاصهٔ مشخصات، بعد «ارسال درخواست» و زیرش «گزارش این محتوا». */}
+      {/* ستون کناری مشترک: خلاصهٔ مشخصات و تماس، بعد «ارسال درخواست» و زیرش «گزارش این محتوا». */}
       <DetailLayout
         asideClassName="job-detail__actions"
         aside={
-          <>
-            <DetailFacts
-              items={[
-                {
-                  key: 'category',
-                  label: 'دسته شغلی',
-                  value: categoryLabel ? (
-                    <Link className="detail-facts__link" to={ROUTES.jobs(job.category)}>
-                      {categoryLabel}
+          <DetailContactAside
+            leadingFacts={[
+              {
+                key: 'category',
+                label: 'دسته شغلی',
+                value: categoryLabel ? (
+                  <Link className="detail-facts__link" to={ROUTES.jobs(job.category)}>
+                    {categoryLabel}
+                  </Link>
+                ) : (
+                  '—'
+                ),
+                icon: <Briefcase size={17} />,
+              },
+              {
+                key: 'city',
+                label: 'شهر',
+                value:
+                  cityLabel && cityKnown && categoryLabel ? (
+                    <Link
+                      className="detail-facts__link"
+                      to={ROUTES.jobCity(citySlug, job.category)}
+                    >
+                      {cityLabel}
                     </Link>
                   ) : (
-                    '—'
+                    (cityLabel ?? '—')
                   ),
-                  icon: <Briefcase size={17} />,
-                },
-                {
-                  key: 'city',
-                  label: 'شهر',
-                  value:
-                    cityLabel && cityKnown && categoryLabel ? (
-                      <Link
-                        className="detail-facts__link"
-                        to={ROUTES.jobCity(citySlug, job.category)}
-                      >
-                        {cityLabel}
-                      </Link>
-                    ) : (
-                      (cityLabel ?? '—')
-                    ),
-                  icon: <MapPin size={17} />,
-                },
-                { key: 'salary', label: 'حقوق', value: job.salary ?? 'توافقی', icon: <Wallet size={17} /> },
-                // راه تماس مستقیم با آگهی‌دهنده، برای کسی که نمی‌خواهد از دکمهٔ
-                // «ارسال درخواست» استفاده کند؛ فقط وقتی ثبت شده باشد.
-                ...(job.contactEmail
-                  ? [
-                      {
-                        key: 'email',
-                        label: 'ایمیل آگهی‌دهنده',
-                        value: (
-                          <a
-                            className="detail-facts__link"
-                            href={`mailto:${encodeURIComponent(job.contactEmail)}`}
-                            dir="ltr"
-                          >
-                            {job.contactEmail}
-                          </a>
-                        ),
-                        icon: <Mail size={17} />,
-                      },
-                    ]
-                  : []),
-                ...(job.contactPhone
-                  ? [
-                      {
-                        key: 'phone',
-                        label: 'تلفن آگهی‌دهنده',
-                        value: (
-                          <a
-                            className="detail-facts__link"
-                            href={`tel:${job.contactPhone.replace(/[^\d+]/g, '')}`}
-                            dir="ltr"
-                          >
-                            {job.contactPhone}
-                          </a>
-                        ),
-                        icon: <Phone size={17} />,
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-
-            {applyHref ? (
-              <a className="btn btn--primary" href={applyHref} target="_blank" rel="noopener noreferrer">
-                ارسال درخواست
-                <ExternalLink size={16} aria-hidden="true" />
-              </a>
-            ) : job.contactEmail ? (
-              <a className="btn btn--primary" href={`mailto:${encodeURIComponent(job.contactEmail)}`}>
-                ارسال درخواست با ایمیل
-              </a>
-            ) : null}
-
-            <ReportContent targetType="job" targetId={job.id} targetTitle={job.title} />
-          </>
+                icon: <MapPin size={17} />,
+              },
+              { key: 'salary', label: 'حقوق', value: job.salary ?? 'توافقی', icon: <Wallet size={17} /> },
+            ]}
+            contactEmail={job.contactEmail}
+            contactPhone={job.contactPhone}
+            emailLabel="ایمیل آگهی‌دهنده"
+            phoneLabel="تلفن آگهی‌دهنده"
+            primaryAction={
+              applyHref
+                ? { href: applyHref, label: 'ارسال درخواست', external: true }
+                : job.contactEmail
+                  ? {
+                      href: `mailto:${encodeURIComponent(job.contactEmail)}`,
+                      label: 'ارسال درخواست با ایمیل',
+                    }
+                  : null
+            }
+            report={{ targetType: 'job', targetId: job.id, targetTitle: job.title }}
+            hideKind="job"
+          />
         }
       >
         <section className="job-detail__section">
@@ -253,6 +239,8 @@ export default function JobDetailPage() {
           </div>
         </RelatedSection>
       )}
+
+      <AdSlot placement={PLACEMENT.JOB_BOTTOM} />
     </div>
   )
 }

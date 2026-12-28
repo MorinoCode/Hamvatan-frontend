@@ -1,8 +1,9 @@
+import { useMemo } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { BadgeCheck, CalendarDays, ExternalLink, Globe, Mail, MapPin, Phone, Store } from 'lucide-react'
+import { BadgeCheck, CalendarDays, MapPin, Store } from 'lucide-react'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
 import BusinessCard from '@/components/BusinessCard/BusinessCard'
-import DetailFacts from '@/components/DetailFacts/DetailFacts'
+import DetailContactAside from '@/components/DetailContactAside/DetailContactAside'
 import DetailLayout from '@/components/DetailLayout/DetailLayout'
 import RelatedSection from '@/components/RelatedSection/RelatedSection'
 import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
@@ -20,10 +21,12 @@ import { useBusinessItem, useBusinessesList } from '@/hooks/useBusinesses'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { summarizeDescription } from '@/lib/pageHead'
+import { detailCrumbs } from '@/lib/detailCrumbs'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
 import { movedListingPath } from '@/lib/slugMoved'
-import { safePhoneHref, safeTargetUrl } from '@/lib/url'
+import { breadcrumbNode, localBusinessNode } from '@/lib/structuredData'
 import { formatDate } from '@/utils/format'
+import { buildBusinessExtraFacts } from './businessDetailFacts'
 import './BusinessDetailPage.css'
 
 const RELATED_LIMIT = 3
@@ -40,15 +43,31 @@ export default function BusinessDetailPage() {
     .filter((entry) => entry.slug !== business?.slug)
     .slice(0, RELATED_LIMIT)
 
-  useDocumentTitle(business?.name)
-  // پروفایل کسب‌وکار: canonical + og با نوع profile، دقیقاً مثل خروجی سرور.
+  const missing = !isLoading && !business
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const jsonLd = useMemo(() => {
+    if (!business) return undefined
+    const canonical = ROUTES.businessDetail(business.slug)
+    return [
+      breadcrumbNode(detailCrumbs('businesses', canonical, business.name), origin),
+      localBusinessNode(business, { origin, url: canonical }),
+    ]
+  }, [business, origin])
+
+  useDocumentTitle(missing ? 'کسب‌وکار پیدا نشد' : business?.name)
+  // پروفایل کسب‌وکار: canonical + og با نوع profile و JSON-LD، دقیقاً مثل خروجی سرور.
   usePageHead({
-    title: business?.name ?? '',
+    title: missing ? 'کسب‌وکار پیدا نشد' : (business?.name ?? ''),
     description: business
       ? summarizeDescription(business.tagline?.trim() || business.description?.[0]) || SITE_DESCRIPTION
-      : '',
-    type: 'profile',
-    image: business?.logoUrl,
+      : missing
+        ? 'این کسب‌وکار وجود ندارد یا هنوز منتشر نشده است.'
+        : '',
+    path: missing ? null : business ? ROUTES.businessDetail(business.slug) : undefined,
+    type: missing ? 'website' : 'profile',
+    image: missing ? undefined : business?.logoUrl,
+    noindex: missing,
+    jsonLd,
   })
 
   // هندل کردن slug منتقل‌شده (moved): سرور ۴۰۴ با code='moved' برمی‌گرداند.
@@ -91,11 +110,8 @@ export default function BusinessDetailPage() {
     )
   }
 
-  const websiteHref = safeTargetUrl(business.websiteUrl)
-  const phoneHref = safePhoneHref(business.contactPhone)
-  const hasContact = Boolean(websiteHref || business.contactEmail || business.contactPhone)
-
-  const hasDirectContact = Boolean(business.contactEmail || business.contactPhone)
+  const { websiteHref, hasContact, hasDirectContact, extraFacts: extraBusinessFacts } =
+    buildBusinessExtraFacts(business)
 
   return (
     <article className="container page business-detail">
@@ -190,62 +206,29 @@ export default function BusinessDetailPage() {
         }
       />
 
-      {/* ستون کناری: وب‌سایت (دکمهٔ اصلی) و کارت تماس با کسب‌وکار. */}
+      {/* ستون کناری مشترک: کارت تماس و زیر آن دکمه‌های وب‌سایت و گزارش محتوا. */}
       <DetailLayout
         asideClassName="business-detail__aside"
         aside={
-          <>
-            {websiteHref && (
-              <a className="btn btn--primary business-detail__website" href={websiteHref} target="_blank" rel="noopener noreferrer">
-                <Globe size={17} aria-hidden="true" />
-                وب‌سایت کسب‌وکار
-                <ExternalLink size={15} aria-hidden="true" />
-              </a>
-            )}
-
-            {(hasDirectContact || !hasContact) && (
-              <DetailFacts
-                title="ارتباط با این کسب‌وکار"
-                empty="راه تماس مستقیمی برای این پروفایل ثبت نشده است."
-                items={[
-                  ...(phoneHref && business.contactPhone
-                    ? [
-                        {
-                          key: 'phone',
-                          label: 'تلفن',
-                          value: (
-                            <a className="detail-facts__link" href={phoneHref} dir="ltr">
-                              {business.contactPhone}
-                            </a>
-                          ),
-                          icon: <Phone size={17} />,
-                        },
-                      ]
-                    : business.contactPhone
-                      ? [{ key: 'phone', label: 'تلفن', value: business.contactPhone, icon: <Phone size={17} /> }]
-                      : []),
-                  ...(business.contactEmail
-                    ? [
-                        {
-                          key: 'email',
-                          label: 'ایمیل',
-                          value: (
-                            <a
-                              className="detail-facts__link"
-                              href={`mailto:${encodeURIComponent(business.contactEmail)}`}
-                              dir="ltr"
-                            >
-                              {business.contactEmail}
-                            </a>
-                          ),
-                          icon: <Mail size={17} />,
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            )}
-          </>
+          <DetailContactAside
+            factsTitle="ارتباط با این کسب‌وکار"
+            factsEmpty="راه تماس مستقیمی برای این پروفایل ثبت نشده است."
+            showFactsCard={hasDirectContact || !hasContact}
+            leadingFacts={extraBusinessFacts}
+            contactPhone={business.contactPhone}
+            contactEmail={business.contactEmail}
+            primaryAction={
+              websiteHref
+                ? {
+                    href: websiteHref,
+                    label: 'وب‌سایت کسب‌وکار',
+                    external: true,
+                    className: 'business-detail__website',
+                  }
+                : null
+            }
+            report={{ targetType: 'business', targetId: business.id, targetTitle: business.name }}
+          />
         }
       >
         <section className="business-detail__section" aria-labelledby="business-about">

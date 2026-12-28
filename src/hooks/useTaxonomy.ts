@@ -7,11 +7,6 @@ export interface TaxonomyOption {
   label: string
 }
 
-export interface TaxonomyData {
-  categories: TaxonomyOption[]
-  locations: TaxonomyOption[]
-}
-
 /**
  * Hook یکپارچه برای دریافت رده‌بندی‌ها (دسته‌ها و شهرها) از API با fallback به ثوابت استاتیک.
  * برای first paint از ثوابت استفاده می‌شود و پس از بارگذاری API، داده‌های سرور جایگزین می‌شوند.
@@ -47,44 +42,5 @@ export function useTaxonomy(kind: 'classifieds' | 'jobs' | 'businesses') {
     isLoading: query.isLoading && !query.data,
     isError: query.isError,
     error: query.error,
-  }
-}
-
-/**
- * Hook برای دریافت تمام رده‌بندی‌ها در یک درخواست (برای preload اولیه).
- */
-export function useAllTaxonomy() {
-  const query = useQuery({
-    queryKey: ['taxonomy', 'all'],
-    queryFn: () => import('@/services/taxonomyService').then((m) => m.fetchAllTaxonomy()),
-    staleTime: 5 * 60 * 1000,
-  })
-
-  const staticFallback = {
-    classifieds: { categories: CLASSIFIED_CATEGORIES },
-    jobs: { categories: JOB_CATEGORIES },
-    businesses: { categories: BUSINESS_CATEGORIES },
-    locations: CITIES,
-  }
-
-  const data = query.data ?? staticFallback
-
-  return {
-    ...query,
-    data,
-    isLoading: query.isLoading && !query.data,
-    isError: query.isError,
-    error: query.error,
-  }
-}
-
-/**
- * یافتن برچسب بر اساس slug، با اولویت داده‌های API و fallback استاتیک.
- */
-export function useFindLabel(kind: 'classifieds' | 'jobs' | 'businesses') {
-  const { categories } = useTaxonomy(kind)
-  return (slug: string, fallback?: string) => {
-    const cat = categories.find((c) => c.slug === slug)
-    return cat?.label ?? fallback ?? slug
   }
 }

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import BusinessCard from '@/components/BusinessCard/BusinessCard'
+import BusinessSubmitForm from '@/components/BusinessSubmitForm/BusinessSubmitForm'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import FilterDropdown from '@/components/FilterDropdown/FilterDropdown'
 import ListSearch from '@/components/ListSearch/ListSearch'
@@ -29,6 +30,7 @@ export default function BusinessesPage() {
   const { pathname, search } = useLocation()
   const [searchParams] = useSearchParams()
   const activeCategory = searchParams.get('category') ?? ''
+  const activeCity = searchParams.get('city') ?? ''
   const categories = useBusinessCategories()
   const categoriesData: TaxonomyData = categories.data
   const categoryLabel = activeCategory
@@ -45,6 +47,7 @@ export default function BusinessesPage() {
   const activeSearch = (searchParams.get('q') ?? '').trim()
   const params: ListQuery = {
     category: activeCategory || undefined,
+    city: activeCity || undefined,
     limit: paging.limit,
     cursor: paging.cursor ?? undefined,
     q: activeSearch.length >= 2 ? activeSearch : undefined,
@@ -72,10 +75,10 @@ export default function BusinessesPage() {
     !businesses.isPlaceholderData,
   )
 
-  const chipHref = (slug: string) => {
+  const filterHref = (key: 'category' | 'city', slug: string) => {
     const rest = new URLSearchParams(search)
-    if (slug) rest.set('category', slug)
-    else rest.delete('category')
+    if (slug) rest.set(key, slug)
+    else rest.delete(key)
     rest.delete('cursor')
     rest.delete('trail')
     rest.delete('page')
@@ -120,8 +123,13 @@ export default function BusinessesPage() {
       <AdSlot placement={PLACEMENT.BUSINESSES_TOP} priority />
 
       <header className="page-header businesses-page__header">
-        <h1 className="page-title">{head.title}</h1>
-        <p className="page-description">{head.description}</p>
+        <div>
+          <h1 className="page-title">{head.title}</h1>
+          <p className="page-description">{head.description}</p>
+        </div>
+        <div className="page-header__actions">
+          <BusinessSubmitForm />
+        </div>
       </header>
 
       <ListSearch
@@ -129,16 +137,28 @@ export default function BusinessesPage() {
         onSearch={(value) => paging.setFilter('q', value)}
         placeholder="جست‌وجو در کسب‌وکارها"
       >
-        {/* دسته‌ها در منوی کشویی مشترک، کنار دکمهٔ جست‌وجو (مثل کاریابی و آگهی‌ها) */}
+        {/* دسته‌ها و شهرها در منوی کشویی مشترک، کنار دکمهٔ جست‌وجو (مثل کاریابی و آگهی‌ها) */}
         <FilterDropdown
           label="دسته‌های کسب‌وکار"
           items={[
-            { key: 'all', label: 'همه دسته‌ها', to: chipHref(''), active: !activeCategory },
+            { key: 'all', label: 'همه دسته‌ها', to: filterHref('category', ''), active: !activeCategory },
             ...categoriesData.categories.map((category) => ({
               key: category.slug,
               label: category.label,
-              to: chipHref(category.slug),
+              to: filterHref('category', category.slug),
               active: activeCategory === category.slug,
+            })),
+          ]}
+        />
+        <FilterDropdown
+          label="شهر"
+          items={[
+            { key: 'all', label: 'همه شهرها', to: filterHref('city', ''), active: !activeCity },
+            ...cityPool.map((city) => ({
+              key: city.slug,
+              label: city.label,
+              to: filterHref('city', city.slug),
+              active: activeCity === city.slug,
             })),
           ]}
         />

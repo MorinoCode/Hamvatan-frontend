@@ -83,4 +83,31 @@ describe('جایگاه‌های تبلیغ فهرست آگهی‌های متفر
     expect(grid?.querySelector(`[data-placement="${PLACEMENT.CLASSIFIEDS_INFEED}"]`)).not.toBeNull()
     expect(grid?.querySelector(`[data-placement="${PLACEMENT.CLASSIFIEDS_BOTTOM}"]`)).toBeNull()
   })
+
+  it('وقتی ۳ تا ۵ آگهی وجود دارد، کارت میان فهرست بعد از کارت سوم نمایش داده می‌شود', () => {
+    const prev = listState.data.items
+    listState.data.items = Array.from({ length: 3 }, (_, index) => ({ id: `c${index + 1}` }))
+    try {
+      const { container } = render(
+        <QueryClientProvider client={createQueryClient()}>
+          <MemoryRouter>
+            <ClassifiedsPage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      )
+      const order = [...container.querySelectorAll<HTMLElement>('[data-placement], [data-card]')].map(
+        (node) => node.dataset.placement ?? node.dataset.card,
+      )
+      expect(order).toEqual([
+        PLACEMENT.CLASSIFIEDS_TOP,
+        'c1',
+        'c2',
+        'c3',
+        PLACEMENT.CLASSIFIEDS_INFEED,
+        PLACEMENT.CLASSIFIEDS_BOTTOM,
+      ])
+    } finally {
+      listState.data.items = prev
+    }
+  })
 })

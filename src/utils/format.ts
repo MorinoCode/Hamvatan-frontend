@@ -4,8 +4,18 @@ const dateFormatter = new Intl.DateTimeFormat('fa-IR', {
   day: 'numeric',
 })
 
-export function formatDate(value?: string | number | Date | null): string {
+const svDateFormatter = new Intl.DateTimeFormat('sv-SE', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+})
+
+export function formatDate(
+  value?: string | number | Date | null,
+  locale: 'fa' | 'sv' = 'fa',
+): string {
   if (!value) return ''
   const date = value instanceof Date ? value : new Date(value)
-  return Number.isNaN(date.getTime()) ? String(value) : dateFormatter.format(date)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return locale === 'sv' ? svDateFormatter.format(date) : dateFormatter.format(date)
 }

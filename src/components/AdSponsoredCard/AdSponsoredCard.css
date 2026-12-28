@@ -17,12 +17,24 @@
    عنوان می‌ماند و شبیه اشکال چیدمان دیده می‌شد. */
 .ad-card:not(:has(.ad-card__image)) {
   justify-content: center;
+  padding-block-start: calc(var(--space-4) + 34px);
 }
 
 .ad-card:not(:has(.ad-card__image)) .ad-card__head {
   position: absolute;
   inset-block-start: var(--space-4);
   inset-inline: var(--space-4);
+}
+
+/* در جایگاه میان‌فهرست که ارتفاع از محتوای کارت می‌آید، هدر کارت در جریان عادی
+   می‌ماند تا هرگز روی تیتر نیفتد. */
+.ad-slot--infeed .ad-card:not(:has(.ad-card__image)) {
+  justify-content: flex-start;
+  padding-block-start: var(--space-4);
+}
+
+.ad-slot--infeed .ad-card:not(:has(.ad-card__image)) .ad-card__head {
+  position: static;
 }
 
 .ad-card:not(:has(.ad-card__image)) .ad-card__cta {

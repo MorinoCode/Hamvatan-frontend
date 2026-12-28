@@ -5,11 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/services/taxonomyService', () => ({
   fetchTaxonomy: vi.fn(),
-  fetchAllTaxonomy: vi.fn(),
 }))
 
-import { fetchAllTaxonomy, fetchTaxonomy } from '@/services/taxonomyService'
-import { useAllTaxonomy, useFindLabel, useTaxonomy } from '@/hooks/useTaxonomy'
+import { fetchTaxonomy } from '@/services/taxonomyService'
+import { useTaxonomy } from '@/hooks/useTaxonomy'
 import { BUSINESS_CATEGORIES, CITIES, CLASSIFIED_CATEGORIES, JOB_CATEGORIES } from '@/constants/categories'
 import { ApiError } from '@/services/apiClient'
 
@@ -56,42 +55,5 @@ describe('useTaxonomy', () => {
     expect(result.current.error).toBe(error)
     expect(result.current.categories).toBe(JOB_CATEGORIES)
     expect(result.current.isLoading).toBe(false)
-  })
-})
-
-describe('useAllTaxonomy', () => {
-  it('serves a static fallback until the combined taxonomy request resolves', async () => {
-    const all = {
-      classifieds: { categories: [] },
-      jobs: { categories: [] },
-      businesses: { categories: [] },
-      locations: [{ slug: 'lund', name_fa: 'لوند' }],
-    }
-    vi.mocked(fetchAllTaxonomy).mockResolvedValue(all)
-    const { result } = renderHook(() => useAllTaxonomy(), { wrapper })
-    expect(result.current.data).toEqual({
-      classifieds: { categories: CLASSIFIED_CATEGORIES },
-      jobs: { categories: JOB_CATEGORIES },
-      businesses: { categories: BUSINESS_CATEGORIES },
-      locations: CITIES,
-    })
-    expect(result.current.isLoading).toBe(true)
-    await waitFor(() => expect(result.current.data).toBe(all))
-    expect(fetchAllTaxonomy).toHaveBeenCalledTimes(1)
-    expect(result.current.isLoading).toBe(false)
-    expect(result.current.isError).toBe(false)
-    expect(result.current.error).toBeNull()
-  })
-})
-
-describe('useFindLabel', () => {
-  it('resolves labels from API data, then the caller fallback, then the slug itself', async () => {
-    vi.mocked(fetchTaxonomy).mockResolvedValue(apiTaxonomy)
-    const { result } = renderHook(() => useFindLabel('classifieds'), { wrapper })
-    // پیش از پاسخ API برچسب از ثوابت استاتیک خوانده می‌شود
-    expect(result.current('housing')).toBe('مسکن')
-    await waitFor(() => expect(result.current('cars')).toBe('خودرو'))
-    expect(result.current('housing', 'برچسب پیش‌فرض')).toBe('برچسب پیش‌فرض')
-    expect(result.current('unknown-slug')).toBe('unknown-slug')
   })
 })

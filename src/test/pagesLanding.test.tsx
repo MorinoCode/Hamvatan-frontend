@@ -220,10 +220,10 @@ describe('JobsCityPage', () => {
     )
   })
 
-  it('نتیجهٔ خالی پیام و noindex دارد', async () => {
+  it('نتیجهٔ خالی صفحهٔ ۴۰۴ و noindex دارد', async () => {
     fetchJobsMock.mockResolvedValue(page([], { total: 0 }))
     renderAt(route, element)
-    expect(await screen.findByText('آگهی فعالی در این شهر و دسته نیست')).toBeInTheDocument()
+    expect(await screen.findByText('این صفحه پیدا نشد')).toBeInTheDocument()
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain(
       'noindex',
     )
@@ -250,10 +250,13 @@ describe('BusinessesCityPage', () => {
     expect(await screen.findByText('کسب‌وکار نمونه')).toBeInTheDocument()
   })
 
-  it('نتیجهٔ خالی پیام جایگزین دارد', async () => {
+  it('نتیجهٔ خالی صفحهٔ ۴۰۴ نمایش می‌دهد', async () => {
     fetchBusinessesMock.mockResolvedValue(page([], { total: 0 }))
     renderAt(route, element)
-    expect(await screen.findByText('کسب‌وکاری در این شهر و دسته نیست')).toBeInTheDocument()
+    expect(await screen.findByText('این صفحه پیدا نشد')).toBeInTheDocument()
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain(
+      'noindex',
+    )
   })
 
   it('در حال دریافت، اسکلت فهرست را نشان می‌دهد', () => {

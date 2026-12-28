@@ -1,8 +1,9 @@
+import { useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { CalendarDays, Mail, MapPin, Phone, UserRound } from 'lucide-react'
+import { CalendarDays, MapPin } from 'lucide-react'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
-import DetailFacts from '@/components/DetailFacts/DetailFacts'
+import DetailContactAside from '@/components/DetailContactAside/DetailContactAside'
 import DetailLayout from '@/components/DetailLayout/DetailLayout'
 import RelatedSection from '@/components/RelatedSection/RelatedSection'
 import { ArrowFillButton } from '@/components/ui/arrow-fill-button'
@@ -12,20 +13,20 @@ import DetailErrorBoundary from '@/components/DetailErrorBoundary/DetailErrorBou
 import DetailBreadcrumb from '@/components/DetailBreadcrumb/DetailBreadcrumb'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import ExpiredListing from '@/components/ExpiredListing/ExpiredListing'
+import ImageGallery from '@/components/ImageGallery/ImageGallery'
 import PageLoader from '@/components/PageLoader/PageLoader'
-import ReportContent from '@/components/ReportContent/ReportContent'
-import ResponsiveImage from '@/components/ResponsiveImage/ResponsiveImage'
 import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
 import { CITIES, CLASSIFIED_CATEGORIES, findLabel } from '@/constants/categories'
 import { classifiedKeys, useClassifiedItem, useSimilarClassifieds } from '@/hooks/useClassifieds'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useListingView } from '@/hooks/useListingView'
 import { usePageHead } from '@/hooks/usePageHead'
 import { expiredListingDetails } from '@/lib/listingExpiry'
+import { detailCrumbs } from '@/lib/detailCrumbs'
 import { summarizeDescription } from '@/lib/pageHead'
-import { NEWS_COVER_SIZES } from '@/lib/responsiveImage'
 import { SITE_DESCRIPTION } from '@/lib/siteCopy'
-import { safePhoneHref } from '@/lib/url'
+import { breadcrumbNode, productOfferNode } from '@/lib/structuredData'
 import type { Classified, ExpiredListingContext } from '@/types'
 import { formatDate } from '@/utils/format'
 import './ClassifiedDetailPage.css'
@@ -43,17 +44,40 @@ export default function ClassifiedDetailPage() {
     : (expiredListingDetails(error) ?? cachedExpired?.details ?? null)
   const similarItems = similar.data ?? cachedExpired?.similar ?? []
 
-  useDocumentTitle(expired ? `${expired.title} — آگهی منقضی شده` : item?.title)
-  // همان عنوان/توضیح/robotsی که سرور برای این صفحه می‌سازد (خانه و ۴۱۰).
+  const missing = !isLoading && !item && !expired
+  const pageTitle = expired
+    ? `${expired.title} — آگهی منقضی شده`
+    : item
+      ? item.title
+      : missing
+        ? 'آگهی پیدا نشد'
+        : ''
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const jsonLd = useMemo(() => {
+    if (!item || expired) return undefined
+    const canonical = ROUTES.classifiedDetail(item.slug)
+    const cityLabel = findLabel(CITIES, item.city?.toLowerCase(), item.city ?? '')
+    return [
+      breadcrumbNode(detailCrumbs('classifieds', canonical, item.title), origin),
+      productOfferNode(item, { origin, url: canonical }, cityLabel || undefined),
+    ]
+  }, [expired, item, origin])
+
+  useDocumentTitle(pageTitle || undefined)
+  useListingView('classified', item?.slug, Boolean(item && !expired))
+  // همان عنوان/توضیح/robots و JSON-LD که سرور برای این صفحه می‌سازد (۲۰۰، ۴۰۴ و ۴۱۰).
   usePageHead({
-    title: expired ? `${expired.title} — آگهی منقضی شده` : (item?.title ?? ''),
+    title: pageTitle,
     description: expired
       ? 'این آگهی دیگر فعال نیست. آگهی‌های تازه و مشابه همان دسته را ببینید.'
-      : summarizeDescription(item?.description) || SITE_DESCRIPTION,
-    path: expired ? null : undefined,
-    type: expired ? 'website' : 'article',
-    image: expired ? undefined : (item?.image?.url ?? item?.imageUrl),
-    noindex: Boolean(expired),
+      : missing
+        ? 'این آگهی وجود ندارد یا منقضی شده است.'
+        : summarizeDescription(item?.description) || SITE_DESCRIPTION,
+    path: expired || missing ? null : item ? ROUTES.classifiedDetail(item.slug) : undefined,
+    type: expired || missing ? 'website' : 'article',
+    image: expired || missing ? undefined : (item?.image?.url ?? item?.imageUrl),
+    noindex: Boolean(expired || missing),
+    jsonLd,
   })
 
   if (expired) {
@@ -96,7 +120,6 @@ export default function ClassifiedDetailPage() {
 
   const categoryLabel = findLabel(CLASSIFIED_CATEGORIES, item.category)
   const cityLabel = findLabel(CITIES, item.city?.toLowerCase(), item.city ?? '—')
-  const phoneHref = safePhoneHref(item.contactPhone)
 
   return (
     <div className="container page classified-detail">
@@ -126,16 +149,17 @@ export default function ClassifiedDetailPage() {
         }
       />
 
-      {item.image && (
+      {((item.images && item.images.length > 0) || item.image) && (
         <div className="classified-detail__image">
-          <ResponsiveImage
-            src={item.image.url}
+          <ImageGallery
+            images={
+              item.images && item.images.length > 0
+                ? item.images
+                : item.image
+                  ? [item.image]
+                  : []
+            }
             alt={item.title}
-            sizes={NEWS_COVER_SIZES}
-            naturalWidth={item.image.width ?? undefined}
-            width={item.image.width ?? 800}
-            height={item.image.height ?? 450}
-            priority
           />
         </div>
       )}
@@ -153,52 +177,16 @@ export default function ClassifiedDetailPage() {
             )}
 
             {/* آگهی بدون تماس هم منتشر می‌شود؛ آن وقت فقط یک یادداشت می‌آید. */}
-            <DetailFacts
-              className="classified-detail__contact"
-              title="تماس با آگهی‌دهنده"
-              empty="راه تماس مستقیمی برای این آگهی ثبت نشده است."
-              items={[
-                ...(item.contactName
-                  ? [{ key: 'name', label: 'نام', value: item.contactName, icon: <UserRound size={17} /> }]
-                  : []),
-                ...(phoneHref && item.contactPhone
-                  ? [
-                      {
-                        key: 'phone',
-                        label: 'تلفن',
-                        value: (
-                          <a className="detail-facts__link" href={phoneHref} dir="ltr">
-                            {item.contactPhone}
-                          </a>
-                        ),
-                        icon: <Phone size={17} />,
-                      },
-                    ]
-                  : item.contactPhone
-                    ? [{ key: 'phone', label: 'تلفن', value: item.contactPhone, icon: <Phone size={17} /> }]
-                    : []),
-                ...(item.contactEmail
-                  ? [
-                      {
-                        key: 'email',
-                        label: 'ایمیل',
-                        value: (
-                          <a
-                            className="detail-facts__link"
-                            href={`mailto:${encodeURIComponent(item.contactEmail)}`}
-                            dir="ltr"
-                          >
-                            {item.contactEmail}
-                          </a>
-                        ),
-                        icon: <Mail size={17} />,
-                      },
-                    ]
-                  : []),
-              ]}
+            <DetailContactAside
+              factsClassName="classified-detail__contact"
+              factsTitle="تماس با آگهی‌دهنده"
+              factsEmpty="راه تماس مستقیمی برای این آگهی ثبت نشده است."
+              contactName={item.contactName}
+              contactPhone={item.contactPhone}
+              contactEmail={item.contactEmail}
+              report={{ targetType: 'classified', targetId: item.id, targetTitle: item.title }}
+              hideKind="classified"
             />
-
-            <ReportContent targetType="classified" targetId={item.id} targetTitle={item.title} />
           </>
         }
       >
@@ -224,6 +212,8 @@ export default function ClassifiedDetailPage() {
           </div>
         </RelatedSection>
       )}
+
+      <AdSlot placement={PLACEMENT.CLASSIFIED_BOTTOM} />
     </div>
   )
 }

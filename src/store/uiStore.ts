@@ -14,9 +14,11 @@ interface UiState {
   closeMobileMenu: () => void
   toggleMobileMenu: () => void
   isChatOpen: boolean
+  hasChatOpened: boolean
   openChat: () => void
   closeChat: () => void
   toggleChat: () => void
+  resetChat: () => void
   pushModal: PushModalState
   openPushModal: (options?: { channel?: PushModalChannel; category?: string }) => void
   closePushModal: () => void
@@ -30,9 +32,15 @@ export const useUiStore = create<UiState>((set) => ({
   closeMobileMenu: () => set({ isMobileMenuOpen: false }),
   toggleMobileMenu: () => set((state) => ({ isMobileMenuOpen: !state.isMobileMenuOpen })),
   isChatOpen: false,
-  openChat: () => set({ isChatOpen: true }),
+  hasChatOpened: false,
+  openChat: () => set({ isChatOpen: true, hasChatOpened: true }),
   closeChat: () => set({ isChatOpen: false }),
-  toggleChat: () => set((state) => ({ isChatOpen: !state.isChatOpen })),
+  toggleChat: () =>
+    set((state) => {
+      const next = !state.isChatOpen
+      return { isChatOpen: next, hasChatOpened: state.hasChatOpened || next }
+    }),
+  resetChat: () => set({ isChatOpen: false, hasChatOpened: false }),
   pushModal: { open: false },
   openPushModal: (options) =>
     set({

@@ -20,6 +20,7 @@ import { useListUrlState } from '@/hooks/useListUrlState'
 import { useNextPagePrefetch } from '@/hooks/useNextPagePrefetch'
 import { jobKeys, useJobsList, useJobCategories, type TaxonomyData } from '@/hooks/useJobs'
 import { listHead } from '@/lib/sectionCopy'
+import { hiddenEntryKey, useHiddenContent } from '@/lib/hiddenContent'
 import { apiClient } from '@/services/apiClient'
 import { fetchJobs } from '@/services/jobsService'
 import { useUiStore } from '@/store/uiStore'
@@ -28,12 +29,22 @@ import './JobsPage.css'
 
 const MAX_HUB_LINKS = 12
 
+const JOB_TYPE_FILTERS = [
+  { slug: 'full-time', label: 'تمام‌وقت' },
+  { slug: 'part-time', label: 'پاره‌وقت' },
+  { slug: 'remote', label: 'دورکاری' },
+  { slug: 'internship', label: 'کارآموزی' },
+  { slug: 'temporary', label: 'موقت' },
+] as const
+
 export default function JobsPage() {
   const paging = useListUrlState()
   const { pathname, search } = useLocation()
   const [searchParams] = useSearchParams()
   const activeCategory = searchParams.get('category') ?? ''
   const activeCity = searchParams.get('city') ?? ''
+  const activeEmploymentType = searchParams.get('employmentType') ?? ''
+  const remoteOnly = searchParams.get('remote') === '1'
   const categories = useJobCategories()
   const openPushModal = useUiStore((s) => s.openPushModal)
   const categoriesData: TaxonomyData = categories.data
@@ -52,12 +63,16 @@ export default function JobsPage() {
   const params: ListQuery = {
     category: activeCategory || undefined,
     city: activeCity || undefined,
+    employmentType: activeEmploymentType || undefined,
+    remote: remoteOnly || undefined,
     limit: paging.limit,
     cursor: paging.cursor ?? undefined,
     q: activeSearch.length >= 2 ? activeSearch : undefined,
   }
   const jobs = useJobsList(params)
-  const items = jobs.data?.items ?? []
+  const hiddenEntries = useHiddenContent()
+  const hiddenKeys = new Set(hiddenEntries.map((entry) => entry.key))
+  const items = (jobs.data?.items ?? []).filter((job) => !hiddenKeys.has(hiddenEntryKey('job', job.id)))
   const { isError, error, refetch } = jobs
 
   const cityHubsQuery = useQuery({
@@ -79,7 +94,7 @@ export default function JobsPage() {
     !jobs.isPlaceholderData,
   )
 
-  const filterHref = (key: 'category' | 'city', slug: string) => {
+  const filterHref = (key: 'category' | 'city' | 'employmentType' | 'remote', slug: string) => {
     const rest = new URLSearchParams(search)
     if (slug) rest.set(key, slug)
     else rest.delete(key)
@@ -181,6 +196,25 @@ export default function JobsPage() {
             })),
           ]}
         />
+        <FilterDropdown
+          label="نوع همکاری"
+          items={[
+            { key: 'all', label: 'همه انواع همکاری', to: filterHref('employmentType', ''), active: !activeEmploymentType },
+            ...JOB_TYPE_FILTERS.map((item) => ({
+              key: item.slug,
+              label: item.label,
+              to: filterHref('employmentType', item.slug),
+              active: activeEmploymentType === item.slug,
+            })),
+          ]}
+        />
+        <Link
+          className={`btn btn--sm ${remoteOnly ? 'btn--primary' : 'btn--ghost'}`}
+          to={filterHref('remote', remoteOnly ? '' : '1')}
+          aria-pressed={remoteOnly}
+        >
+          فقط دورکاری
+        </Link>
       </ListSearch>
 
       <SavedSearchAlert

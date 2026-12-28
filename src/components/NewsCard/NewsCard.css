@@ -1,4 +1,6 @@
 .news-card {
+  /* قاب نسبی برای مهار .card-hit-area درون همین کارت (وگرنه به body نشت می‌کند). */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

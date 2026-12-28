@@ -21,7 +21,19 @@ const api = vi.hoisted(() => ({
   resendVerification: vi.fn(),
 }))
 
+const listingsApi = vi.hoisted(() => ({
+  fetchMyListings: vi.fn(),
+  updateMyListing: vi.fn(),
+  renewMyListing: vi.fn(),
+  closeMyListing: vi.fn(),
+  uploadClassifiedImage: vi.fn(),
+}))
+
 vi.mock('@/services/authService', () => api)
+vi.mock('@/services/listingsService', () => listingsApi)
+vi.mock('@/services/taxonomyService', () => ({
+  fetchTaxonomy: vi.fn().mockRejectedValue(new Error('offline')),
+}))
 
 /** برچسب فیلد اجباری با «*» تمام می‌شود. */
 const lbl = (text: string) => new RegExp(`^${text}\\*?$`)
@@ -40,11 +52,11 @@ function LocationProbe() {
   return <div data-testid="location">{location.pathname}</div>
 }
 
-function renderPage() {
+function renderPage(initialEntry = '/account') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const utils = render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/account']}>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <Routes>
           <Route path="/account" element={<AccountPage />} />
           <Route path="*" element={<LocationProbe />} />
@@ -67,8 +79,10 @@ function deferred<T>() {
 
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset()
+  for (const fn of Object.values(listingsApi)) fn.mockReset()
   api.fetchCurrentUser.mockResolvedValue({ user: USER })
   api.fetchTwoFactorStatus.mockResolvedValue({ enabled: false })
+  listingsApi.fetchMyListings.mockResolvedValue({ items: [] })
 })
 
 describe('AccountPage — auth states', () => {
@@ -100,7 +114,7 @@ describe('AccountPage — auth states', () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: 'Ali' })).toBeInTheDocument()
     expect(screen.getByText('ali@example.test')).toBeInTheDocument()
-    expect(screen.getByText(/نقش: admin/)).toHaveTextContent(/تایید ایمیل: بله/)
+    expect(screen.getByText(/نقش: مدیر/)).toHaveTextContent(/تایید ایمیل: بله/)
     expect(screen.queryByRole('button', { name: 'ارسال لینک تأیید ایمیل' })).not.toBeInTheDocument()
   })
 
@@ -124,6 +138,118 @@ describe('AccountPage — auth states', () => {
     renderPage()
     await user.click(await screen.findByRole('button', { name: 'بازگشت به صفحه اصلی' }))
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
+  })
+})
+
+describe('AccountPage — My Listings management', () => {
+  const JOB_ITEM = {
+    id: '11',
+    slug: 'senior-dev',
+    kind: 'job' as const,
+    title: 'توسعه‌دهنده فرانت‌اند',
+    status: 'active' as const,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    categoryLabel: 'IT و برنامه‌نویسی',
+    cityLabel: 'استکهلم',
+    companyName: 'Hamvatan AB',
+    duplicate: false,
+    expiresAt: '2027-01-01T10:00:00.000Z',
+    closedAt: null,
+    renewedAt: null,
+    renewalDays: 30,
+    canEdit: true,
+    canRenew: true,
+    canClose: true,
+    content: {
+      title: 'توسعه‌دهنده فرانت‌اند',
+      description: 'توضیحات کامل موقعیت شغلی فرانت‌اند',
+      categorySlug: 'it',
+      citySlug: 'stockholm',
+      employmentType: 'full-time',
+      companyName: 'Hamvatan AB',
+      contactEmail: 'ali@example.test',
+      contactPhone: '',
+      applyUrl: '',
+      salaryMin: 40000,
+      salaryMax: 55000,
+    },
+  }
+
+  it('shows empty state when user has no listings', async () => {
+    renderPage()
+    expect(await screen.findByText('هنوز هیچ آگهی‌ای ثبت نکرده‌اید.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'ثبت اولین آگهی' })).toHaveAttribute('href', '/post-ad')
+  })
+
+  it('lists, edits, renews, and closes owned listings directly inside profile', async () => {
+    listingsApi.fetchMyListings.mockResolvedValue({ items: [JOB_ITEM] })
+    listingsApi.updateMyListing.mockResolvedValue({
+      ...JOB_ITEM,
+      title: 'توسعه‌دهنده ارشد ری‌اکت',
+      status: 'pending_review',
+      canRenew: false,
+      content: { ...JOB_ITEM.content, title: 'توسعه‌دهنده ارشد ری‌اکت' },
+    })
+    listingsApi.renewMyListing.mockResolvedValue({
+      ...JOB_ITEM,
+      expiresAt: '2027-02-01T10:00:00.000Z',
+    })
+    listingsApi.closeMyListing.mockResolvedValue({
+      ...JOB_ITEM,
+      status: 'expired',
+      closedAt: '2026-12-27T12:00:00.000Z',
+      canEdit: false,
+      canRenew: false,
+      canClose: false,
+    })
+
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText('توسعه‌دهنده فرانت‌اند')).toBeInTheDocument()
+
+    // تمدید
+    await user.click(screen.getByRole('button', { name: 'تمدید ۳۰ روزه' }))
+    expect(listingsApi.renewMyListing).toHaveBeenCalledWith('job', '11')
+    expect(await screen.findByText(/برای 30 روز دیگر تمدید شد/)).toBeInTheDocument()
+
+    // ویرایش
+    await user.click(screen.getByRole('button', { name: 'ویرایش' }))
+    const titleInput = screen.getByLabelText(lbl('عنوان آگهی'))
+    await user.clear(titleInput)
+    await user.type(titleInput, 'توسعه‌دهنده ارشد ری‌اکت')
+    await user.click(screen.getByRole('button', { name: 'ذخیره تغییرات' }))
+
+    expect(listingsApi.updateMyListing).toHaveBeenCalledWith(
+      'job',
+      '11',
+      expect.objectContaining({ title: 'توسعه‌دهنده ارشد ری‌اکت' }),
+    )
+    expect(await screen.findByText('توسعه‌دهنده ارشد ری‌اکت')).toBeInTheDocument()
+
+    // حذف / بستن
+    await user.click(screen.getByRole('button', { name: 'حذف آگهی' }))
+    expect(confirmSpy).toHaveBeenCalled()
+    expect(listingsApi.closeMyListing).toHaveBeenCalledWith('job', '11')
+    expect(await screen.findByText('بسته‌شده')).toBeInTheDocument()
+    confirmSpy.mockRestore()
+  })
+
+  it('switches between the My Listings tab and Security Settings tab', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    expect(await screen.findByRole('tab', { name: 'آگهی‌های من' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('هنوز هیچ آگهی‌ای ثبت نکرده‌اید.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'ورود دومرحله‌ای (۲FA)' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'امنیت و تنظیمات حساب' }))
+    expect(screen.getByRole('tab', { name: 'امنیت و تنظیمات حساب' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('heading', { name: 'ورود دومرحله‌ای (۲FA)' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'آگهی‌های من' }))
+    expect(screen.getByRole('tab', { name: 'آگهی‌های من' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByText('هنوز هیچ آگهی‌ای ثبت نکرده‌اید.')).toBeInTheDocument()
   })
 })
 
@@ -170,14 +296,14 @@ describe('AccountPage — email verification resend', () => {
 describe('AccountPage — two-factor status', () => {
   it('shows a checking state until the 2FA status arrives', async () => {
     api.fetchTwoFactorStatus.mockReturnValue(new Promise(() => {}))
-    renderPage()
+    renderPage('/account?tab=security')
     expect(await screen.findByText('در حال بررسی وضعیت ۲FA…')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'تنظیم ورود دومرحله‌ای' })).not.toBeInTheDocument()
   })
 
   it('fails closed with an alert when the status request fails', async () => {
     api.fetchTwoFactorStatus.mockRejectedValue(new Error('down'))
-    renderPage()
+    renderPage('/account?tab=security')
     expect(await screen.findByText('دریافت وضعیت ورود دومرحله‌ای ممکن نشد؛ صفحه را تازه کنید.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'تنظیم ورود دومرحله‌ای' })).not.toBeInTheDocument()
   })
@@ -185,7 +311,7 @@ describe('AccountPage — two-factor status', () => {
   it('ignores a stale status response once the user changed and a newer status arrived', async () => {
     const stale = deferred<{ enabled: boolean }>()
     api.fetchTwoFactorStatus.mockReturnValueOnce(stale.promise).mockResolvedValueOnce({ enabled: false })
-    const { client } = renderPage()
+    const { client } = renderPage('/account?tab=security')
     await screen.findByText('در حال بررسی وضعیت ۲FA…')
 
     act(() => client.setQueryData(authKeys.me, { user: { ...USER, displayName: 'Ali R' } }))
@@ -200,7 +326,7 @@ describe('AccountPage — two-factor status', () => {
   it('ignores a stale status failure once the user changed and a newer status arrived', async () => {
     const stale = deferred<{ enabled: boolean }>()
     api.fetchTwoFactorStatus.mockReturnValueOnce(stale.promise).mockResolvedValueOnce({ enabled: true })
-    const { client } = renderPage()
+    const { client } = renderPage('/account?tab=security')
     await screen.findByText('در حال بررسی وضعیت ۲FA…')
 
     act(() => client.setQueryData(authKeys.me, { user: { ...USER, displayName: 'Ali R' } }))
@@ -219,7 +345,7 @@ describe('AccountPage — enabling 2FA', () => {
     const enable = deferred<{ ok: boolean }>()
     api.enableTwoFactor.mockReturnValue(enable.promise)
     const user = userEvent.setup()
-    renderPage()
+    renderPage('/account?tab=security')
 
     await user.click(await screen.findByRole('button', { name: 'تنظیم ورود دومرحله‌ای' }))
     expect(screen.getByRole('button', { name: 'در حال تنظیم…' })).toBeDisabled()
@@ -246,7 +372,7 @@ describe('AccountPage — enabling 2FA', () => {
   it('renders the setup panel even when the server sends no recovery codes', async () => {
     api.setupTwoFactor.mockResolvedValue({ qrDataUrl: 'data:image/png;base64,QR' })
     const user = userEvent.setup()
-    renderPage()
+    renderPage('/account?tab=security')
     await user.click(await screen.findByRole('button', { name: 'تنظیم ورود دومرحله‌ای' }))
     expect(await screen.findByRole('img', { name: 'QR Code برای برنامه احراز هویت' })).toBeInTheDocument()
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
@@ -258,7 +384,7 @@ describe('AccountPage — enabling 2FA', () => {
       .mockRejectedValueOnce(new ApiError('کد منقضی شده'))
       .mockRejectedValueOnce(new ApiError(''))
     const user = userEvent.setup()
-    renderPage()
+    renderPage('/account?tab=security')
     await user.click(await screen.findByRole('button', { name: 'تنظیم ورود دومرحله‌ای' }))
     const code = await screen.findByLabelText(lbl('کد ۶ رقمی از برنامه احراز هویت'))
     await user.type(code, '000000')
@@ -279,7 +405,7 @@ describe('AccountPage — enabling 2FA', () => {
       .mockRejectedValueOnce(new ApiError('سرویس در دسترس نیست'))
       .mockRejectedValueOnce(new ApiError(''))
     const user = userEvent.setup()
-    renderPage()
+    renderPage('/account?tab=security')
     const button = await screen.findByRole('button', { name: 'تنظیم ورود دومرحله‌ای' })
     await user.click(button)
     expect(await screen.findByRole('alert')).toHaveTextContent('سرویس در دسترس نیست')
@@ -296,7 +422,7 @@ describe('AccountPage — disabling 2FA', () => {
 
   it('requires both password and a 6+ character code before calling the API', async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage('/account?tab=security')
     const disable = await screen.findByRole('button', { name: 'غیرفعال‌سازی ورود دومرحله‌ای' })
     await user.click(disable)
     expect(screen.getByRole('alert')).toHaveTextContent('رمز عبور و کد تأیید را وارد کنید')
@@ -312,7 +438,7 @@ describe('AccountPage — disabling 2FA', () => {
     const d = deferred<{ ok: boolean }>()
     api.disableTwoFactor.mockReturnValue(d.promise)
     const user = userEvent.setup()
-    renderPage()
+    renderPage('/account?tab=security')
     await user.type(await screen.findByLabelText(lbl('رمز عبور فعلی')), 'secret')
     await user.type(screen.getByLabelText(lbl('کد ۶ رقمی یا کد بازیابی')), ' 123456 ')
     await user.click(screen.getByRole('button', { name: 'غیرفعال‌سازی ورود دومرحله‌ای' }))
@@ -330,7 +456,7 @@ describe('AccountPage — disabling 2FA', () => {
       .mockRejectedValueOnce(new ApiError('رمز اشتباه است'))
       .mockRejectedValueOnce(new ApiError(''))
     const user = userEvent.setup()
-    renderPage()
+    renderPage('/account?tab=security')
     await user.type(await screen.findByLabelText(lbl('رمز عبور فعلی')), 'wrong')
     await user.type(screen.getByLabelText(lbl('کد ۶ رقمی یا کد بازیابی')), '123456')
     const disable = screen.getByRole('button', { name: 'غیرفعال‌سازی ورود دومرحله‌ای' })

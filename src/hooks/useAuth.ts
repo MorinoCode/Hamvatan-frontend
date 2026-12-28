@@ -1,14 +1,32 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useContext } from 'react'
+import {
+  QueryClient,
+  QueryClientContext,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { ApiError } from '@/services/apiClient'
 import {
   login as loginApi,
   signup as signupApi,
+  fetchAuthProviders as fetchAuthProvidersApi,
+  loginWithGoogle as loginWithGoogleApi,
+  loginWithApple as loginWithAppleApi,
   fetchCurrentUser as fetchMeApi,
   logout as logoutApi,
   verifyTwoFactor as verifyTwoFactorApi,
   stepUp as stepUpApi,
+  deleteAccount as deleteAccountApi,
+  type DeleteAccountPayload,
 } from '@/services/authService'
-import type { AuthResponse, LoginPayload, SignupPayload } from '@/types'
+import type {
+  AppleOAuthPayload,
+  AuthResponse,
+  GoogleOAuthPayload,
+  LoginPayload,
+  SignupPayload,
+} from '@/types'
 
 export interface LoginResponse {
   user: {
@@ -26,22 +44,72 @@ export interface LoginResponse {
 
 export const authKeys = {
   me: ['auth', 'me'] as const,
+  providers: ['auth', 'providers'] as const,
 }
 
-export function useCurrentUser() {
-  return useQuery({
-    queryKey: authKeys.me,
-    queryFn: fetchMeApi,
-    staleTime: 60 * 1000,
-    select: (data) => data.user,
+export function useAuthProviders() {
+  const contextClient = useContext(QueryClientContext)
+  return useQuery(
+    {
+      queryKey: authKeys.providers,
+      queryFn: fetchAuthProvidersApi,
+      staleTime: 5 * 60 * 1000,
+      retry: false,
+      enabled: Boolean(contextClient) && typeof window !== 'undefined',
+    },
+    contextClient ?? noopQueryClient,
+  )
+}
+
+export function useGoogleAuth() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: GoogleOAuthPayload): Promise<LoginResponse> => loginWithGoogleApi(payload),
+    onSuccess: (data) => {
+      if ('requires2fa' in data) return
+      queryClient.setQueryData(authKeys.me, { user: data.user })
+      queryClient.invalidateQueries({ queryKey: authKeys.me })
+    },
   })
 }
 
+export function useAppleAuth() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: AppleOAuthPayload): Promise<LoginResponse> => loginWithAppleApi(payload),
+    onSuccess: (data) => {
+      if ('requires2fa' in data) return
+      queryClient.setQueryData(authKeys.me, { user: data.user })
+      queryClient.invalidateQueries({ queryKey: authKeys.me })
+    },
+  })
+}
+
+const noopQueryClient = new QueryClient({
+  defaultOptions: { queries: { enabled: false, retry: false } },
+})
+
+export function useCurrentUser() {
+  const contextClient = useContext(QueryClientContext)
+  return useQuery(
+    {
+      queryKey: authKeys.me,
+      queryFn: fetchMeApi,
+      staleTime: 60 * 1000,
+      retry: false,
+      enabled: Boolean(contextClient) && typeof window !== 'undefined',
+      select: (data) => data.user,
+    },
+    contextClient ?? noopQueryClient,
+  )
+}
+
 export function useAuth() {
+  const contextClient = useContext(QueryClientContext)
   const query = useCurrentUser()
   return {
     user: query.data ?? null,
-    isLoading: query.isPending,
+    isLoading: Boolean(contextClient) && query.isPending,
     isError: query.isError,
     refetch: query.refetch,
   }
@@ -122,6 +190,20 @@ export function useStepUp() {
     }> => stepUpApi(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: authKeys.me })
+    },
+  })
+}
+
+export function useDeleteAccount() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: DeleteAccountPayload): Promise<{ ok: boolean }> =>
+      deleteAccountApi(payload),
+    onSuccess: () => {
+      clearSensitiveStorage()
+      queryClient.setQueryData(authKeys.me, { user: null })
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' })
     },
   })
 }

@@ -73,12 +73,22 @@ describe('appVersion helpers', () => {
     expect(isSafeStoreUrl('not a url')).toBe(false)
   })
 
-  it('فقط لینک‌های مجاز hamvatan.se را به مسیر داخلی تبدیل می‌کند', () => {
+  it('فقط لینک‌های مجاز hamvatan.se و طرح hamvatan:// را با hash به مسیر داخلی تبدیل می‌کند', () => {
     expect(extractDeepLinkPath('https://hamvatan.se/news/test-slug?ref=push')).toBe(
       '/news/test-slug?ref=push',
     )
+    expect(extractDeepLinkPath('https://hamvatan.se/news/test-slug?ref=push#summary')).toBe(
+      '/news/test-slug?ref=push#summary',
+    )
+    expect(extractDeepLinkPath('hamvatan://news/test-slug?ref=push#top')).toBe(
+      '/news/test-slug?ref=push#top',
+    )
+    expect(extractDeepLinkPath('hamvatan://hamvatan.se/jobs/stockholm')).toBe('/jobs/stockholm')
     expect(extractDeepLinkPath('https://evil.example.com/news/test')).toBeNull()
     expect(extractDeepLinkPath('custom://hamvatan.se/news/test')).toBeNull()
+    expect(extractDeepLinkPath('hamvatan://news/../../admin')).toBeNull()
+    expect(extractDeepLinkPath('hamvatan://%2f%2fevil.example')).toBeNull()
+    expect(extractDeepLinkPath('https://hamvatan.se/%2e%2e/admin')).toBeNull()
     expect(extractDeepLinkPath('not-a-url')).toBeNull()
   })
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useUiStore } from '@/store/uiStore'
 import RobotAvatar from './RobotAvatar'
 import { CHAT_COPY } from './chatCopy'
@@ -26,20 +26,15 @@ const loadPanel = () => {
  */
 export default function ChatWidget() {
   const open = useUiStore((state) => state.isChatOpen)
+  const mounted = useUiStore((state) => state.hasChatOpened)
   const openChat = useUiStore((state) => state.openChat)
   const closeChat = useUiStore((state) => state.closeChat)
-  // تا اولین باز شدن، پنل اصلاً mount نمی‌شود (و چانکش دانلود نمی‌شود).
-  const [mounted, setMounted] = useState(false)
+  const resetChat = useUiStore((state) => state.resetChat)
   const launcherRef = useRef<HTMLButtonElement>(null)
   const copy = CHAT_COPY.fa
 
-  // اگر چت از دکمهٔ هدر موبایل باز شود هم پنل تنبل mount و لود می‌شود.
-  useEffect(() => {
-    if (open) setMounted(true)
-  }, [open])
-
-  // پاک‌سازی هنگام unmount تا در تست‌های مستقل وضعیت باز نماند.
-  useEffect(() => () => closeChat(), [closeChat])
+  // پاک‌سازی هنگام unmount تا در تست‌های مستقل وضعیت باز یا mountشده نماند.
+  useEffect(() => () => resetChat(), [resetChat])
 
   // پنل بسته‌شده پنهان می‌شود و فوکوس، که داخل پنل بود، به body می‌رود؛
   // پس بعد از بسته شدن (Escape یا ×) فوکوس را به دکمهٔ شناور (اگر نمایش داده شود) برمی‌گردانیم.
@@ -48,7 +43,6 @@ export default function ChatWidget() {
   }, [open, mounted])
 
   const openPanel = () => {
-    setMounted(true)
     openChat()
   }
 
@@ -68,7 +62,7 @@ export default function ChatWidget() {
           <span className="chat__launcher-ring" aria-hidden="true" />
           <RobotAvatar size={58} className="chat__launcher-robot" />
           <span className="chat__launcher-label" aria-hidden="true">
-            {copy.agent}
+            {copy.title}
           </span>
         </button>
       )}

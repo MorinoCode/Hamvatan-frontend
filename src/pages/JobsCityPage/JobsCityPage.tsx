@@ -1,10 +1,12 @@
 import { useLocation, useParams } from 'react-router-dom'
+import AdSlot from '@/components/AdSlot/AdSlot'
 import CityLandingHeader from '@/components/CityLandingHeader/CityLandingHeader'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import JobCard from '@/components/JobCard/JobCard'
 import Pagination from '@/components/Pagination/Pagination'
 import ListErrorBoundary from '@/components/ListErrorBoundary/ListErrorBoundary'
 import ListSkeleton from '@/components/ListSkeleton/ListSkeleton'
+import { PLACEMENT } from '@/constants/adPlacements'
 import { findLabel } from '@/constants/categories'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
@@ -39,7 +41,7 @@ export default function JobsCityPage() {
     cursor: paging.cursor ?? undefined,
     includeTotal: true,
   }
-  const jobs = useJobsList(params)
+  const jobs = useJobsList(params, { enabled: !invalid })
   const items = jobs.data?.items ?? []
   // در گذر بین دو ترکیب، دادهٔ قبلی placeholder است و نباید در متن/شمارش بیاید.
   const settled = !jobs.isPlaceholderData
@@ -68,18 +70,21 @@ export default function JobsCityPage() {
       queryKey: jobKeys.list({ ...params, cursor }),
       queryFn: ({ signal }) => fetchJobs({ ...params, cursor }, { signal }),
     }),
-    settled,
+    settled && !invalid,
   )
 
   const { isError, error, refetch } = jobs
+  const isEmptyLanding = !jobs.isPending && !isError && settled && total === 0
 
-  // اگر هر دو وجود داشته باشند ولی یکی معتبر نباشد، NotFound نمایش بده
-  if (invalid) {
+  // ترکیب نامعتبر یا خالی (`total === 0`) در SSR کد ۴۰۴ دارد؛ در SPA هم همان رفتار.
+  if (invalid || isEmptyLanding) {
     return <NotFoundPage />
   }
 
   return (
     <div className="container page city-landing">
+      <AdSlot placement={PLACEMENT.JOBS_TOP} priority />
+
       <CityLandingHeader
         kind="jobs"
         citySlug={city}

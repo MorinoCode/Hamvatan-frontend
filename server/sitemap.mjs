@@ -49,6 +49,10 @@ export const STATIC_PAGES = [
   { path: '/classifieds', changefreq: 'daily', priority: '0.8', lastmodFrom: 'classifieds' },
   { path: '/businesses', changefreq: 'weekly', priority: '0.7', lastmodFrom: 'businesses' },
   { path: '/advertise', changefreq: 'monthly', priority: '0.3' },
+  { path: '/about', changefreq: 'monthly', priority: '0.4' },
+  { path: '/support', changefreq: 'monthly', priority: '0.4' },
+  { path: '/privacy', changefreq: 'monthly', priority: '0.3' },
+  { path: '/terms', changefreq: 'monthly', priority: '0.3' },
 ]
 
 /** بخش‌هایی که صفحهٔ فهرستشان `lastmod` می‌گیرد — یک منبع با `STATIC_PAGES`. */
@@ -98,11 +102,24 @@ const ROBOTS_ALLOW = [
 /** مسیرهایی که خزنده نباید ببیند: API (به‌جز رسانه‌های عمومی بالا)؛ صفحه‌های `noindex` با متا مسدود می‌شوند. */
 const ROBOTS_DISALLOW = ['/api/']
 
-const XML_INVALID_CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g
+function stripXmlInvalidControl(text) {
+  let out = ''
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i)
+    if (
+      code === 0x09 ||
+      code === 0x0a ||
+      code === 0x0d ||
+      (code >= 0x20 && code !== 0x7f)
+    ) {
+      out += text[i]
+    }
+  }
+  return out
+}
 
 export function escapeXml(value) {
-  return String(value)
-    .replace(XML_INVALID_CONTROL, '')
+  return stripXmlInvalidControl(String(value))
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')

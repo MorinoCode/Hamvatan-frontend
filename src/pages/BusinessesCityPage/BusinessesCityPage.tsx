@@ -1,10 +1,12 @@
 import { useLocation, useParams } from 'react-router-dom'
+import AdSlot from '@/components/AdSlot/AdSlot'
 import BusinessCard from '@/components/BusinessCard/BusinessCard'
 import CityLandingHeader from '@/components/CityLandingHeader/CityLandingHeader'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import Pagination from '@/components/Pagination/Pagination'
 import ListErrorBoundary from '@/components/ListErrorBoundary/ListErrorBoundary'
 import ListSkeleton from '@/components/ListSkeleton/ListSkeleton'
+import { PLACEMENT } from '@/constants/adPlacements'
 import { findLabel } from '@/constants/categories'
 import { businessKeys, useBusinessesList, useBusinessCategories } from '@/hooks/useBusinesses'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -39,7 +41,7 @@ export default function BusinessesCityPage() {
     cursor: paging.cursor ?? undefined,
     includeTotal: true,
   }
-  const businesses = useBusinessesList(params)
+  const businesses = useBusinessesList(params, { enabled: !invalid })
   const items = businesses.data?.items ?? []
   const { isError, error, refetch } = businesses
   // در گذر بین دو ترکیب، دادهٔ قبلی placeholder است و نباید در متن/شمارش بیاید.
@@ -68,16 +70,20 @@ export default function BusinessesCityPage() {
       queryKey: businessKeys.list({ ...params, cursor }),
       queryFn: ({ signal }) => fetchBusinesses({ ...params, cursor }, { signal }),
     }),
-    settled,
+    settled && !invalid,
   )
 
-  // اگر هر دو وجود داشته باشند ولی یکی معتبر نباشد، NotFound نمایش بده
-  if (invalid) {
+  const isEmptyLanding = !businesses.isPending && !isError && settled && total === 0
+
+  // ترکیب نامعتبر یا خالی (`total === 0`) در SSR کد ۴۰۴ دارد؛ در SPA هم همان رفتار.
+  if (invalid || isEmptyLanding) {
     return <NotFoundPage />
   }
 
   return (
     <div className="container page city-landing">
+      <AdSlot placement={PLACEMENT.BUSINESSES_TOP} priority />
+
       <CityLandingHeader
         kind="businesses"
         citySlug={city}

@@ -26,14 +26,18 @@
     "تولید و فشرده‌سازی .vite/manifest.json برای تزریق CSS اختصاصی هر مسیر در SSR و حذف FOUC/CLS بین چانک‌ها: distBytes 875000→890000.",
     "نوار ناوبری شیشه‌ای پایین موبایل (BottomNav + ۵ آیکون اختصاصی SVG چندلایه در NavIcons)، انتقال دکمهٔ دستیار هوش مصنوعی به هدر موبایل، آکاردئون SEO-safe فوتر موبایل و اصلاحات واکنش‌گرای صفحه‌ها: initialJsGzipBytes 130000→135000، initialCssGzipBytes 4500→5800، totalJsGzipBytes 230000→236000، distBytes 890000→920000.",
     "رفع باگ import نشدن DetailErrorBoundary.css و ListErrorBoundary.css (اضافه‌شدن ~۲.۶KB CSS واقعی): distBytes 920000→925000.",
-    "اصلاحات موج ۲ ممیزی userflow (مدیریت خطای بدون توکن در ListingStatusPage، بازگردانی پیش‌نویس چت و پیام ۴۲۹/۴۲۲، usePageHead در صفحات احراز هویت، غیرفعال/پاک‌کردن مبلغ برای قیمت رایگان/توافقی و بازنشانی AlertManagePage؛ +۷۰ بایت gzip): totalJsGzipBytes 236000→238000."
+    "اصلاحات موج ۲ ممیزی userflow (مدیریت خطای بدون توکن در ListingStatusPage، بازگردانی پیش‌نویس چت و پیام ۴۲۹/۴۲۲، usePageHead در صفحات احراز هویت، غیرفعال/پاک‌کردن مبلغ برای قیمت رایگان/توافقی و بازنشانی AlertManagePage؛ +۷۰ بایت gzip): totalJsGzipBytes 236000→238000.",
+    "پاس نهایی انطباق App Store و Google Play (۵ صفحهٔ تنبل /privacy، /terms، /about، /support، /delete-account، حذف دائمی حساب در AccountPage، دکمهٔ پنهان‌سازی آگهی HideContentButton و گزارش کسب‌وکار؛ JS/CSS اولیه بدون تغییر ماند): totalJsGzipBytes 238000→252000، distBytes 925000→970000.",
+    "افزودن جریان کامل احراز هویت برای ثبت آگهی و داشبورد مدیریت «آگهی‌های من» داخل پروفایل تنبل AccountPage (MyListingsSection با ویرایش/تمدید/حذف درون‌صفحه‌ای + آواتار بافتنی ۷.۷KB دستیار چت؛ JS/CSS اولیه بدون افزایش ماند): totalJsGzipBytes 252000→260000، distBytes 970000→1005000.",
+    "همگام‌سازی کامل JSON-LD در ناوبری SPA (HomePage، AboutPage، NewsDetailPage، JobDetailPage، ClassifiedDetailPage، BusinessDetailPage)، رفع باگ حذف حساب OAuth/2FA در DeleteAccountPage و اعتبارسنجی کلاینتی تصویر در ListingStatusPage (همگی در چانک‌های تنبل؛ JS/CSS اولیه بدون افزایش ماند): totalJsGzipBytes 260000→266000، distBytes 1005000→1020000.",
+    "اجرای ۶ فاز قابلیت‌های جدید پلتفرم (اشتراک‌گذاری سریع ShareActions، فیلتر شهر کسب‌وکارها و پوش، تنظیمات حساب کاربری و خروجی GDPR، بنر تنبل CookieNotice، صفحهٔ جست‌وجوی سراسری /search، فیلترهای دورکاری/نوع همکاری و قیمت/مرتب‌سازی، گالری ۶ تصویری آگهی‌ها، ذخیره‌شده‌ها/Bookmarks، فرم ثبت عمومی کسب‌وکار و فیلدهای آدرس/نقشه/ساعات کاری/شبکه‌های اجتماعی، شمارندهٔ بازدید آگهی و شبکهٔ تعرفه/ظرفیت زنده در /advertise؛ CookieNotice تنبل بارگذاری شد و افزایش ناچیز +۲۰۳B در JS اولیه صرفاً بابت مسیر `/search`، mount تنبل CookieNotice و ۴ متد تازهٔ authService است): initialJsGzipBytes 135000→136000، totalJsGzipBytes 266000→282000، distBytes 1020000→1085000."
   ],
   "performance": {
-    "initialJsGzipBytes": 135000,
+    "initialJsGzipBytes": 136000,
     "initialCssGzipBytes": 5800,
-    "totalJsGzipBytes": 238000,
+    "totalJsGzipBytes": 282000,
     "largestAssetBytes": 251000,
-    "distBytes": 925000
+    "distBytes": 1085000
   },
   "images": {
     "maxImageBytes": 120000,

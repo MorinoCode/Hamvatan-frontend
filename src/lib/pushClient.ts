@@ -50,12 +50,24 @@ export function needsIosHomeScreenInstall(): boolean {
   return isIos && !isStandalone
 }
 
-export function sanitizeInternalPushPath(rawUrl: unknown): string {
+export function isSafeInternalPath(rawUrl: unknown): rawUrl is string {
   const value = typeof rawUrl === 'string' ? rawUrl.trim() : ''
-  if (/^\/(?!\/)[A-Za-z0-9_./?&=%-]*$/.test(value)) {
-    return value
+  if (!/^\/(?!\/)[A-Za-z0-9_./?&=%#-]*$/.test(value)) return false
+  const pathname = value.split(/[?#]/, 1)[0]
+  let decoded = pathname
+  try {
+    decoded = decodeURIComponent(pathname)
+  } catch {
+    return false
   }
-  return '/'
+  if (decoded.startsWith('//') || decoded.includes('\\')) return false
+  const segments = decoded.split('/')
+  if (segments.some((segment) => segment === '..' || segment === '.')) return false
+  return true
+}
+
+export function sanitizeInternalPushPath(rawUrl: unknown): string {
+  return isSafeInternalPath(rawUrl) ? rawUrl.trim() : '/'
 }
 
 export function loadStoredPushState(): StoredPushState | null {

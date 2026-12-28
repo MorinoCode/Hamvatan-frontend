@@ -12,9 +12,30 @@ const listings = vi.hoisted(() => ({
   uploadClassifiedImage: vi.fn(),
 }))
 const taxonomy = vi.hoisted(() => ({ fetchTaxonomy: vi.fn() }))
+const authState = vi.hoisted(() => ({
+  user: {
+    id: 'u-1',
+    email: '',
+    displayName: '',
+    role: 'user',
+    emailVerified: true,
+    createdAt: '2026-01-01',
+  } as {
+    id: string
+    email: string
+    displayName: string
+    role: string
+    emailVerified: boolean
+    createdAt: string
+  } | null,
+  isLoading: false,
+}))
 
 vi.mock('@/services/listingsService', () => listings)
 vi.mock('@/services/taxonomyService', () => taxonomy)
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => authState,
+}))
 
 /** برچسب فیلد اجباری با «*» تمام می‌شود. */
 const lbl = (text: string) => new RegExp(`^${text}\\*?$`)
@@ -32,7 +53,12 @@ const RECEIPT = {
 
 function LocationProbe() {
   const location = useLocation()
-  return <div data-testid="location">{location.pathname}</div>
+  const stateFrom = (location.state as { from?: string } | null)?.from ?? ''
+  return (
+    <div data-testid="location" data-from={stateFrom}>
+      {location.pathname}
+    </div>
+  )
 }
 
 function renderPage() {
@@ -83,6 +109,42 @@ function pngFile(size = 1000, type = 'image/png') {
 beforeEach(() => {
   for (const fn of [...Object.values(listings), ...Object.values(taxonomy)]) fn.mockReset()
   taxonomy.fetchTaxonomy.mockRejectedValue(new Error('offline'))
+  authState.user = {
+    id: 'u-1',
+    email: '',
+    displayName: '',
+    role: 'user',
+    emailVerified: true,
+    createdAt: '2026-01-01',
+  }
+  authState.isLoading = false
+})
+
+describe('PostAdPage — auth gate', () => {
+  it('redirects guests to /login with from=/post-ad', async () => {
+    authState.user = null
+    renderPage()
+    const loc = await screen.findByTestId('location')
+    expect(loc).toHaveTextContent('/login')
+    expect(loc).toHaveAttribute('data-from', '/post-ad')
+  })
+
+  it('prefills contact email and classified contact name from logged-in user', async () => {
+    authState.user = {
+      id: 'u-1',
+      email: 'member@example.se',
+      displayName: 'مریم رضایی',
+      role: 'user',
+      emailVerified: true,
+      createdAt: '2026-01-01',
+    }
+    const user = userEvent.setup()
+    renderPage()
+    expect(screen.getByLabelText(lbl('ایمیل تماس'))).toHaveValue('member@example.se')
+    await switchToClassified(user)
+    expect(screen.getByLabelText(lbl('ایمیل تماس'))).toHaveValue('member@example.se')
+    expect(screen.getByLabelText(lbl('نام تماس'))).toHaveValue('مریم رضایی')
+  })
 })
 
 describe('PostAdPage — kind switching', () => {
@@ -192,29 +254,35 @@ describe('PostAdPage — job submission', () => {
     resolve(RECEIPT)
     expect(await screen.findByRole('heading', { name: 'آگهی شما ثبت شد' })).toBeInTheDocument()
     expect(screen.getByText(/وضعیت: در انتظار بررسی/)).toBeInTheDocument()
-    expect(screen.getByText('tok-123')).toBeInTheDocument()
-    expect(screen.getByText(/این لینک حاوی کد پیگیری است/)).toBeInTheDocument()
+    expect(screen.getByText(/این آگهی به حساب کاربری شما متصل شد/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'کپی' }))
-    await expect(navigator.clipboard.readText()).resolves.toBe('tok-123')
-
-    await user.click(screen.getByRole('button', { name: 'پیگیری آگهی' }))
-    expect(screen.getByTestId('location')).toHaveTextContent('/post-ad/status/job/tok-123')
+    await user.click(screen.getByRole('button', { name: 'مدیریت آگهی‌های من' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/account')
   })
 
-  it('shows a raw non-review status, a server-provided warning, and can go home', async () => {
-    listings.createJobAd.mockResolvedValue({ ...RECEIPT, status: 'published', warning: 'هشدار سرور' })
+  it('shows a raw non-review status and can go home', async () => {
+    listings.createJobAd.mockResolvedValue({ ...RECEIPT, status: 'published' })
     const user = userEvent.setup()
     renderPage()
     await fillJob(user)
     await submit(user)
 
     expect(await screen.findByText('وضعیت: published')).toBeInTheDocument()
-    expect(screen.getByText('هشدار سرور')).toBeInTheDocument()
-    expect(screen.queryByText(/این لینک حاوی کد پیگیری است/)).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'بازگشت به صفحه اصلی' }))
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/)
+  })
+
+  it('redirects to /login if submit returns 401', async () => {
+    listings.createJobAd.mockRejectedValue(new ApiError('Unauthorized', { status: 401 }))
+    const user = userEvent.setup()
+    renderPage()
+    await fillJob(user)
+    await submit(user)
+
+    const loc = await screen.findByTestId('location')
+    expect(loc).toHaveTextContent('/login')
+    expect(loc).toHaveAttribute('data-from', '/post-ad')
   })
 
   it('shows the rate-limit message on 429 and re-enables submit', async () => {
@@ -300,8 +368,8 @@ describe('PostAdPage — classified submission and image upload', () => {
     })
     expect(listings.createJobAd).not.toHaveBeenCalled()
 
-    await user.click(await screen.findByRole('button', { name: 'پیگیری آگهی' }))
-    expect(screen.getByTestId('location')).toHaveTextContent('/post-ad/status/classified/ctok')
+    await user.click(await screen.findByRole('button', { name: 'مدیریت آگهی‌های من' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/account')
   })
 
   it('removing the uploaded image restores the picker and drops it from the payload', async () => {

@@ -1,0 +1,81 @@
+/* دکمه‌های ورود با Apple و Google هم‌اندازه و هم‌تراز مطابق راهنمای برند
+   Apple HIG (Guideline 4.8) و Google Identity Services. */
+
+.social-auth {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.social-auth__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.social-auth__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.social-auth__btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.social-auth__btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.social-auth__btn--apple {
+  border: 1px solid #000000;
+  background: #000000;
+  color: #ffffff;
+  box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.7);
+}
+
+.social-auth__btn--apple:hover:not(:disabled) {
+  background: #1a1a1a;
+  box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.8);
+}
+
+.social-auth__btn--google {
+  border: 1px solid #dadce0;
+  background: #ffffff;
+  color: #1f2937;
+  box-shadow: var(--shadow-xs);
+}
+
+.social-auth__btn--google:hover:not(:disabled) {
+  border-color: #c2c7d0;
+  background: #f8fafc;
+  box-shadow: var(--shadow-sm);
+}
+
+.social-auth__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-500);
+  font-size: 0.82rem;
+}
+
+.social-auth__divider::before,
+.social-auth__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}

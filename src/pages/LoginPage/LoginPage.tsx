@@ -2,6 +2,7 @@ import './LoginPage.css'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
 import { useAuth, useLogin, useVerifyTwoFactor, getFieldErrors } from '@/hooks/useAuth'
@@ -9,12 +10,14 @@ import { safeRedirectTarget } from '@/lib/safeRedirect'
 import FormAlert from '@/components/FormAlert/FormAlert'
 import FormField from '@/components/FormField/FormField'
 import PasswordField from '@/components/PasswordField/PasswordField'
+import SocialAuthButtons from '@/components/SocialAuthButtons/SocialAuthButtons'
 
 interface LocationState {
   from?: string
 }
 
 export default function LoginPage() {
+  useDocumentTitle('ورود به سایت')
   usePageHead({ title: 'ورود به سایت', description: 'ورود به حساب کاربری هم‌وطن.', path: null, noindex: true })
 
   const { user, isLoading } = useAuth()
@@ -88,7 +91,11 @@ export default function LoginPage() {
 
         <div className="login-card__intro">
           <h1>ورود</h1>
-          <p>برای ثبت آگهی و مدیریت محتوای خود وارد شوید.</p>
+          <p>
+            {redirectTo === ROUTES.postAd
+              ? 'برای ثبت آگهی ابتدا وارد حساب کاربری خود شوید یا یک حساب جدید بسازید.'
+              : 'برای ثبت آگهی و مدیریت آگهی‌های خود وارد شوید.'}
+          </p>
         </div>
 
         {challengeToken ? (
@@ -125,7 +132,13 @@ export default function LoginPage() {
             </button>
           </form>
         ) : (
-          <form className="login-card__form" onSubmit={handleSubmit} noValidate>
+          <>
+            <SocialAuthButtons
+              mode="login"
+              redirectTo={redirectTo}
+              onRequiresTwoFactor={(token) => setChallengeToken(token)}
+            />
+            <form className="login-card__form" onSubmit={handleSubmit} noValidate>
             <FormAlert>{login.error?.message}</FormAlert>
 
             <FormField
@@ -155,6 +168,7 @@ export default function LoginPage() {
               {login.isPending ? 'در حال ورود…' : 'ورود به سایت'}
             </button>
           </form>
+          </>
         )}
 
         <div className="login-card__footer">
@@ -166,7 +180,11 @@ export default function LoginPage() {
           </p>
           <p className="login-card__note">
             {'هنوز حساب ندارید؟ '}
-            <Link to={ROUTES.signup} className="link">
+            <Link
+              to={ROUTES.signup}
+              state={redirectTo !== ROUTES.home ? { from: redirectTo } : undefined}
+              className="link"
+            >
               ثبت‌نام
             </Link>
           </p>

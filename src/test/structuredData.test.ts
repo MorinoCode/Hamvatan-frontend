@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   absoluteUrl,
   breadcrumbNode,
-  classifiedJsonLd,
   itemListNode,
   jobPostingNode,
   localBusinessNode,
@@ -322,6 +321,20 @@ describe('localBusinessNode', () => {
     expect('telephone' in node).toBe(false)
   })
 
+  it('normalizes websiteUrl in sameAs and strips unsafe schemes', () => {
+    const trimmed = localBusinessNode(
+      { ...business, websiteUrl: '  https://example.se/about  ' },
+      { origin: ORIGIN, url: '/businesses/cafe' },
+    )
+    expect(trimmed.sameAs).toEqual(['https://example.se/about'])
+
+    const unsafe = localBusinessNode(
+      { ...business, websiteUrl: 'javascript:alert(1)' },
+      { origin: ORIGIN, url: '/businesses/cafe' },
+    )
+    expect('sameAs' in unsafe).toBe(false)
+  })
+
   it('maps business categories to schema.org subtypes and includes addressRegion', () => {
     const cases: Array<[string, string]> = [
       ['restaurant', 'Restaurant'],
@@ -351,7 +364,7 @@ describe('localBusinessNode', () => {
   })
 })
 
-describe('productOfferNode / classifiedJsonLd', () => {
+describe('productOfferNode', () => {
   const baseClassified: Classified = {
     id: 10,
     slug: 'sofa',
@@ -386,7 +399,6 @@ describe('productOfferNode / classifiedJsonLd', () => {
       availability: 'https://schema.org/InStock',
     })
     expect('aggregateRating' in node).toBe(false)
-    expect(classifiedJsonLd(baseClassified, { origin: ORIGIN, url: '/classifieds/sofa' })).toHaveLength(1)
   })
 
   it('emits price 0 for free items and UnitPriceSpecification for per_month', () => {

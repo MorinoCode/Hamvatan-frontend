@@ -10,6 +10,13 @@
 - [Classifieds](https://hamvatan.se/classifieds): Community classifieds in Sweden across housing, services, buy & sell, and announcements.
 - [Businesses](https://hamvatan.se/businesses): Directory of Iranian and Persian-speaking businesses in Sweden.
 
+## Trust, Editorial & Legal
+
+- [About & Editorial Masthead](https://hamvatan.se/about): Ownership, editorial standards, and news sourcing transparency.
+- [Support & Contact](https://hamvatan.se/support): Direct support, editorial corrections, and privacy inquiries.
+- [Privacy Policy](https://hamvatan.se/privacy): GDPR-aligned data collection, storage, and deletion policy.
+- [Terms of Use](https://hamvatan.se/terms): Community guidelines, UGC moderation policy, and terms of service.
+
 ## Feeds & Sitemaps
 
 - [XML Sitemap](https://hamvatan.se/sitemap.xml): Sitemap index covering static pages, news, news categories, jobs, classifieds, and businesses.

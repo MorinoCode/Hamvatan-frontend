@@ -19,14 +19,15 @@
   .bottom-nav {
     display: flex;
     align-items: center;
-    justify-content: space-around;
+    justify-content: space-between;
+    gap: 2px;
     width: 100%;
-    max-width: 390px;
-    height: 60px;
+    max-width: 400px;
+    height: 64px;
     padding-inline: 8px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.82);
-    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.78);
     box-shadow:
       0 14px 34px -14px rgba(12, 42, 69, 0.28),
       0 2px 10px rgba(12, 42, 69, 0.06),
@@ -38,11 +39,15 @@
 
   .bottom-nav__link {
     position: relative;
+    flex: 1 1 0;
+    min-width: 0;
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 52px;
-    height: 48px;
+    gap: 3px;
+    height: 52px;
+    padding: 4px 2px;
     border-radius: 999px;
     text-decoration: none;
     touch-action: manipulation;
@@ -53,17 +58,27 @@
   }
 
   .bottom-nav__link svg {
-    opacity: 0.72;
-    filter: saturate(0.7);
-    transform: scale(0.92);
+    flex-shrink: 0;
+    opacity: 0.74;
+    filter: saturate(0.75);
+    transform: scale(0.95);
     transition:
       opacity 0.2s ease,
       filter 0.2s ease,
       transform 0.2s var(--ease-out);
   }
 
+  .bottom-nav__label {
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--text-500);
+    white-space: nowrap;
+    transition: color 0.18s ease;
+  }
+
   .bottom-nav__link:active {
-    transform: scale(0.92);
+    transform: scale(0.94);
   }
 
   .bottom-nav__link:focus-visible {
@@ -72,30 +87,26 @@
   }
 
   .bottom-nav__link--active {
-    background: rgba(18, 58, 99, 0.08);
+    background: rgba(18, 58, 99, 0.09);
     box-shadow: inset 0 0 0 1px rgba(18, 58, 99, 0.08);
   }
 
   .bottom-nav__link--active svg {
     opacity: 1;
-    filter: saturate(1.12) drop-shadow(0 3px 6px rgba(18, 58, 99, 0.22));
-    transform: translateY(-2px) scale(1.06);
+    filter: saturate(1.12) drop-shadow(0 2px 5px rgba(18, 58, 99, 0.2));
+    transform: translateY(-1px) scale(1.04);
   }
 
-  .bottom-nav__link--active::after {
-    content: '';
-    position: absolute;
-    inset-block-end: 4px;
-    width: 12px;
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--accent-500), var(--brand-500));
+  .bottom-nav__link--active .bottom-nav__label {
+    color: var(--brand-700);
+    font-weight: 700;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bottom-nav__link,
-  .bottom-nav__link svg {
+  .bottom-nav__link svg,
+  .bottom-nav__label {
     transition: none;
   }
 }

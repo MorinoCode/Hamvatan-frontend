@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/services/apiClient'
-import { useDetailError, useQueryError } from '@/hooks/useQueryError'
+import { useQueryError } from '@/hooks/useQueryError'
 
 describe('useQueryError classification', () => {
   function classify(error: Error | null, isError = true) {
@@ -57,16 +57,5 @@ describe('useQueryError classification', () => {
     expect(none.isError).toBe(false)
     expect(none.statusDescription).toBe('خطای ناشناخته. لطفاً دوباره تلاش کنید.')
     expect(none.fields).toEqual({})
-  })
-
-  it('useDetailError returns the same classification plus a no-op onNotFound', () => {
-    const refetch = vi.fn()
-    const { result } = renderHook(() =>
-      useDetailError({ isError: true, error: new ApiError('x', { status: 410 }), isPlaceholderData: true, refetch }),
-    )
-    expect(result.current.isGone).toBe(true)
-    expect(result.current.isPlaceholderData).toBe(true)
-    expect(result.current.refetch).toBe(refetch)
-    expect(() => result.current.onNotFound()).not.toThrow()
   })
 })

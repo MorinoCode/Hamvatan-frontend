@@ -1,8 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROUTE_PATTERNS } from '@/config/routes'
+import { createQueryClient } from '@/lib/queryClient'
 import AdRequestStatusPage from '@/pages/AdRequestStatusPage/AdRequestStatusPage'
 import ListingStatusPage from '@/pages/ListingStatusPage/ListingStatusPage'
 import { ApiError } from '@/services/apiClient'
@@ -24,6 +26,7 @@ vi.mock('@/services/listingsService', () => ({
   renewListing: m.renewListing,
   closeListing: m.closeListing,
   rotateListingToken: m.rotateListingToken,
+  uploadClassifiedImage: vi.fn(),
 }))
 vi.mock('@/components/AdSlot/AdSlot', () => ({ default: () => null }))
 
@@ -86,12 +89,14 @@ function renderAd(path: string) {
 
 function renderListing(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/post-ad/status/:kind/:token" element={<ListingStatusPage />} />
-        <Route path="/post-ad/status/:kind" element={<ListingStatusPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/post-ad/status/:kind/:token" element={<ListingStatusPage />} />
+          <Route path="/post-ad/status/:kind" element={<ListingStatusPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 

@@ -1,20 +1,33 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const authState = vi.hoisted(() => ({
+  user: { id: 'u-1', email: 'u@example.se', displayName: 'کاربر', role: 'user', emailVerified: true, createdAt: '2026-01-01' } as Record<string, unknown> | null,
+  isLoading: false,
+}))
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => authState }))
 vi.mock('@/services/listingsService', () => ({ createJobAd: vi.fn() }))
 
 import { createJobAd } from '@/services/listingsService'
 import { ApiError } from '@/services/apiClient'
 import JobAdRequestForm from '@/components/JobAdRequestForm/JobAdRequestForm'
 
+function LocationProbe() {
+  const loc = useLocation()
+  return <div data-testid="location">{loc.pathname}</div>
+}
+
 function renderForm() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <JobAdRequestForm />
+      <MemoryRouter initialEntries={['/jobs']}>
+        <Routes>
+          <Route path="/jobs" element={<JobAdRequestForm />} />
+          <Route path="*" element={<LocationProbe />} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -39,10 +52,19 @@ const receipt = { message: 'ثبت شد', statusToken: 'job-tok', duplicate: fal
 
 beforeEach(() => {
   vi.clearAllMocks()
+  authState.user = { id: 'u-1', email: 'u@example.se', displayName: 'کاربر', role: 'user', emailVerified: true, createdAt: '2026-01-01' }
+  authState.isLoading = false
   vi.mocked(createJobAd).mockResolvedValue(receipt as never)
 })
 
 describe('open and close', () => {
+  it('redirects guests to /login instead of opening the dialog', () => {
+    authState.user = null
+    renderForm()
+    fireEvent.click(screen.getByRole('button', { name: 'درخواست ثبت آگهی' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/login')
+  })
   it('باز می‌شود و با Escape بسته می‌شود', () => {
     renderForm()
     fireEvent.click(screen.getByRole('button', { name: 'درخواست ثبت آگهی' }))

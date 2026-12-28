@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState/EmptyState'
 import FilterDropdown from '@/components/FilterDropdown/FilterDropdown'
 import ListSearch from '@/components/ListSearch/ListSearch'
 import NewsCard from '@/components/NewsCard/NewsCard'
+import NotFoundPage from '@/pages/NotFoundPage/NotFoundPage'
 import Pagination from '@/components/Pagination/Pagination'
 import ListErrorBoundary from '@/components/ListErrorBoundary/ListErrorBoundary'
 import ListSkeleton from '@/components/ListSkeleton/ListSkeleton'
@@ -47,13 +48,24 @@ export default function NewsPage() {
   const categoryChips = categories.data?.length
     ? categories.data.map((entry) => ({ slug: entry.slug, label: entry.name }))
     : NEWS_CATEGORIES
+  const knownSlugs = categoryChips.map((entry) => entry.slug)
+  const categoriesSettled = !categories.isPending
+  const isUnknownRouteCategory = Boolean(
+    routeCategory && categoriesSettled && !knownSlugs.includes(routeCategory),
+  )
   const categoryLabel = activeCategory
     ? (categories.data?.find((entry) => entry.slug === activeCategory)?.name ??
       findLabel(NEWS_CATEGORIES, activeCategory, activeCategory))
     : ''
   const intro = newsCategoryIntro(activeCategory)
 
-  useDocumentTitle(activeCategory ? `اخبار ${categoryLabel}` : 'اخبار سوئد')
+  useDocumentTitle(
+    isUnknownRouteCategory
+      ? 'صفحه پیدا نشد'
+      : activeCategory
+        ? `اخبار ${categoryLabel}`
+        : 'اخبار سوئد',
+  )
 
   // `cursor` و مسیر صفحه در URL هستند؛ پارس و نوشتن در ماژول مشترک listUrlState
   // است تا رفرش/Back/لینک اشتراکی همان صفحه را برگرداند.
@@ -62,22 +74,42 @@ export default function NewsPage() {
   const paging = useListUrlState()
   // سرصفحهٔ فهرست در مسیر کلاینتی؛ canonical همیشه همین مسیر تمیز است (صفحه‌بندی
   // و `q` از آن حذف می‌شوند) تا آرشیو دسته یک نشانی واحد داشته باشد.
-  usePageHead({
-    ...listHead('news', activeCategory ? categoryLabel : null),
-    path: pathname + search,
-    type: 'website',
-  })
+  usePageHead(
+    isUnknownRouteCategory
+      ? {
+          title: 'صفحه پیدا نشد',
+          description: 'دستهٔ درخواستی وجود ندارد؛ فهرست کامل اخبار را ببینید.',
+          path: null,
+          type: 'website',
+          noindex: true,
+        }
+      : {
+          ...listHead('news', activeCategory ? categoryLabel : null),
+          path: pathname + search,
+          type: 'website',
+        },
+  )
   // جست‌وجو سمت سرور روی عنوان/خلاصهٔ خبر؛ عبارت یک‌نویسه‌ای نمی‌رود.
   const activeSearch = (searchParams.get('q') ?? '').trim()
   const openPushModal = useUiStore((s) => s.openPushModal)
+  // نشانی قدیمی `?category=` → مسیر آرشیو (اگر دسته معتبر باشد) یا فهرست کامل `/news` (مثل SSR 301).
+  const navigate = useNavigate()
+  const legacyPath =
+    !routeCategory && legacyCategory && categoriesSettled
+      ? knownSlugs.includes(legacyCategory)
+        ? ROUTES.news(legacyCategory)
+        : ROUTES.news()
+      : ''
+
   const params: ListQuery = {
     category: activeCategory || undefined,
     limit: paging.limit,
     cursor: paging.cursor ?? undefined,
     q: activeSearch.length >= 2 ? activeSearch : undefined,
   }
-  const news = useNewsList(params)
+  const news = useNewsList(params, { enabled: !isUnknownRouteCategory && !legacyPath })
   const items = news.data?.items ?? []
+  const infeedAfterIndex = items.length > 5 ? 4 : items.length >= 3 ? 2 : -1
   const { isError, error, refetch } = news
 
   // صفحهٔ بعدی در پس‌زمینه در کش آماده می‌شود؛ کلیک «بعدی» از همان کش فوری باز
@@ -88,14 +120,8 @@ export default function NewsPage() {
       queryKey: newsKeys.list({ ...params, cursor }),
       queryFn: ({ signal }) => fetchNews({ ...params, cursor }, { signal }),
     }),
-    !news.isPlaceholderData,
+    !news.isPlaceholderData && !isUnknownRouteCategory && !legacyPath,
   )
-
-  // نشانی قدیمی `?category=` → مسیر آرشیو؛ بقیهٔ فیلترها (q/limit) حفظ می‌شوند.
-  // با effect و `replace`، نه `<Navigate>` در بدنهٔ رندر: رندر میانی نباید یک
-  // جهش ناوبری ساخته باشد و در سرور (که قبلاً ۳۰۱ می‌دهد) بی‌کار اجرا می‌شود.
-  const navigate = useNavigate()
-  const legacyPath = !routeCategory && legacyCategory ? ROUTES.news(legacyCategory) : ''
   // فقط رشته‌های ساده در وابستگی‌ها می‌مانند (شیء تازه در هر رندر، effect را بی‌دلیل
   // دوباره اجرا می‌کند).
   const legacyQuery = (() => {
@@ -111,6 +137,10 @@ export default function NewsPage() {
   useEffect(() => {
     if (legacyPath) navigate(`${legacyPath}${legacyQuery}`, { replace: true })
   }, [legacyPath, legacyQuery, navigate])
+
+  if (isUnknownRouteCategory) {
+    return <NotFoundPage />
+  }
 
   // لینک چیپ دسته: یک نشانی واقعی (نه دکمهٔ جاوااسکریپت) تا خزنده هم بتواند
   // از فهرست به آرشیو هر دسته برسد؛ جست‌وجوی فعال حفظ می‌شود.
@@ -228,9 +258,9 @@ export default function NewsPage() {
             {items.map((item, index) => (
               <Fragment key={item.id}>
                 <NewsCard item={item} highlight={activeSearch} />
-                {/* کارت میان فهرست، سر جای خودش: داخل شبکه و بعد از کارت پنجم؛
-                    بعد از صفحه‌بندی یا کنار بنر پایین رندر نمی‌شود. */}
-                {index === 4 && items.length > 5 && (
+                {/* کارت میان فهرست: برای فهرست بلند بعد از کارت پنجم و برای ۳ تا ۵
+                    خبر بعد از ردیف اول (کارت سوم) داخل خود شبکه رندر می‌شود. */}
+                {index === infeedAfterIndex && (
                   <AdSlot placement={PLACEMENT.NEWS_INFEED} className="ad-slot--infeed" />
                 )}
               </Fragment>

@@ -1,53 +1,65 @@
 import './AccountPage.css'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
 import { ROUTES } from '@/config/routes'
 import { useAuth, useLogout } from '@/hooks/useAuth'
 import {
-  disableTwoFactor,
-  enableTwoFactor,
-  fetchTwoFactorStatus,
-  resendVerification,
-  setupTwoFactor,
-} from '@/services/authService'
-import FormAlert from '@/components/FormAlert/FormAlert'
-import FormField from '@/components/FormField/FormField'
-import PasswordField from '@/components/PasswordField/PasswordField'
+  clearHiddenContent,
+  isNativeMobileApp,
+  unhideContentItem,
+  useHiddenContent,
+} from '@/lib/hiddenContent'
+import { fetchTwoFactorStatus, resendVerification } from '@/services/authService'
+import BookmarksSection from './BookmarksSection'
+import DataExportSection from './DataExportSection'
+import DeleteAccountSection from './DeleteAccountSection'
+import MyListingsSection from './MyListingsSection'
+import ProfileSettingsSection from './ProfileSettingsSection'
+import TwoFactorSection from './TwoFactorSection'
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'مدیر',
+  editor: 'ویراستار',
+  moderator: 'ناظر',
+  member: 'کاربر عادی',
+}
 
 export default function AccountPage() {
   useDocumentTitle('حساب کاربری')
   usePageHead({
     title: 'حساب کاربری',
     description: 'مدیریت حساب کاربری و ورود دومرحله‌ای در Hamvatan.se',
+    path: null,
     noindex: true,
     type: 'website',
   })
 
   const { user, isLoading, isError } = useAuth()
   const logout = useLogout()
+  const hiddenItems = useHiddenContent()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const rawTab = searchParams.get('tab')
+  const activeTab: 'listings' | 'bookmarks' | 'security' =
+    rawTab === 'security' ? 'security' : rawTab === 'bookmarks' ? 'bookmarks' : 'listings'
+
+  const setActiveTab = (next: 'listings' | 'bookmarks' | 'security') => {
+    const params = new URLSearchParams(searchParams)
+    if (next === 'listings') params.delete('tab')
+    else params.set('tab', next)
+    setSearchParams(params, { replace: true })
+  }
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean | undefined>(undefined)
   const [twoFactorStatusError, setTwoFactorStatusError] = useState<string | null>(null)
-  const [setupLoading, setSetupLoading] = useState(false)
-  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null)
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
-  const [setupError, setSetupError] = useState<string | null>(null)
-  const [enableLoading, setEnableLoading] = useState(false)
-  const [enableCode, setEnableCode] = useState('')
-  const [disableLoading, setDisableLoading] = useState(false)
-  const [disablePassword, setDisablePassword] = useState('')
-  const [disableCode, setDisableCode] = useState('')
-  const [actionError, setActionError] = useState<string | null>(null)
   const [resendingVerification, setResendingVerification] = useState(false)
   const [verificationMessage, setVerificationMessage] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) return
     let active = true
-    setTwoFactorStatusError(null)
     fetchTwoFactorStatus()
       .then((res) => {
         if (active) {
@@ -70,8 +82,8 @@ export default function AccountPage() {
       <div className="account-page">
         <div className="account-card">
           <div className="account-card__header">
-            <span className="account-card__logo" aria-hidden="true">T</span>
-            <div>
+            <span className="account-card__logo" aria-hidden="true">H</span>
+            <div className="account-card__brand">
               <strong>Hamvatan.se</strong>
               <span>حساب کاربری</span>
             </div>
@@ -87,8 +99,8 @@ export default function AccountPage() {
       <div className="account-page">
         <div className="account-card">
           <div className="account-card__header">
-            <span className="account-card__logo" aria-hidden="true">T</span>
-            <div>
+            <span className="account-card__logo" aria-hidden="true">H</span>
+            <div className="account-card__brand">
               <strong>Hamvatan.se</strong>
               <span>حساب کاربری</span>
             </div>
@@ -101,28 +113,37 @@ export default function AccountPage() {
             <button
               type="button"
               className="btn btn--primary btn--block"
-              onClick={() => navigate(ROUTES.login, { replace: true })}
+              onClick={() => navigate(ROUTES.login, { replace: true, state: { from: ROUTES.account } })}
             >
               ورود به سایت
             </button>
+            <Link
+              to={ROUTES.signup}
+              state={{ from: ROUTES.account }}
+              className="btn btn--ghost btn--block"
+            >
+              ثبت‌نام و ساخت حساب کاربری
+            </Link>
           </div>
         </div>
       </div>
     )
   }
 
+  const hasPassword = user.hasPassword !== false
+
   return (
     <div className="account-page">
       <div className="account-card">
         <div className="account-card__header">
-          <span className="account-card__logo" aria-hidden="true">T</span>
-          <div>
+          <span className="account-card__logo" aria-hidden="true">H</span>
+          <div className="account-card__brand">
             <strong>Hamvatan.se</strong>
             <span>حساب کاربری</span>
           </div>
           <button
             type="button"
-            className="btn btn--ghost btn--block"
+            className="btn btn--ghost account-card__logout"
             onClick={() => {
               logout.mutate(undefined, { onSuccess: () => navigate(ROUTES.home, { replace: true }) })
             }}
@@ -135,7 +156,7 @@ export default function AccountPage() {
           <h1>{user.displayName}</h1>
           <p>{user.email}</p>
           <p className="meta">
-            نقش: {user.role ?? 'کاربر'} •
+            نقش: {(user.role && ROLE_LABELS[user.role]) ?? user.role ?? 'کاربر'} •
             تایید ایمیل: {user.emailVerified ? 'بله' : 'خیر'}
           </p>
           {!user.emailVerified && (
@@ -167,142 +188,123 @@ export default function AccountPage() {
           )}
         </div>
 
-        <div className="account-section">
-          <h2 className="account-section__title">ورود دومرحله‌ای (۲FA)</h2>
-          <p className="account-section__desc">
-            لایه امنیتی بیشتر برای حساب شما. پس از فعال شدن، در هر ورود کد ۶ رقمی لازم است.
-          </p>
-
-          {twoFactorStatusError ? (
-            <FormAlert>{twoFactorStatusError}</FormAlert>
-          ) : twoFactorEnabled === undefined ? (
-            <div className="account-card__loading">در حال بررسی وضعیت ۲FA…</div>
-          ) : twoFactorEnabled ? (
-            <>
-              <div className="account-card__success">
-                ورود دومرحله‌ای فعال است
-              </div>
-              <PasswordField
-                id="2fa-disable-password"
-                label="رمز عبور فعلی"
-                value={disablePassword}
-                onChange={(event) => setDisablePassword(event.target.value)}
-                autoComplete="current-password"
-                required
-              />
-              <FormField
-                id="2fa-disable-code"
-                label="کد ۶ رقمی یا کد بازیابی"
-                value={disableCode}
-                onChange={(event) => setDisableCode(event.target.value)}
-                autoComplete="one-time-code"
-                dir="ltr"
-                required
-              />
-              {actionError && <FormAlert>{actionError}</FormAlert>}
-              <button
-                type="button"
-                className="btn btn--ghost btn--block"
-                onClick={() => {
-                  setActionError(null)
-                  if (!disablePassword || disableCode.trim().length < 6) {
-                    setActionError('رمز عبور و کد تأیید را وارد کنید')
-                    return
-                  }
-                  setDisableLoading(true)
-                  disableTwoFactor({ password: disablePassword, code: disableCode.trim() })
-                    .then(() => {
-                      setTwoFactorEnabled(false)
-                      setDisablePassword('')
-                      setDisableCode('')
-                      setQrDataUrl(null)
-                      setRecoveryCodes(null)
-                      setDisableLoading(false)
-                    })
-                    .catch((err) => {
-                      setDisableLoading(false)
-                      setActionError(err.message || 'خطا در غیرفعال‌سازی')
-                    })
-                }}
-                disabled={disableLoading}
-              >
-                {disableLoading ? 'در حال غیرفعال‌سازی…' : 'غیرفعال‌سازی ورود دومرحله‌ای'}
-              </button>
-            </>
-          ) : (
-            <>
-              {qrDataUrl && (
-                <div className="account-card__setup">
-                  <h3>اسکن QR Code</h3>
-                  <img src={qrDataUrl} alt="QR Code برای برنامه احراز هویت" className="qr-code" loading="eager" decoding="async" width="200" height="200" />
-                  <p className="qr-code__hint">کدهای بازیابی را در جای امن نگه دارید:</p>
-                  <ul className="recovery-codes">
-                    {recoveryCodes?.map((code, i) => (
-                      <li key={i}>{code}</li>
-                    ))}
-                  </ul>
-                  <FormField
-                    id="2fa-enable-code"
-                    label="کد ۶ رقمی از برنامه احراز هویت"
-                    value={enableCode}
-                    onChange={(event) => setEnableCode(event.target.value)}
-                    error={actionError ?? undefined}
-                    autoComplete="one-time-code"
-                    dir="ltr"
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="btn btn--primary btn--block"
-                    onClick={() => {
-                      setActionError(null)
-                      setEnableLoading(true)
-                      enableTwoFactor(enableCode.trim())
-                        .then(() => {
-                          setTwoFactorEnabled(true)
-                          setEnableCode('')
-                          setQrDataUrl(null)
-                          setRecoveryCodes(null)
-                          setEnableLoading(false)
-                        })
-                        .catch((err) => {
-                          setEnableLoading(false)
-                          setActionError(err.message || 'کد تأیید نادرست است')
-                        })
-                    }}
-                    disabled={enableLoading}
-                  >
-                    {enableLoading ? 'در حال تأیید…' : 'تأیید و فعال‌سازی'}
-                  </button>
-                </div>
-              )}
-              {!qrDataUrl && (
-                <button
-                  type="button"
-                  className="btn btn--primary btn--block"
-                  onClick={() => {
-                    setSetupLoading(true)
-                    setSetupError(null)
-                    setupTwoFactor()
-                      .then((data) => {
-                        setQrDataUrl(data.qrDataUrl)
-                        setRecoveryCodes(data.recoveryCodes)
-                        setSetupError(null)
-                      })
-                      .catch((err) => setSetupError(err.message || 'خطا در تنظیم ۲FA'))
-                      .finally(() => setSetupLoading(false))
-                  }}
-                  disabled={setupLoading}
-                >
-                  {setupLoading ? 'در حال تنظیم…' : 'تنظیم ورود دومرحله‌ای'}
-                </button>
-              )}
-              {setupError && <FormAlert>{setupError}</FormAlert>}
-            </>
-          )}
+        <div className="account-tabs" role="tablist" aria-label="بخش‌های پروفایل">
+          <button
+            type="button"
+            role="tab"
+            id="account-tab-listings"
+            aria-selected={activeTab === 'listings'}
+            aria-controls="account-panel-listings"
+            className={`account-tabs__btn${activeTab === 'listings' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('listings')}
+          >
+            آگهی‌های من
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="account-tab-bookmarks"
+            aria-selected={activeTab === 'bookmarks'}
+            aria-controls="account-panel-bookmarks"
+            className={`account-tabs__btn${activeTab === 'bookmarks' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('bookmarks')}
+          >
+            ذخیره‌شده‌ها
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="account-tab-security"
+            aria-selected={activeTab === 'security'}
+            aria-controls="account-panel-security"
+            className={`account-tabs__btn${activeTab === 'security' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('security')}
+          >
+            امنیت و تنظیمات حساب
+          </button>
         </div>
 
+        {activeTab === 'listings' ? (
+          <div
+            role="tabpanel"
+            id="account-panel-listings"
+            aria-labelledby="account-tab-listings"
+          >
+            <MyListingsSection />
+          </div>
+        ) : activeTab === 'bookmarks' ? (
+          <div
+            role="tabpanel"
+            id="account-panel-bookmarks"
+            aria-labelledby="account-tab-bookmarks"
+          >
+            <BookmarksSection />
+          </div>
+        ) : (
+          <div
+            role="tabpanel"
+            id="account-panel-security"
+            aria-labelledby="account-tab-security"
+          >
+            <ProfileSettingsSection
+              displayName={user.displayName}
+              hasPassword={hasPassword}
+            />
+
+            <TwoFactorSection
+              hasPassword={hasPassword}
+              enabled={twoFactorEnabled}
+              statusError={twoFactorStatusError}
+              onEnabledChange={setTwoFactorEnabled}
+            />
+
+            <DataExportSection />
+
+            {isNativeMobileApp() && hiddenItems.length > 0 && (
+              <div className="account-section">
+                <h2 className="account-section__title">آگهی‌های پنهان‌شده ({hiddenItems.length})</h2>
+                <p className="account-section__desc">
+                  آگهی‌هایی که از نمای خود مخفی کرده‌اید؛ هر زمان می‌توانید دوباره نمایش دهید.
+                </p>
+                <ul className="recovery-codes">
+                  {hiddenItems.map((entry) => (
+                    <li key={entry.key}>
+                      <span>{entry.label}</span>{' '}
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--small"
+                        onClick={() => unhideContentItem(entry.key)}
+                      >
+                        بازگردانی
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--block"
+                  onClick={() => clearHiddenContent()}
+                >
+                  نمایش دوبارهٔ همهٔ آگهی‌ها
+                </button>
+              </div>
+            )}
+
+            <DeleteAccountSection
+              hasPassword={hasPassword}
+              twoFactorEnabled={Boolean(twoFactorEnabled)}
+            />
+          </div>
+        )}
+
         <div className="account-card__footer">
+          <div className="account-card__legal-links">
+            <Link to={ROUTES.privacy} className="link">حریم خصوصی</Link>
+            {' · '}
+            <Link to={ROUTES.terms} className="link">قوانین استفاده</Link>
+            {' · '}
+            <Link to={ROUTES.support} className="link">پشتیبانی</Link>
+          </div>
           <button
             type="button"
             className="btn btn--primary btn--block"

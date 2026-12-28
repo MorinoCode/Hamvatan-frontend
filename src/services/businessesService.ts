@@ -1,4 +1,10 @@
-import type { Business, CursorPage, ListQuery } from '@/types'
+import type {
+  Business,
+  BusinessSubmissionPayload,
+  BusinessSubmissionReceipt,
+  CursorPage,
+  ListQuery,
+} from '@/types'
 import { apiClient, type RequestOptions } from '@/services/apiClient'
 
 // GET /businesses?category=&city=&limit=&cursor= → { items, limit, hasMore, nextCursor }
@@ -18,4 +24,10 @@ export function fetchBusinessItem(
   { signal }: RequestOptions = {},
 ): Promise<Business> {
   return apiClient.get<Business>(`/businesses/${encodeURIComponent(idOrSlug)}`, { signal })
+}
+
+export function submitBusiness(
+  payload: BusinessSubmissionPayload,
+): Promise<BusinessSubmissionReceipt> {
+  return apiClient.post<BusinessSubmissionReceipt>('/businesses', payload)
 }

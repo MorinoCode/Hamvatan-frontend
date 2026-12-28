@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CardStats from '@/components/CardStats/CardStats'
 import ClassifiedCard from '@/components/ClassifiedCard/ClassifiedCard'
+import DetailContactAside from '@/components/DetailContactAside/DetailContactAside'
 import DetailLayout from '@/components/DetailLayout/DetailLayout'
 import PasswordField from '@/components/PasswordField/PasswordField'
 import SourceNote from '@/components/SourceNote/SourceNote'
@@ -90,7 +91,7 @@ describe('SourceNote', () => {
     expect(link).toHaveAttribute('lang', 'sv')
     expect(link).toHaveClass('x')
     expect(link).not.toHaveClass('source-note--static')
-    expect(link.querySelector('.source-note__ext')).not.toBeNull()
+    expect(link.querySelector('svg')).toBeNull()
   })
 
   it('بدون نشانی فقط برچسب ایستا است و لینک نیست', () => {
@@ -99,7 +100,7 @@ describe('SourceNote', () => {
     const note = container.querySelector('span.source-note')!
     expect(note).toHaveClass('source-note--static')
     expect(note).toHaveTextContent('Källa: TT')
-    expect(note.querySelector('.source-note__ext')).toBeNull()
+    expect(note.querySelector('svg')).toBeNull()
   })
 })
 
@@ -226,5 +227,44 @@ describe('ClassifiedCard', () => {
     const { fireEvent } = await import('@testing-library/react')
     fireEvent.touchStart(card)
     expect(prefetch.onPress).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('DetailContactAside', () => {
+  it('اطلاعات تماس را بدون آیکون نمایش می‌دهد و دکمهٔ اصلی و گزارش را زیر آن می‌چیند', () => {
+    const { container } = render(
+      <DetailContactAside
+        factsTitle="ارتباط با این کسب‌وکار"
+        contactName="سارا"
+        contactPhone="+46 70 123 45 67"
+        contactEmail="info@example.se"
+        primaryAction={{
+          href: 'https://example.se',
+          label: 'وب‌سایت کسب‌وکار',
+          external: true,
+        }}
+        report={{ targetType: 'business', targetId: '10', targetTitle: 'کسب‌وکار نمونه' }}
+      />,
+    )
+
+    const facts = container.querySelector('section.detail-facts')!
+    const websiteBtn = screen.getByRole('link', { name: 'وب‌سایت کسب‌وکار' })
+    const reportSection = container.querySelector('section.report-content')!
+
+    // هر دو دکمه (وب‌سایت و گزارش) زیر بخش نمایش ایمیل/تماس هستند
+    expect(facts.compareDocumentPosition(websiteBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(websiteBtn.compareDocumentPosition(reportSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // نه ایمیل/تلفن و نه دکمهٔ وب‌سایت آیکون ندارند
+    expect(facts.querySelector('svg')).toBeNull()
+    expect(websiteBtn.querySelector('svg')).toBeNull()
+    expect(screen.getByRole('link', { name: 'info@example.se' })).toHaveAttribute(
+      'href',
+      'mailto:info%40example.se',
+    )
+    expect(screen.getByRole('link', { name: '+46 70 123 45 67' })).toHaveAttribute(
+      'href',
+      'tel:+46 70 123 45 67',
+    )
   })
 })

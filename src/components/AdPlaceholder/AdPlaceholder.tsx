@@ -19,7 +19,7 @@ export default function AdPlaceholder({ placement }: AdPlaceholderProps) {
       <p className="ad-placeholder__title">اینجا جای تبلیغ شماست</p>
       <p className="ad-placeholder__text">
         {meta ? `${meta.label} — ` : ''}
-        برای رزرو همین جایگاه با ما تماس بگیرید؛ متن، تصویر و لینک را خودتان انتخاب می‌کنید.
+        برای رزرو همین جایگاه با ما تماس بگیرید.
       </p>
       <Link className="btn btn--primary ad-placeholder__cta" to={ROUTE_PATTERNS.advertise}>
         سفارش تبلیغ

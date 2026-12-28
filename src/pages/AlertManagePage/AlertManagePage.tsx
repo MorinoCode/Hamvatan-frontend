@@ -20,25 +20,26 @@ const KIND_LABELS = {
  * نمایش داده نمی‌شود؛ ایمیل صاحب هشدار دوباره نشان داده نمی‌شود.
  */
 export default function AlertManagePage() {
-  // توکن داخل URL است: noindex و Referrer-Policy جلوی نشت آن به Referer و ایندکس را می‌گیرد.
+  // توکن داخل URL است: noindex/nofollow و Referrer-Policy جلوی نشت آن به Referer و ایندکس را می‌گیرد.
   usePageHead({
     title: 'مدیریت هشدار جست‌وجو',
     description: 'مدیریت یا لغو هشدار جست‌وجوی ذخیره‌شده در Hamvatan.se.',
     path: null,
-    noindex: true,
+    robots: 'noindex, nofollow',
     referrerPolicy: 'no-referrer',
     type: 'website',
   })
   const { token = '' } = useParams()
+  return <AlertManageContent key={token} token={token} />
+}
+
+function AlertManageContent({ token }: { token: string }) {
   const [alert, setAlert] = useState<SavedAlertInfo | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [unsubscribed, setUnsubscribed] = useState(false)
 
   useEffect(() => {
-    setAlert(null)
-    setError('')
-    setUnsubscribed(false)
     const controller = new AbortController()
     fetchSavedAlert(token, { signal: controller.signal })
       .then((result) => setAlert(result))

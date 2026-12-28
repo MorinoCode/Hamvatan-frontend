@@ -1,9 +1,11 @@
 import { Link, NavLink, type NavLinkRenderProps, useLocation } from 'react-router-dom'
-import { Bell } from 'lucide-react'
+import { Bell, User } from 'lucide-react'
 import { ROUTE_PATTERNS } from '@/config/routes'
-import { BRAND_WORDMARK, BrandMark } from '@/components/BrandLogo/BrandLogo'
+import { BrandMark } from '@/components/BrandLogo/BrandLogo'
+import { BRAND_WORDMARK } from '@/components/BrandLogo/brandWordmark'
 import RobotAvatar from '@/components/ChatWidget/RobotAvatar'
 import { CHAT_COPY } from '@/components/ChatWidget/chatCopy'
+import { useAuth } from '@/hooks/useAuth'
 import { useUiStore } from '@/store/uiStore'
 import { useEffect, useRef } from 'react'
 import './Header.css'
@@ -24,6 +26,7 @@ const NAV_ITEMS: NavItem[] = [
 ]
 
 export default function Header() {
+  const { user } = useAuth()
   const isMobileMenuOpen = useUiStore((state) => state.isMobileMenuOpen)
   const toggleMobileMenu = useUiStore((state) => state.toggleMobileMenu)
   const closeMobileMenu = useUiStore((state) => state.closeMobileMenu)
@@ -53,6 +56,16 @@ export default function Header() {
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isMobileMenuOpen, closeMobileMenu])
+
+  // قفل اسکرول بدنه هنگام باز بودن کشوی موبایل و بازگردانی وضعیت قبلی هنگام بستن.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [isMobileMenuOpen])
 
   // بستن منو در ریزرز به دسکتاپ.
   useEffect(() => {
@@ -89,7 +102,7 @@ export default function Header() {
             className="header__chat-btn"
             aria-label={CHAT_COPY.fa.open}
             aria-expanded={isChatOpen}
-            title={CHAT_COPY.fa.agent}
+            title={CHAT_COPY.fa.title}
             onClick={() => {
               closeMobileMenu()
               toggleChat()
@@ -113,6 +126,21 @@ export default function Header() {
             <Link to={ROUTE_PATTERNS.advertise} className="btn btn--primary">
               تبلیغات
             </Link>
+            {user ? (
+              <Link
+                to={ROUTE_PATTERNS.account}
+                className="header__account-link"
+                aria-label="حساب من"
+                title="پروفایل و مدیریت آگهی‌های من"
+              >
+                <User size={16} aria-hidden="true" />
+                <span className="header__account-label">{user.displayName || 'حساب من'}</span>
+              </Link>
+            ) : (
+              <Link to={ROUTE_PATTERNS.login} className="btn btn--ghost header__login-btn">
+                ورود
+              </Link>
+            )}
           </div>
           <button
             ref={burgerRef}
@@ -144,6 +172,20 @@ export default function Header() {
             </NavLink>
           ))}
           <div className="mobile-nav__auth">
+            {user ? (
+              <Link to={ROUTE_PATTERNS.account} className="btn btn--ghost btn--block" onClick={closeMobileMenu}>
+                حساب من ({user.displayName || 'پروفایل'})
+              </Link>
+            ) : (
+              <div className="mobile-nav__auth-row">
+                <Link to={ROUTE_PATTERNS.login} className="btn btn--ghost btn--block" onClick={closeMobileMenu}>
+                  ورود
+                </Link>
+                <Link to={ROUTE_PATTERNS.signup} className="btn btn--ghost btn--block" onClick={closeMobileMenu}>
+                  ثبت‌نام
+                </Link>
+              </div>
+            )}
             <Link to={ROUTE_PATTERNS.postAd} className="btn btn--gold btn--block" onClick={closeMobileMenu}>
               ثبت آگهی
             </Link>

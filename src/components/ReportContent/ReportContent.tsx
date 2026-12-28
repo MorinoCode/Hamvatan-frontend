@@ -21,6 +21,7 @@ const TARGET_LABELS: Record<ContentReportTargetType, string> = {
   classified: 'آگهی',
   job: 'آگهی کاری',
   news: 'خبر',
+  business: 'کسب‌وکار',
 }
 
 const RATE_LIMIT_MESSAGE =

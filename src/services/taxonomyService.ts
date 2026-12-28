@@ -16,13 +16,6 @@ export interface RawTaxonomyResponse {
   locations: RawTaxonomyLocation[]
 }
 
-export interface RawTaxonomyAllResponse {
-  classifieds: { categories: RawTaxonomyCategory[] }
-  jobs: { categories: RawTaxonomyCategory[] }
-  businesses: { categories: RawTaxonomyCategory[] }
-  locations: RawTaxonomyLocation[]
-}
-
 /** Transformed types for frontend consumption */
 export interface TaxonomyCategory {
   slug: string
@@ -45,13 +38,4 @@ export function fetchTaxonomy(
   { signal }: RequestOptions = {}
 ): Promise<RawTaxonomyResponse> {
   return apiClient.get<RawTaxonomyResponse>(`/taxonomy/${kind}`, { signal })
-}
-
-/**
- * دریافت تمام رده‌بندی‌ها در یک درخواست (برای preload اولیه).
- */
-export function fetchAllTaxonomy(
-  { signal }: RequestOptions = {}
-): Promise<RawTaxonomyAllResponse> {
-  return apiClient.get<RawTaxonomyAllResponse>('/taxonomy', { signal })
 }

@@ -195,7 +195,8 @@ describe('news detail', () => {
     expect(result.meta.image).toBe('https://img/x.jpg')
     expect(result.meta.preloadImage).toBeTruthy()
     expect(result.locale).toBe('fa')
-    expect(result.jsonLd).toHaveLength(2)
+    expect(result.jsonLd).toHaveLength(3)
+    expect(result.jsonLd[2]?.['@id']).toBe('https://example.se/#organization')
   })
 
   it('خبر ناموجود را ۴۰۴ می‌کند', async () => {
@@ -487,10 +488,51 @@ describe('prefetch resilience', () => {
   })
 
   it('پارامتر city را روی /jobs و /classifieds در SSR پیش‌واکشی می‌کند', async () => {
-    await prefetchRoute(client, '/jobs?city=stockholm&category=it')
-    expect(fetchJobs).toHaveBeenCalledWith(expect.objectContaining({ city: 'stockholm', category: 'it' }))
+    await prefetchRoute(client, '/jobs?city=stockholm&category=it&employmentType=full-time&remote=1')
+    expect(fetchJobs).toHaveBeenCalledWith(
+      expect.objectContaining({
+        city: 'stockholm',
+        category: 'it',
+        employmentType: 'full-time',
+        remote: true,
+      }),
+    )
 
-    await prefetchRoute(client, '/classifieds?city=goteborg')
-    expect(fetchClassifieds).toHaveBeenCalledWith(expect.objectContaining({ city: 'goteborg' }))
+    await prefetchRoute(client, '/classifieds?city=goteborg&priceType=fixed&sort=price_asc')
+    expect(fetchClassifieds).toHaveBeenCalledWith(
+      expect.objectContaining({
+        city: 'goteborg',
+        priceType: 'fixed',
+        sort: 'price_asc',
+      }),
+    )
+  })
+
+  it('مسیرهای خصوصی و احراز هویت پیش‌واکشی بی‌دلیل دسته‌های خبر را آغاز نمی‌کنند', async () => {
+    for (const url of [
+      '/login',
+      '/signup',
+      '/forgot-password',
+      '/reset-password/tok',
+      '/verify-email/tok',
+      '/account',
+      '/post-ad',
+      '/post-ad/status/job/tok',
+      '/advertise/status/tok',
+      '/alerts/tok',
+    ]) {
+      vi.clearAllMocks()
+      const result = await prefetchRoute(client, url)
+      expect(result.noindex).toBe(true)
+      expect(result.canonicalPath).toBeNull()
+      expect(fetchNewsCategories).not.toHaveBeenCalled()
+    }
+  })
+
+  it('مسیر /search در SSR وضعیت ۲۰۰ با noindex و بدون canonical برمی‌گرداند (نه ۴۰۴)', async () => {
+    const result = await prefetchRoute(client, '/search?q=stockholm')
+    expect(result.status ?? 200).toBe(200)
+    expect(result.noindex).toBe(true)
+    expect(result.canonicalPath).toBeNull()
   })
 })

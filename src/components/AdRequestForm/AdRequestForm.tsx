@@ -12,7 +12,7 @@ import {
   validateAdRequestForm,
   type AdRequestFormValues,
 } from '@/lib/adRequestForm'
-import type { AdRequestReceipt, FieldErrors } from '@/types'
+import type { AdPackageItem, AdRequestReceipt, FieldErrors } from '@/types'
 import './AdRequestForm.css'
 
 const RATE_LIMIT_MESSAGE =
@@ -26,12 +26,19 @@ const EMPTY_VALUES: AdRequestFormValues = {
   message: '',
 }
 
+interface AdRequestFormProps {
+  selectedPackage?: AdPackageItem | null
+  onClearPackage?: () => void
+}
+
 /**
- * فرم تماس درخواست تبلیغ. جایگاه و قالب آگهی عمداً اینجا پرسیده نمی‌شود؛ بعد از
- * تماس با آگهی‌دهنده در پنل مشخص می‌شود. هر درخواست در تب «درخواست‌های آگهی»
- * پنل دیده می‌شود و هیچ آگهی‌ای بدون تأیید منتشر نمی‌شود.
+ * فرم تماس درخواست تبلیغ. کاربر می‌تواند از کارت‌های بالا یک جایگاه پیشنهادی
+ * انتخاب کند یا مستقیم پیام بفرستد؛ جزئیات نهایی بعد از تماس هماهنگ می‌شود.
  */
-export default function AdRequestForm() {
+export default function AdRequestForm({
+  selectedPackage = null,
+  onClearPackage,
+}: AdRequestFormProps = {}) {
   const [values, setValues] = useState<AdRequestFormValues>(EMPTY_VALUES)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -64,7 +71,12 @@ export default function AdRequestForm() {
 
     setSubmitting(true)
     try {
-      setReceipt(await submitAdRequest(buildAdRequestPayload(values)))
+      const payload = buildAdRequestPayload(values)
+      if (selectedPackage) {
+        const prefix = `جایگاه درخواستی: ${selectedPackage.label} (${selectedPackage.code})`
+        payload.message = payload.message ? `${prefix}\n${payload.message}` : prefix
+      }
+      setReceipt(await submitAdRequest(payload))
     } catch (error) {
       if (error instanceof ApiError) {
         setFieldErrors(error.fields ?? {})
@@ -134,6 +146,19 @@ export default function AdRequestForm() {
         title="اطلاعات تماس"
         description="فرم را پر کنید؛ بعد از تماس، جایگاه و نحوهٔ نمایش تبلیغ را با هم نهایی می‌کنیم."
       >
+        {selectedPackage && (
+          <div className="advertise__selected-package" role="status">
+            <span>
+              جایگاه انتخاب‌شده: <strong>{selectedPackage.label}</strong> (
+              {selectedPackage.weeklyPriceSek.toLocaleString('fa-IR')} کرون/هفته)
+            </span>
+            {onClearPackage && (
+              <button type="button" className="btn btn--ghost" onClick={onClearPackage}>
+                تغییر
+              </button>
+            )}
+          </div>
+        )}
         <div className="form-grid">
           <FormField
             id="ad-request-contact-name"

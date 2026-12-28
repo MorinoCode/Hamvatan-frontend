@@ -1,6 +1,7 @@
 import { MemoryRouter, Link, Route, Routes } from 'react-router-dom'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import ErrorBoundary from '@/components/ErrorBoundary/ErrorBoundary'
 import Layout from '@/components/Layout/Layout'
 
 // چت و فوتر (که کوئری شبکه دارد) موضوع این تست نیستند؛ فقط قالب واقعی
@@ -80,5 +81,27 @@ describe('مرز خطای هر مسیر', () => {
     expect(screen.getByText('مشکلی پیش آمد')).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'ناوبری اصلی' })
     expect(within(nav).getByRole('link', { name: 'اخبار سوئد' })).toBeInTheDocument()
+  })
+
+  it('دکمهٔ تلاش دوباره onReset را صدا می‌زند و بدون ریلود صفحه دوباره رندر می‌کند', () => {
+    let shouldFail = true
+    const onReset = vi.fn(() => {
+      shouldFail = false
+    })
+    function Flaky() {
+      if (shouldFail) throw new Error('خطای موقت رندر')
+      return <p>بازیابی موفق</p>
+    }
+
+    render(
+      <ErrorBoundary onReset={onReset}>
+        <Flaky />
+      </ErrorBoundary>,
+    )
+
+    expect(screen.getByText('مشکلی پیش آمد')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'تلاش دوباره برای بارگذاری بخش' }))
+    expect(onReset).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('بازیابی موفق')).toBeInTheDocument()
   })
 })

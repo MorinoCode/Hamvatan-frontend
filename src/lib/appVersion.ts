@@ -1,4 +1,4 @@
-import { getDevicePlatform, isNativeCapacitor, sanitizeInternalPushPath } from '@/lib/pushClient'
+import { getDevicePlatform, isNativeCapacitor, isSafeInternalPath } from '@/lib/pushClient'
 import { apiClient } from '@/services/apiClient'
 
 export type NativePlatform = 'ios' | 'android'
@@ -44,15 +44,29 @@ export function isSafeStoreUrl(rawUrl: string | null | undefined): rawUrl is str
 }
 
 /**
- * استخراج مسیر داخلی امن از لینک Deep Link (Universal Link / App Link).
+ * استخراج مسیر داخلی امن از لینک Deep Link (Universal Link / App Link / hamvatan://).
  */
 export function extractDeepLinkPath(rawUrl: string): string | null {
   try {
+    // رد کردن سگمنت‌های پیمایش مسیر پیش از نرمال‌سازی توسط URL parser
+    const rawPathPart = String(rawUrl ?? '').split(/[?#]/, 1)[0]
+    if (/(?:^|\/)(?:\.\.|%2e%2e|%2e\.|\.%2e)(?:\/|$)/i.test(rawPathPart)) return null
     const parsed = new URL(rawUrl)
+    if (parsed.username || parsed.password) return null
     const allowedHosts = new Set(['hamvatan.se', 'www.hamvatan.se', 'localhost'])
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
       if (!allowedHosts.has(parsed.hostname.toLowerCase())) return null
-      return sanitizeInternalPushPath(`${parsed.pathname}${parsed.search}`)
+      const combined = `${parsed.pathname}${parsed.search}${parsed.hash}`
+      return isSafeInternalPath(combined) ? combined : null
+    }
+    if (parsed.protocol === 'hamvatan:') {
+      const host = parsed.hostname.toLowerCase()
+      const rawPath =
+        host && !allowedHosts.has(host)
+          ? `/${parsed.hostname}${parsed.pathname}`
+          : parsed.pathname || '/'
+      const combined = `${rawPath}${parsed.search}${parsed.hash}`
+      return isSafeInternalPath(combined) ? combined : null
     }
     return null
   } catch {

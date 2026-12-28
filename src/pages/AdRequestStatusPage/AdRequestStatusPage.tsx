@@ -26,27 +26,23 @@ const REASON_LABELS: Record<string, string> = {
   other: 'سایر',
 }
 
+const INVALID_TOKEN_MESSAGE = 'این درخواست پیدا نشد یا لینک پیگیری معتبر نیست.'
+
+function readStoredAdRequestToken(): string {
+  try {
+    return sessionStorage.getItem('ad_request_token') ?? ''
+  } catch {
+    return ''
+  }
+}
+
 export default function AdRequestStatusPage() {
   useDocumentTitle('وضعیت درخواست تبلیغ')
   const { token: urlToken = '' } = useParams()
   const [data, setData] = useState<AdRequestStatusResponse | null>(null)
-  const [error, setError] = useState('')
+  const [fetchError, setFetchError] = useState('')
 
-  // توکن پیگیری از URL خوانده می‌شود و در sessionStorage نگه‌داری می‌شود تا
-  // بعداً URL تمیز شود (جلوگیری از leakage در تاریخچه/Referer/لاگ‌ها).
-  const [token, setToken] = useState(() => {
-    if (urlToken) {
-      try {
-        sessionStorage.setItem('ad_request_token', urlToken)
-      } catch {}
-      return urlToken
-    }
-    try {
-      return sessionStorage.getItem('ad_request_token') ?? ''
-    } catch {
-      return ''
-    }
-  })
+  const token = urlToken || readStoredAdRequestToken()
 
   useEffect(() => {
     if (!urlToken) return
@@ -61,7 +57,6 @@ export default function AdRequestStatusPage() {
         window.history.replaceState(window.history.state, '', cleanPath)
       }
     }
-    setToken(urlToken)
   }, [urlToken])
 
   // توکن‌های پیگیری حاوی اطلاعات حساس هستند؛ جلوگیری از leakage در Referer
@@ -71,25 +66,27 @@ export default function AdRequestStatusPage() {
     description: 'وضعیت درخواست تبلیغ خود را پیگیری کنید.',
     path: null,
     noindex: true,
+    robots: 'noindex, nofollow',
     referrerPolicy: 'no-referrer',
     type: 'website',
   })
 
   useEffect(() => {
-    if (!token) {
-      setError('این درخواست پیدا نشد یا لینک پیگیری معتبر نیست.')
-      return
-    }
-    setError('')
+    if (!token) return
     // با عوض شدن توکن/خروج از صفحه، درخواست قبلی واقعاً قطع می‌شود.
     const controller = new AbortController()
     fetchAdRequestStatus(token, { signal: controller.signal })
-      .then((result) => setData(result))
-      .catch((error: unknown) => {
-        if (!isCanceledError(error)) setError('این درخواست پیدا نشد یا لینک پیگیری معتبر نیست.')
+      .then((result) => {
+        setFetchError('')
+        setData(result)
+      })
+      .catch((caught: unknown) => {
+        if (!isCanceledError(caught)) setFetchError(INVALID_TOKEN_MESSAGE)
       })
     return () => controller.abort()
   }, [token])
+
+  const error = !token ? INVALID_TOKEN_MESSAGE : fetchError
 
   if (error) {
     return (
@@ -125,7 +122,11 @@ export default function AdRequestStatusPage() {
         {data.status === 'needs_info' && (
         <div className="status-page__note">
           <strong>تیم بازبینی به اطلاعات بیشتری نیاز دارد:</strong>
-          <p>{data.reviewNote || 'لطفاً با پشتیبانی تماس بگیرید.'}</p>
+          <p>
+            {data.reviewNote || (
+              <Link to={ROUTES.support}>لطفاً با پشتیبانی تماس بگیرید.</Link>
+            )}
+          </p>
         </div>
       )}
 

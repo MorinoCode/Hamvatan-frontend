@@ -32,7 +32,7 @@ import {
   updateListing,
   uploadClassifiedImage,
 } from '@/services/listingsService'
-import { fetchAllTaxonomy, fetchTaxonomy } from '@/services/taxonomyService'
+import { fetchTaxonomy } from '@/services/taxonomyService'
 
 const get = vi.mocked(apiClient.get)
 const post = vi.mocked(apiClient.post)
@@ -299,18 +299,5 @@ describe('taxonomyService', () => {
     get.mockResolvedValue({})
     await fetchTaxonomy('businesses')
     expect(get).toHaveBeenCalledExactlyOnceWith('/taxonomy/businesses', { signal: undefined })
-  })
-
-  it('fetchAllTaxonomy GETs /taxonomy', async () => {
-    const signal = new AbortController().signal
-    get.mockResolvedValue({ locations: [] })
-    await expect(fetchAllTaxonomy({ signal })).resolves.toEqual({ locations: [] })
-    expect(get).toHaveBeenCalledExactlyOnceWith('/taxonomy', { signal })
-  })
-
-  it('fetchAllTaxonomy works without options', async () => {
-    get.mockResolvedValue({})
-    await fetchAllTaxonomy()
-    expect(get).toHaveBeenCalledExactlyOnceWith('/taxonomy', { signal: undefined })
   })
 })

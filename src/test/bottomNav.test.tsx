@@ -7,7 +7,7 @@ import Header from '@/components/Header/Header'
 import { CHAT_COPY } from '@/components/ChatWidget/chatCopy'
 
 describe('BottomNav', () => {
-  it('هر ۵ مسیر اصلی را فقط با آیکون و aria-label دقیق نشان می‌دهد', () => {
+  it('هر ۵ مسیر اصلی را با آیکون، برچسب تک‌کلمه‌ای و aria-label دقیق نشان می‌دهد', () => {
     render(
       <MemoryRouter initialEntries={['/news']}>
         <BottomNav />
@@ -23,7 +23,13 @@ describe('BottomNav', () => {
       '/classifieds',
       '/businesses',
     ])
-    expect(links.every((link) => link.textContent?.trim() === '')).toBe(true)
+    expect(links.map((link) => link.textContent?.trim())).toEqual([
+      'خانه',
+      'خبر',
+      'کاریابی',
+      'آگهی',
+      'معرفی',
+    ])
     expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
       'خانه',
       'اخبار سوئد',

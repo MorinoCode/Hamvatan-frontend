@@ -87,7 +87,7 @@ const LIST_COPY: Record<ListSection, SectionCopy> = {
     title: 'کاریابی و استخدام در سوئد',
     categoryTitle: (label) => `کاریابی و استخدام ${label} در سوئد`,
     description:
-      'کاریابی و استخدام در سوئد برای فارسی‌زبانان؛ جدیدترین آگهی‌های شغلی تمام‌وقت، پاره‌وقت و دورکاری از کارفرمایان ایرانی و شرکت‌های سوئدی.',
+      'کاریابی و استخدام در سوئد برای فارسی‌زبانان؛ جدیدترین آگهی‌های شغلی تمام‌وقت، پاره‌وقت و دورکاری.',
     categoryDescription: (label) => {
       const slug = slugByLabel(JOB_CATEGORIES, label)
       return (

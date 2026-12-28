@@ -62,14 +62,20 @@ export interface ClassifiedAdPayload {
   imageUrl: string | null
   imageWidth: number | null
   imageHeight: number | null
+  images?: ListingFormImage[]
 }
 
-// ویرایش آگهی تصویر را تغییر نمی‌دهد (تصویر فعلی حفظ می‌شود)، پس فیلدهای
-// آپلود در payload ویرایش نیستند.
+// در ویرایش آگهی متفرقه، تصویر اختیاری است: نبود فیلدها یعنی حفظ تصویر فعلی،
+// `imageUrl: null` یعنی حذف تصویر، و رشته/آرایه یعنی جایگزینی با تصویر جدید.
 export type ClassifiedAdEditPayload = Omit<
   ClassifiedAdPayload,
-  'imageUrl' | 'imageWidth' | 'imageHeight'
->
+  'imageUrl' | 'imageWidth' | 'imageHeight' | 'images'
+> & {
+  imageUrl?: string | null
+  imageWidth?: number | null
+  imageHeight?: number | null
+  images?: ListingFormImage[]
+}
 
 export interface JobAdPayload {
   title: string

@@ -29,11 +29,6 @@ function stripWww(host) {
   return host.replace(/^www\./, '')
 }
 
-/** `www.example.se` → `example.se`; کوچک‌سازی و حذف `www`. */
-export function canonicalHostname(host) {
-  return stripWww(String(host ?? '').trim().toLowerCase())
-}
-
 /** هاست محلی (برای اجازهٔ http در توسعه). */
 export function isLoopbackHost(host) {
   const bare = String(host ?? '')
@@ -59,7 +54,7 @@ export function normalizeSiteOrigin(value) {
   } catch {
     return ''
   }
-  if (!url.hostname) return ''
+  if (!url.hostname || (url.protocol !== 'http:' && url.protocol !== 'https:')) return ''
 
   const hostname = stripWww(url.hostname.toLowerCase())
   const port = url.port ? `:${url.port}` : ''
@@ -78,17 +73,21 @@ export function normalizeSiteOrigin(value) {
  *   پروکسی `x-forwarded-proto: http` بفرستد (TLS در لبه تمام می‌شود)؛ وگرنه
  *   canonical روی نشانی http ساخته می‌شد.
  */
-export function originFromRequest(headers = {}) {
-  const forwardedHost = String(headers['x-forwarded-host'] ?? '').split(',')[0].trim()
+export function originFromRequest(headers = {}, { trustForwarded = true } = {}) {
+  const forwardedHost = trustForwarded
+    ? String(headers['x-forwarded-host'] ?? '').split(',')[0].trim()
+    : ''
   const rawHost = (forwardedHost || String(headers.host ?? '')).trim().toLowerCase()
   if (!SAFE_HOST.test(rawHost)) return ''
 
   const hostname = rawHost.replace(PORT_SUFFIX, '')
 
-  const forwardedProto = String(headers['x-forwarded-proto'] ?? '')
-    .split(',')[0]
-    .trim()
-    .toLowerCase()
+  const forwardedProto = trustForwarded
+    ? String(headers['x-forwarded-proto'] ?? '')
+        .split(',')[0]
+        .trim()
+        .toLowerCase()
+    : ''
   const proto = isLoopbackHost(hostname) ? (forwardedProto === 'https' ? 'https' : 'http') : 'https'
 
   return `${proto}://${stripWww(rawHost)}`
@@ -98,6 +97,6 @@ export function originFromRequest(headers = {}) {
  * مبدأ نهایی یک درخواست: `SITE_ORIGIN` اگر تنظیم شده، وگرنه نسخهٔ نرمال‌شدهٔ
  * هدرها. `fallback` فقط برای اجرای محلی بدون هیچ هدری (مثلاً تست مستقیم).
  */
-export function siteOriginFor(configuredOrigin, headers = {}, fallback = '') {
-  return configuredOrigin || originFromRequest(headers) || fallback
+export function siteOriginFor(configuredOrigin, headers = {}, fallback = '', options = {}) {
+  return configuredOrigin || originFromRequest(headers, options) || fallback
 }

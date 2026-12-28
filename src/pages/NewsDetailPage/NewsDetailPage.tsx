@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { CalendarDays, Clock3, Languages } from 'lucide-react'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
@@ -11,7 +12,9 @@ import DetailErrorBoundary from '@/components/DetailErrorBoundary/DetailErrorBou
 import DetailBreadcrumb from '@/components/DetailBreadcrumb/DetailBreadcrumb'
 import EmptyState from '@/components/EmptyState/EmptyState'
 import PageLoader from '@/components/PageLoader/PageLoader'
+import BookmarkButton from '@/components/BookmarkButton/BookmarkButton'
 import ReportContent from '@/components/ReportContent/ReportContent'
+import ShareActions from '@/components/ShareActions/ShareActions'
 import ResponsiveImage from '@/components/ResponsiveImage/ResponsiveImage'
 import { ROUTES, ROUTE_PATTERNS } from '@/config/routes'
 import { PLACEMENT } from '@/constants/adPlacements'
@@ -20,7 +23,9 @@ import { usePageHead } from '@/hooks/usePageHead'
 import { useNewsCategories, useNewsItem, useNewsList } from '@/hooks/useNews'
 import { NEWS_NOT_FOUND_HEAD, newsCopy, newsDetailPath, newsHead } from '@/lib/newsLocale'
 import { NEWS_COVER_SIZES } from '@/lib/responsiveImage'
+import { detailCrumbs } from '@/lib/detailCrumbs'
 import { movedListingPath } from '@/lib/slugMoved'
+import { breadcrumbNode, newsArticleNode, organizationNode } from '@/lib/structuredData'
 import { latestNewsQuery,
   needsLatestFallback,
   pickLatestNews,
@@ -62,17 +67,42 @@ export default function NewsDetailPage() {
   // خبر ناموجود هم همان چیزی را می‌گوید که سرور در ۴۰۴ می‌فرستد: عنوان/توضیح
   // یکسان، بدون canonical و با noindex.
   const missing = !isLoading && !item
+  const categoryName = categories.data?.find((entry) => entry.slug === item?.category)?.name
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const jsonLd = useMemo(() => {
+    if (!item || !head || !copy || (locale === 'sv' && !copy.hasSwedish)) return undefined
+    const canonical = newsDetailPath(item.slug, locale)
+    const svCategoryName =
+      head.locale === 'sv' ? item.categoryNameSv?.trim() || undefined : undefined
+    const crumbs =
+      svCategoryName && item.category
+        ? [
+            { name: 'خانه', path: '/' },
+            { name: 'اخبار', path: ROUTES.news() },
+            { name: svCategoryName, path: ROUTES.news(item.category) },
+            { name: copy.title, path: canonical },
+          ]
+        : detailCrumbs('news', canonical, copy.title)
+    const localized = { ...item, title: copy.title, excerpt: copy.excerpt }
+    return [
+      breadcrumbNode(crumbs, origin),
+      newsArticleNode(localized, { origin, url: canonical }, svCategoryName ?? categoryName, head.locale),
+      organizationNode(origin),
+    ]
+  }, [categoryName, copy, head, item, locale, origin])
 
   useDocumentTitle(missing ? NEWS_NOT_FOUND_HEAD.title : copy?.title)
   usePageHead(
-    head
+    head && item
       ? {
           title: head.title,
           description: head.description,
+          path: newsDetailPath(item.slug, locale),
           locale: head.locale,
           alternates: head.alternates,
           image: head.image,
           noindex: head.noindex,
+          jsonLd,
         }
       : missing
         ? { ...NEWS_NOT_FOUND_HEAD, path: null, type: 'website', noindex: true }
@@ -88,7 +118,6 @@ export default function NewsDetailPage() {
   // فقط عناصر فارسی‌زبان صفحه (متای دسته/تاریخ/زمان مطالعه و لینک‌های داخلی)
   // lang/dir خودشان را دارند، وگرنه اسکرین‌ریدر فارسی را با تلفظ سوئدی می‌خواند.
   const isSv = locale === 'sv' && Boolean(copy?.hasSwedish)
-  const categoryName = categories.data?.find((entry) => entry.slug === item?.category)?.name
   const persianMark = isSv ? ({ lang: 'fa', dir: 'rtl' } as const) : {}
 
   // هندل کردن slug منتقل‌شده (moved): سرور ۴۰۴ با code='moved' برمی‌گرداند.
@@ -150,23 +179,35 @@ export default function NewsDetailPage() {
         titleAttrs={svAttrs}
         lead={copy?.excerpt || item.excerpt}
         leadAttrs={svAttrs}
-        metaAttrs={persianMark}
+        metaAttrs={isSv ? svAttrs : persianMark}
         eyebrow={
           // برچسب دسته لینک hub همان موضوع است: پیوند دوطرفهٔ فهرست↔جزئیات.
           categoryName && item.category ? (
-            <Link className="badge news-detail__category-link" to={ROUTES.news(item.category)}>
-              {categoryName}
+            <Link
+              className="badge news-detail__category-link"
+              to={ROUTES.news(item.category)}
+              {...(isSv && item.categoryNameSv?.trim() ? svAttrs : persianMark)}
+            >
+              {isSv && item.categoryNameSv?.trim() ? item.categoryNameSv.trim() : categoryName}
             </Link>
           ) : null
         }
         meta={[
-          { key: 'date', icon: <CalendarDays size={16} aria-hidden="true" />, text: formatDate(item.publishedAt) },
+          {
+            key: 'date',
+            icon: <CalendarDays size={16} aria-hidden="true" />,
+            text: formatDate(item.publishedAt, isSv ? 'sv' : 'fa'),
+          },
           ...(item.readingTime
             ? [
                 {
                   key: 'reading',
                   icon: <Clock3 size={16} aria-hidden="true" />,
-                  text: isSv ? `${item.readingTime} min läsning` : `${item.readingTime} دقیقه مطالعه`,
+                  text: isSv ? (
+                    <span dir="ltr" lang="sv">{`${item.readingTime} min läsning`}</span>
+                  ) : (
+                    `${item.readingTime.toLocaleString('fa-IR')} دقیقه مطالعه`
+                  ),
                 },
               ]
             : []),
@@ -225,6 +266,8 @@ export default function NewsDetailPage() {
                 textAttrs={isSv ? { lang: 'sv', dir: 'auto' } : undefined}
               />
             )}
+            <BookmarkButton targetType="news" targetId={item.id} />
+            <ShareActions title={copy!.title} path={newsDetailPath(item.slug, locale)} />
             <ReportContent targetType="news" targetId={item.id} targetTitle={item.title} />
           </>
         }

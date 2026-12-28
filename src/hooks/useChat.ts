@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { hasControlChar } from '@/lib/url'
 import { ApiError } from '@/services/apiClient'
 import {
   sendChatMessage,
@@ -33,7 +34,7 @@ function safeLinks(links: ChatLink[]): ChatLink[] {
       link.to.startsWith('/') &&
       !link.to.startsWith('//') &&
       !link.to.includes('\\') &&
-      !/[\x00-\x1f\x7f]/.test(link.to),
+      !hasControlChar(link.to),
   )
 }
 

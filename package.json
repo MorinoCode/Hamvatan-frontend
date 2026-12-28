@@ -21,7 +21,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:coverage:check": "vitest run --coverage --coverage.thresholds.lines=100 --coverage.thresholds.branches=100 --coverage.thresholds.functions=100 --coverage.thresholds.statements=100",
-    "test:server": "node --test server/sitemap.test.mjs server/jsonld.test.mjs",
+    "test:server": "node --test server/sitemap.test.mjs server/jsonld.test.mjs server/forwardedIp.test.mjs server/proxyGuard.test.mjs server/httpUtil.test.mjs server/apiProxy.test.mjs server/staticFiles.test.mjs server/ssrEngine.test.mjs server/feedAndOrigin.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
@@ -46,7 +46,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5",
-    "zod": "^4.6.7",
+    "tillsamans": "file:..",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

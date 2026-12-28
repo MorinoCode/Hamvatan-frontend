@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { headTagsHtml } from '../../server/head.mjs'
 import {
-  canonicalHostname,
   isLoopbackHost,
   normalizeSiteOrigin,
   originFromRequest,
@@ -101,13 +100,7 @@ describe('siteOriginFor', () => {
   })
 })
 
-describe('canonicalHostname / isLoopbackHost', () => {
-  it('www را فقط از ابتدای هاست برمی‌دارد', () => {
-    expect(canonicalHostname('WWW.Example.SE')).toBe('example.se')
-    expect(canonicalHostname('www2.example.se')).toBe('www2.example.se')
-    expect(canonicalHostname('example.se')).toBe('example.se')
-  })
-
+describe('isLoopbackHost', () => {
   it('لوکال را از دامنهٔ واقعی جدا می‌کند', () => {
     expect(isLoopbackHost('localhost')).toBe(true)
     expect(isLoopbackHost('localhost:5180')).toBe(true)
@@ -144,15 +137,17 @@ describe('اثر روی head: همان canonical برای هر هاست و پر�
   })
 })
 
-describe('origin.mjs از همین ماژول استفاده می‌کند', () => {
-  it('مبدأ صفحه و sitemap/robots از siteOriginFor می‌آید، نه هدر خام', () => {
-    const server = readFileSync('server/origin.mjs', 'utf8')
+describe('سرور origin از همین ماژول استفاده می‌کند', () => {
+  it('مبدأ صفحه و sitemap/robots از siteOriginFor با گارد trustForwarded می‌آید، نه هدر خام', () => {
+    const originSrc = readFileSync('server/origin.mjs', 'utf8')
+    const ssrSrc = readFileSync('server/ssrEngine.mjs', 'utf8')
+    const feedsSrc = readFileSync('server/seoFeeds.mjs', 'utf8')
 
-    expect(server).toContain("import { normalizeSiteOrigin, siteOriginFor } from './siteOrigin.mjs'")
-    expect(server).toContain('const SITE_ORIGIN = normalizeSiteOrigin(process.env.SITE_ORIGIN)')
-    expect(server).toContain('siteOriginFor(SITE_ORIGIN, req.headers)')
-    expect(server).toContain('siteOriginFor(SITE_ORIGIN, req.headers, `http://localhost:${PORT}`)')
-    // هیچ‌جای دیگری نباید canonical را مستقیم از Host بسازد.
-    expect(server).not.toContain("req.headers['x-forwarded-proto']")
+    expect(originSrc).toContain("import { normalizeSiteOrigin } from './siteOrigin.mjs'")
+    expect(originSrc).toContain('const SITE_ORIGIN = normalizeSiteOrigin(process.env.SITE_ORIGIN)')
+    expect(ssrSrc).toContain("siteOriginFor(siteOrigin, req.headers, '', { trustForwarded })")
+    expect(feedsSrc).toContain('siteOriginFor(siteOrigin, req.headers, `http://localhost:${port}`, { trustForwarded })')
+    // هیچ‌جای دیگری نباید canonical را مستقیم از Host/X-Forwarded-Proto بسازد.
+    expect(originSrc + ssrSrc + feedsSrc).not.toContain("req.headers['x-forwarded-proto']")
   })
 })

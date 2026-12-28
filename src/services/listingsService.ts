@@ -4,7 +4,13 @@ import type {
   ClassifiedAdPayload,
   JobAdPayload,
 } from '@/lib/listingForm'
-import type { ListingKind, ListingReceipt, ListingStatusResponse } from '@/types'
+import type {
+  ListingKind,
+  ListingReceipt,
+  ListingStatusResponse,
+  OwnedListingItem,
+  OwnedListingsResponse,
+} from '@/types'
 
 // ثبت آگهی توسط کاربر: ردیف با وضعیت «در انتظار بررسی» ساخته می‌شود و سرور
 // توکن پیگیری برمی‌گرداند. هیچ آگهی‌ای از این مسیر مستقیم منتشر نمی‌شود.
@@ -86,4 +92,40 @@ export function rotateListingToken(
   return apiClient.post(
     `/${collectionOf(kind)}/status/${encodeURIComponent(token)}/rotate`,
   )
+}
+
+// ---------- مدیریت آگهی‌های کاربر از داخل حساب کاربری (/account) ----------
+
+export function fetchMyListings(
+  { signal }: RequestOptions = {},
+): Promise<OwnedListingsResponse> {
+  return apiClient.get<OwnedListingsResponse>('/my/listings', { signal })
+}
+
+export function updateMyListing(
+  kind: ListingKind,
+  id: string,
+  payload: ClassifiedAdEditPayload | JobAdPayload,
+): Promise<OwnedListingItem> {
+  return apiClient.patch<OwnedListingItem>(
+    `/my/listings/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`,
+    payload,
+  )
+}
+
+export function renewMyListing(kind: ListingKind, id: string): Promise<OwnedListingItem> {
+  return apiClient.post<OwnedListingItem>(
+    `/my/listings/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/renew`,
+  )
+}
+
+export function closeMyListing(kind: ListingKind, id: string): Promise<OwnedListingItem> {
+  return apiClient.post<OwnedListingItem>(
+    `/my/listings/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/close`,
+  )
+}
+
+/** ثبت یک بازدید برای آگهی فعال (برای نمایش آمار به صاحب آگهی). */
+export function recordListingView(kind: ListingKind, slug: string): Promise<void> {
+  return apiClient.post<void>(`/${collectionOf(kind)}/${encodeURIComponent(slug)}/view`)
 }

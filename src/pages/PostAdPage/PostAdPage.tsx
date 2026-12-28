@@ -1,158 +1,95 @@
 import './PostAdPage.css'
-import { useState, useEffect, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { CheckCircle2, ImagePlus } from 'lucide-react'
+import { useContext, useState, useEffect, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { QueryClientContext } from '@tanstack/react-query'
 import ArticleHeader from '@/components/ArticleHeader/ArticleHeader'
 import { ClassifiedsNavIcon, JobsNavIcon } from '@/components/BottomNav/NavIcons'
 import DetailLayout from '@/components/DetailLayout/DetailLayout'
+import FormAlert from '@/components/FormAlert/FormAlert'
+import FormField from '@/components/FormField/FormField'
 import FormSection from '@/components/FormSection/FormSection'
+import { MAX_LISTING_IMAGES } from '@/components/MultiImageUploader/MultiImageUploader'
+import PageLoader from '@/components/PageLoader/PageLoader'
 import StepsCard from '@/components/StepsCard/StepsCard'
+import { ROUTES } from '@/config/routes'
+import { useAuth } from '@/hooks/useAuth'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { usePageHead } from '@/hooks/usePageHead'
-import { ROUTES } from '@/config/routes'
-import { JOB_TYPES } from '@/constants/categories'
 import { useTaxonomy } from '@/hooks/useTaxonomy'
 import {
   emptyListingForm,
   validateListingForm,
   buildListingPayload,
+  type ClassifiedAdPayload,
+  type ListingFormImage,
   type ListingFormValues,
   type ListingKind,
-  type ListingEmploymentType,
-  type ListingPriceType,
 } from '@/lib/listingForm'
 import { createJobAd, createClassifiedAd, uploadClassifiedImage } from '@/services/listingsService'
 import type { ListingReceipt } from '@/types'
-import FormAlert from '@/components/FormAlert/FormAlert'
-import FormField from '@/components/FormField/FormField'
+import PostAdReceipt from './PostAdReceipt'
+import {
+  PostAdClassifiedSection,
+  PostAdJobSection,
+  SelectField,
+  TextAreaField,
+} from './PostAdSections'
 
 const RATE_LIMIT_MESSAGE =
   'تعداد درخواست‌های شما زیاد بوده است؛ چند دقیقه بعد دوباره تلاش کنید.'
-
-function TextAreaField({
-  id,
-  label,
-  value,
-  onChange,
-  error,
-  required,
-  rows,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void
-  error?: string
-  required?: boolean
-  rows?: number
-}) {
-  const errorId = error ? `${id}-error` : undefined
-  const describedBy = errorId ?? `${id}-hint`
-
-  return (
-    <div className={`form-field ${error ? 'form-field--invalid' : ''}`}>
-      <label className="form-field__label" htmlFor={id}>
-        {label}
-        {required && (
-          <span className="form-field__required" aria-hidden="true">*</span>
-        )}
-      </label>
-      <textarea
-        id={id}
-        className={`form-field__input ${error ? 'form-field__input--invalid' : ''}`}
-        value={value}
-        onChange={onChange}
-        required={required}
-        rows={rows}
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={describedBy}
-      />
-      {errorId && (
-        <p className="form-field__error" id={errorId}>{error}</p>
-      )}
-    </div>
-  )
-}
-
-function SelectField({
-  id,
-  label,
-  value,
-  onChange,
-  error,
-  required,
-  children,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (event: React.ChangeEvent<HTMLSelectElement>) => void
-  error?: string
-  required?: boolean
-  children: React.ReactNode
-}) {
-  const errorId = error ? `${id}-error` : undefined
-  const describedBy = errorId ?? `${id}-hint`
-
-  return (
-    <div className={`form-field ${error ? 'form-field--invalid' : ''}`}>
-      <label className="form-field__label" htmlFor={id}>
-        {label}
-        {required && (
-          <span className="form-field__required" aria-hidden="true">*</span>
-        )}
-      </label>
-      <select
-        id={id}
-        className={`form-field__input ${error ? 'form-field__input--invalid' : ''}`}
-        value={value}
-        onChange={onChange}
-        required={required}
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={describedBy}
-      >
-        {children}
-      </select>
-      {errorId && (
-        <p className="form-field__error" id={errorId}>{error}</p>
-      )}
-    </div>
-  )
-}
 
 export default function PostAdPage() {
   useDocumentTitle('ثبت آگهی')
   usePageHead({
     title: 'ثبت آگهی',
     description: 'ثبت آگهی کاری یا متفرقه در Hamvatan.se',
+    path: null,
     noindex: true,
     type: 'website',
   })
 
   const navigate = useNavigate()
+  const queryClient = useContext(QueryClientContext)
+  const { user, isLoading: authLoading } = useAuth()
 
   const [kind, setKind] = useState<ListingKind>('job')
-  const [values, setValues] = useState<ListingFormValues>(() => emptyListingForm(kind))
+  const [values, setValues] = useState<ListingFormValues>(() => {
+    const base = emptyListingForm('job')
+    return { ...base, contactEmail: user?.email ?? base.contactEmail }
+  })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [receipt, setReceipt] = useState<ListingReceipt | null>(null)
 
-  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [images, setImages] = useState<ListingFormImage[]>([])
   const [imageUploading, setImageUploading] = useState(false)
 
-  // Taxonomy data from API with static fallback for first paint
-  const { categories: jobCategories } = useTaxonomy('jobs')
-  const { categories: classifiedCategories } = useTaxonomy('classifieds')
-  const { locations: cities } = useTaxonomy('jobs') // cities are same for both
-
-  useEffect(() => {
-    setValues(emptyListingForm(kind))
+  const formResetKey = `${kind}:${user?.email ?? ''}:${user?.displayName ?? ''}`
+  const [lastResetKey, setLastResetKey] = useState(formResetKey)
+  if (formResetKey !== lastResetKey) {
+    const base = emptyListingForm(kind)
+    setLastResetKey(formResetKey)
+    setValues({
+      ...base,
+      contactEmail: user?.email ?? base.contactEmail,
+      contactName:
+        kind === 'classified' ? (user?.displayName ?? base.contactName) : base.contactName,
+    })
     setFieldErrors({})
     setFormError(null)
     setReceipt(null)
-    setImagePreview(null)
-  }, [kind])
+    setImages([])
+  }
+
+  const { categories: jobCategories, locations: cities } = useTaxonomy('jobs')
+  const { categories: classifiedCategories } = useTaxonomy('classifieds')
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate(ROUTES.login, { replace: true, state: { from: ROUTES.postAd } })
+    }
+  }, [authLoading, user, navigate])
 
   const setValue = <K extends keyof ListingFormValues>(key: K, value: ListingFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }))
@@ -164,33 +101,20 @@ export default function PostAdPage() {
     })
   }
 
-  const handleImageUpload = async (file: File) => {
-    setImageUploading(true)
-    try {
-      const result = await uploadClassifiedImage(file)
-      setImagePreview(result.url)
-      setValue('imageUrl', result.url)
-      if (result.width) setValue('imageWidth', String(result.width))
-      if (result.height) setValue('imageHeight', String(result.height))
-    } catch {
-      setFormError('آپلود تصویر انجام نشد؛ لطفاً دوباره تلاش کنید.')
-    } finally {
-      setImageUploading(false)
-    }
-  }
+  const handleImageFiles = async (fileList: FileList) => {
+    const remaining = Math.max(0, MAX_LISTING_IMAGES - images.length)
+    const selected = Array.from(fileList).slice(0, remaining)
+    if (!selected.length) return
 
-  const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    // Client-side validation
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setFieldErrors((prev) => ({ ...prev, imageUrl: 'فرمت تصویر باید JPEG، PNG یا WebP باشد.' }))
-      return
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      setFieldErrors((prev) => ({ ...prev, imageUrl: 'حجم تصویر نباید بیشتر از ۲ مگابایت باشد.' }))
-      return
+    for (const file of selected) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        setFieldErrors((prev) => ({ ...prev, imageUrl: 'فرمت تصویر باید JPEG، PNG یا WebP باشد.' }))
+        return
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        setFieldErrors((prev) => ({ ...prev, imageUrl: 'حجم تصویر نباید بیشتر از ۲ مگابایت باشد.' }))
+        return
+      }
     }
 
     setFieldErrors((prev) => {
@@ -198,23 +122,56 @@ export default function PostAdPage() {
       delete next.imageUrl
       return next
     })
-    await handleImageUpload(file)
-  }
-
-  const removeImage = () => {
-    setImagePreview(null)
-    setValue('imageUrl', '')
-    setValue('imageWidth', '')
-    setValue('imageHeight', '')
-  }
-
-  const uploadedImage = values.imageUrl
-    ? {
-        url: values.imageUrl,
-        width: values.imageWidth ? Number(values.imageWidth) : null,
-        height: values.imageHeight ? Number(values.imageHeight) : null,
+    setImageUploading(true)
+    try {
+      const uploaded: ListingFormImage[] = []
+      for (const file of selected) {
+        const result = await uploadClassifiedImage(file)
+        uploaded.push({
+          url: result.url,
+          width: result.width ?? null,
+          height: result.height ?? null,
+        })
       }
-    : null
+      setImages((current) => {
+        const next = [...current, ...uploaded].slice(0, MAX_LISTING_IMAGES)
+        const primary = next[0]
+        setValue('imageUrl', primary?.url ?? '')
+        setValue('imageWidth', primary?.width ? String(primary.width) : '')
+        setValue('imageHeight', primary?.height ? String(primary.height) : '')
+        return next
+      })
+    } catch {
+      setFormError('آپلود تصویر انجام نشد؛ لطفاً دوباره تلاش کنید.')
+    } finally {
+      setImageUploading(false)
+    }
+  }
+
+  const removeImage = (index: number) => {
+    setImages((current) => {
+      const next = current.filter((_, i) => i !== index)
+      const primary = next[0]
+      setValue('imageUrl', primary?.url ?? '')
+      setValue('imageWidth', primary?.width ? String(primary.width) : '')
+      setValue('imageHeight', primary?.height ? String(primary.height) : '')
+      return next
+    })
+  }
+
+  const setPrimaryImage = (index: number) => {
+    setImages((current) => {
+      if (index <= 0 || index >= current.length) return current
+      const next = [current[index], ...current.filter((_, i) => i !== index)]
+      const primary = next[0]
+      setValue('imageUrl', primary.url)
+      setValue('imageWidth', primary.width ? String(primary.width) : '')
+      setValue('imageHeight', primary.height ? String(primary.height) : '')
+      return next
+    })
+  }
+
+  const uploadedImage = images[0] ?? null
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -226,82 +183,64 @@ export default function PostAdPage() {
     setSubmitting(true)
     setFormError(null)
 
-    const payload = buildListingPayload(values, uploadedImage)
+    const basePayload = buildListingPayload(values, uploadedImage)
+    const payload =
+      kind === 'classified' && images.length > 1
+        ? ({ ...(basePayload as ClassifiedAdPayload), images } as ClassifiedAdPayload)
+        : basePayload
 
     const promise =
       kind === 'job'
         ? createJobAd(payload as Parameters<typeof createJobAd>[0])
-        : createClassifiedAd(payload as Parameters<typeof createClassifiedAd>[0])
+        : createClassifiedAd(payload as ClassifiedAdPayload)
 
     promise
       .then((data: ListingReceipt) => {
         setReceipt(data)
         setSubmitting(false)
+        void queryClient?.invalidateQueries({ queryKey: ['my-listings'] })
       })
       .catch((error) => {
         setSubmitting(false)
+        if (error.status === 401) {
+          navigate(ROUTES.login, { replace: true, state: { from: ROUTES.postAd } })
+          return
+        }
         if (error.status === 429) {
           setFormError(RATE_LIMIT_MESSAGE)
           return
         }
-        const fieldErrors = error.fields ?? {}
-        setFieldErrors((prev) => ({ ...prev, ...fieldErrors }))
+        const errs = error.fields ?? {}
+        setFieldErrors((prev) => ({ ...prev, ...errs }))
         setFormError(error.message || 'خطا در ثبت آگهی؛ لطفاً دوباره تلاش کنید.')
       })
   }
 
+  if (authLoading) {
+    return <PageLoader label="در حال بررسی حساب کاربری…" />
+  }
+
+  if (!user) {
+    return null
+  }
+
   if (receipt) {
     return (
-      <div className="postad-receipt">
-        <div className="postad-receipt__card">
-          <div className="postad-receipt__icon" aria-hidden="true">
-            <CheckCircle2 size={40} />
-          </div>
-          <h2>آگهی شما ثبت شد</h2>
-          <p className="postad-receipt__status">
-            وضعیت: {receipt.status === 'pending_review' ? 'در انتظار بررسی' : receipt.status}
-          </p>
-          <div className="postad-receipt__token">
-            <strong>کد پیگیری:</strong>
-            <code>{receipt.statusToken}</code>
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() => navigator.clipboard.writeText(receipt.statusToken)}
-            >
-              کپی
-            </button>
-          </div>
-          <p className="postad-receipt__note">
-            این کد را برای مدیریت آگهی خود ذخیره کنید.
-          </p>
-          <p className="postad-receipt__warning">
-            {receipt.warning ?? (
-              <>
-                <strong>مهم:</strong> این لینک حاوی کد پیگیری است که امکان مدیریت آگهی را می‌دهد.
-                لطفاً این لینک را محرمانه نگه دارید و با کسی به اشتراک نگذارید.
-                در صورت افشا، هر کسی می‌تواند آگهی را ویرایش، تمدید یا ببندد.
-              </>
-            )}
-          </p>
-          <div className="postad-receipt__actions">
-            <button
-              type="button"
-              className="btn btn--primary btn--block"
-              onClick={() => navigate(ROUTES.listingStatus(kind, receipt.statusToken), { replace: true })}
-            >
-              پیگیری آگهی
-            </button>
-            <button
-              type="button"
-              className="btn btn--ghost btn--block"
-              onClick={() => navigate(ROUTES.home, { replace: true })}
-            >
-              بازگشت به صفحه اصلی
-            </button>
-          </div>
-        </div>
-      </div>
+      <PostAdReceipt
+        receipt={receipt}
+        onManageListings={() => navigate(`${ROUTES.account}?tab=listings`, { replace: true })}
+        onReset={() => {
+          const base = emptyListingForm(kind)
+          setReceipt(null)
+          setImages([])
+          setValues({
+            ...base,
+            contactEmail: user.email ?? '',
+            contactName: kind === 'classified' ? (user.displayName ?? '') : '',
+          })
+        }}
+        onGoHome={() => navigate(ROUTES.home, { replace: true })}
+      />
     )
   }
 
@@ -313,7 +252,6 @@ export default function PostAdPage() {
         lead="نوع آگهی را انتخاب کنید و فرم را کامل کنید. آگهی پس از تأیید مدیریت منتشر می‌شود."
       />
 
-      {/* انتخاب نوع آگهی: دو گزینهٔ رنگی هم‌سبک کارت‌های صفحهٔ اصلی */}
       <div className="postad-kind" role="group" aria-label="نوع آگهی">
         <button
           type="button"
@@ -351,11 +289,11 @@ export default function PostAdPage() {
           <StepsCard
             title="بعد از ثبت چه می‌شود؟"
             steps={[
-              { title: 'ثبت فرم', text: 'کد پیگیری و لینک مدیریت آگهی را می‌گیرید.' },
+              { title: 'ثبت فرم', text: 'آگهی به حساب کاربری شما متصل می‌شود.' },
               { title: 'بررسی', text: 'تیم هموطن آگهی را بررسی می‌کند.' },
               {
-                title: 'انتشار',
-                text: 'آگهی منتشر می‌شود و با همان لینک ویرایش، تمدید یا بسته می‌شود.',
+                title: 'مدیریت در پروفایل',
+                text: 'هر زمان از بخش «آگهی‌های من» در پروفایل خود می‌توانید آگهی را ویرایش، تمدید یا حذف کنید.',
               },
             ]}
           />
@@ -397,17 +335,11 @@ export default function PostAdPage() {
                 required
               >
                 <option value="">انتخاب دسته‌بندی</option>
-                {kind === 'job'
-                  ? jobCategories.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.label}
-                      </option>
-                    ))
-                  : classifiedCategories.map((c) => (
-                      <option key={c.slug} value={c.slug}>
-                        {c.label}
-                      </option>
-                    ))}
+                {(kind === 'job' ? jobCategories : classifiedCategories).map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.label}
+                  </option>
+                ))}
               </SelectField>
               <SelectField
                 id="citySlug"
@@ -426,198 +358,33 @@ export default function PostAdPage() {
           </FormSection>
 
           {kind === 'job' && (
-            <FormSection
-              title="جزئیات آگهی کاری"
-              description="کارفرما، نوع همکاری و راه درخواست."
-            >
-              <div className="form-grid">
-                <FormField
-                  id="companyName"
-                  label="نام کارفرما"
-                  value={values.companyName}
-                  onChange={(event) => setValue('companyName', event.target.value)}
-                  error={fieldErrors.companyName}
-                  required
-                  maxLength={120}
-                />
-                <SelectField
-                  id="employmentType"
-                  label="نوع همکاری"
-                  value={values.employmentType as ListingEmploymentType}
-                  onChange={(event) => setValue('employmentType', event.target.value as ListingEmploymentType)}
-                  error={fieldErrors.employmentType}
-                  required
-                >
-                  {JOB_TYPES.map((t) => (
-                    <option key={t.slug} value={t.slug}>
-                      {t.label}
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-              <div className="form-grid">
-                <FormField
-                  id="contactEmail"
-                  label="ایمیل تماس"
-                  type="email"
-                  value={values.contactEmail}
-                  onChange={(event) => setValue('contactEmail', event.target.value)}
-                  error={fieldErrors.contactEmail}
-                  dir="ltr"
-                  required
-                />
-                <FormField
-                  id="jobContactPhone"
-                  label="شماره تماس (اختیاری)"
-                  type="tel"
-                  value={values.contactPhone}
-                  onChange={(event) => setValue('contactPhone', event.target.value)}
-                  error={fieldErrors.contactPhone}
-                  dir="ltr"
-                />
-              </div>
-              <div className="form-grid">
-                <FormField
-                  id="applyUrl"
-                  label="نشانی درخواست (اختیاری)"
-                  type="url"
-                  value={values.applyUrl}
-                  onChange={(event) => setValue('applyUrl', event.target.value)}
-                  error={fieldErrors.applyUrl}
-                  dir="ltr"
-                />
-              </div>
-              <div className="form-grid">
-                <FormField
-                  id="salaryMin"
-                  label="حداقل حقوق (اختیاری)"
-                  type="text"
-                  inputMode="numeric"
-                  value={values.salaryMin}
-                  onChange={(event) => setValue('salaryMin', event.target.value)}
-                  error={fieldErrors.salaryMin}
-                  dir="ltr"
-                />
-                <FormField
-                  id="salaryMax"
-                  label="حداکثر حقوق (اختیاری)"
-                  type="text"
-                  inputMode="numeric"
-                  value={values.salaryMax}
-                  onChange={(event) => setValue('salaryMax', event.target.value)}
-                  error={fieldErrors.salaryMax}
-                  dir="ltr"
-                />
-              </div>
-            </FormSection>
+            <PostAdJobSection values={values} fieldErrors={fieldErrors} setValue={setValue} />
           )}
 
           {kind === 'classified' && (
-            <FormSection
-              title="جزئیات آگهی متفرقه"
-              description="راه تماس، قیمت و یک تصویر."
-            >
-              <FormField
-                id="contactName"
-                label="نام تماس"
-                value={values.contactName}
-                onChange={(event) => setValue('contactName', event.target.value)}
-                error={fieldErrors.contactName}
-                required
-                maxLength={120}
-              />
-              <div className="form-grid">
-                <FormField
-                  id="contactEmail"
-                  label="ایمیل تماس"
-                  type="email"
-                  value={values.contactEmail}
-                  onChange={(event) => setValue('contactEmail', event.target.value)}
-                  error={fieldErrors.contactEmail}
-                  dir="ltr"
-                  required
-                />
-                <FormField
-                  id="contactPhone"
-                  label="شماره تماس (اختیاری)"
-                  type="tel"
-                  value={values.contactPhone}
-                  onChange={(event) => setValue('contactPhone', event.target.value)}
-                  error={fieldErrors.contactPhone}
-                  dir="ltr"
-                />
-              </div>
-              <div className="form-grid">
-                <SelectField
-                  id="priceType"
-                  label="نوع قیمت"
-                  value={values.priceType as ListingPriceType}
-                  onChange={(event) => {
-                    const nextType = event.target.value as ListingPriceType
-                    setValue('priceType', nextType)
-                    if (nextType === 'free' || nextType === 'negotiable') {
-                      setValue('priceAmount', '')
-                    }
-                  }}
-                  error={fieldErrors.priceType}
-                  required
-                >
-                  <option value="fixed">قیمت ثابت</option>
-                  <option value="negotiable">قابل مذاکره</option>
-                  <option value="free">رایگان</option>
-                  <option value="per_month">ماهانه</option>
-                </SelectField>
-                <FormField
-                  id="priceAmount"
-                  label="مبلغ (کرون)"
-                  type="text"
-                  inputMode="numeric"
-                  disabled={values.priceType === 'free' || values.priceType === 'negotiable'}
-                  value={values.priceAmount}
-                  onChange={(event) => setValue('priceAmount', event.target.value)}
-                  error={fieldErrors.priceAmount}
-                  dir="ltr"
-                />
-              </div>
-              <div className="form-field">
-                <label className="form-field__label" htmlFor="classifiedImage">
-                  تصویر آگهی (اختیاری)
-                </label>
-                {imagePreview ? (
-                  <div className="image-preview">
-                    <img src={imagePreview} alt="پیش‌نمایش تصویر آگهی" width="200" height="150" loading="lazy" decoding="async" />
-                    <button
-                      type="button"
-                      className="btn btn--ghost btn--small"
-                      onClick={removeImage}
-                    >
-                      حذف تصویر
-                    </button>
-                  </div>
-                ) : (
-                  <label className="postad-upload" htmlFor="classifiedImage">
-                    <ImagePlus size={26} aria-hidden="true" />
-                    <span className="postad-upload__title">انتخاب تصویر</span>
-                    <span className="postad-upload__hint">JPG، PNG یا WebP</span>
-                  </label>
-                )}
-                {!imagePreview && (
-                  <input
-                    className="postad-upload__input"
-                    type="file"
-                    id="classifiedImage"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleImageChange}
-                    disabled={imageUploading}
-                    aria-describedby="classifiedImage-error"
-                  />
-                )}
-                {fieldErrors.imageUrl && (
-                  <p className="form-field__error" id="classifiedImage-error">{fieldErrors.imageUrl}</p>
-                )}
-              </div>
-            </FormSection>
+            <PostAdClassifiedSection
+              values={values}
+              fieldErrors={fieldErrors}
+              setValue={setValue}
+              images={images}
+              imageUploading={imageUploading}
+              onImageFiles={(files) => void handleImageFiles(files)}
+              onRemoveImage={removeImage}
+              onSetPrimaryImage={setPrimaryImage}
+            />
           )}
+
+          <p className="postad-legal-note">
+            با ثبت آگهی،{' '}
+            <Link to={ROUTES.terms} className="link">
+              قوانین و مقررات استفاده
+            </Link>
+            {' و '}
+            <Link to={ROUTES.privacy} className="link">
+              سیاست حریم خصوصی
+            </Link>
+            {' را می‌پذیرید. محتوای نامناسب یا کلاهبرداری بلافاصله حذف می‌شود.'}
+          </p>
 
           <button
             type="submit"

@@ -1,0 +1,54 @@
+.business-submit-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.business-submit-modal {
+  width: min(640px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--radius-lg, 14px);
+  border: 1px solid var(--border);
+  padding: 1.25rem;
+}
+
+.business-submit-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.business-submit-modal__head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.business-submit-modal__close {
+  border: none;
+  background: transparent;
+  color: var(--text-500);
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.business-submit-modal__body,
+.business-submit-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.business-submit-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}

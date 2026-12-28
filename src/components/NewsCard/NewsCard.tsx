@@ -129,7 +129,7 @@ export default function NewsCard({ item, variant = 'default', highlight, priorit
           { label: 'انتشار', value: formatDate(item.publishedAt) },
           {
             label: 'مطالعه',
-            value: item.readingTime ? `${item.readingTime} دقیقه مطالعه` : null,
+            value: item.readingTime ? `${item.readingTime.toLocaleString('fa-IR')} دقیقه مطالعه` : null,
             end: true,
             className: 'news-card__stat--reading',
           },

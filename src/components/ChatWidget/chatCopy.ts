@@ -2,7 +2,6 @@ import type { ChatLanguage, ChatSuggestion } from '@/services/chatService'
 
 export interface ChatCopy {
   title: string
-  agent: string
   online: string
   thinking: string
   open: string
@@ -20,7 +19,6 @@ export interface ChatCopy {
 export const CHAT_COPY: Record<ChatLanguage, ChatCopy> = {
   fa: {
     title: 'دستیار هموطن',
-    agent: 'ربات هوش مصنوعی',
     online: 'آنلاین',
     thinking: 'در حال فکر کردن…',
     open: 'گفتگو با دستیار هوش مصنوعی',
@@ -30,7 +28,7 @@ export const CHAT_COPY: Record<ChatLanguage, ChatCopy> = {
     hint: 'پاسخ‌ها فقط دربارهٔ همین سایت است و گفتگو ذخیره نمی‌شود.',
     error: 'ارتباط با دستیار برقرار نشد؛ کمی بعد دوباره تلاش کن.',
     greeting:
-      'سلام! من ربات هوش مصنوعی هموطن هستم و همین حالا آنلاینم. دربارهٔ بخش‌های سایت بپرس: خبر، کاریابی، آگهی‌های متفرقه، کسب‌وکارها و تبلیغات. به فارسی، سوئدی یا انگلیسی پاسخ می‌دهم.',
+      'سلام! من دستیار هموطن هستم و همین حالا آنلاینم. دربارهٔ بخش‌های سایت بپرس: خبر، کاریابی، آگهی‌های متفرقه، کسب‌وکارها و تبلیغات. به فارسی، سوئدی یا انگلیسی پاسخ می‌دهم.',
     suggestions: [
       { label: 'چطور آگهی کاری ثبت کنم؟', message: 'چطور آگهی کاری ثبت کنم؟' },
       { label: 'چطور در سایت تبلیغ کنم؟', message: 'چطور در سایت تبلیغ کنم؟' },
@@ -38,7 +36,6 @@ export const CHAT_COPY: Record<ChatLanguage, ChatCopy> = {
   },
   sv: {
     title: 'Hamvatan-assistenten',
-    agent: 'AI-assistent',
     online: 'Online',
     thinking: 'Tänker…',
     open: 'Chatta med AI-assistenten',
@@ -48,7 +45,7 @@ export const CHAT_COPY: Record<ChatLanguage, ChatCopy> = {
     hint: 'Svaren handlar bara om den här sajten och chatten sparas inte.',
     error: 'Kunde inte nå assistenten. Försök igen om en stund.',
     greeting:
-      'Hej! Jag är Hamvatans AI-assistent och är online nu. Fråga om sajtens delar: nyheter, jobb, annonser, företag och annonsering. Jag svarar på persiska, svenska eller engelska.',
+      'Hej! Jag är Hamvatans assistent och är online nu. Fråga om sajtens delar: nyheter, jobb, annonser, företag och annonsering. Jag svarar på persiska, svenska eller engelska.',
     suggestions: [
       { label: 'Hur lägger jag upp en jobbannons?', message: 'Hur lägger jag upp en jobbannons?' },
       { label: 'Hur annonserar jag på sajten?', message: 'Hur annonserar jag på sajten?' },
@@ -56,7 +53,6 @@ export const CHAT_COPY: Record<ChatLanguage, ChatCopy> = {
   },
   en: {
     title: 'Hamvatan assistant',
-    agent: 'AI assistant',
     online: 'Online',
     thinking: 'Thinking…',
     open: 'Chat with the AI assistant',
@@ -66,7 +62,7 @@ export const CHAT_COPY: Record<ChatLanguage, ChatCopy> = {
     hint: 'Answers cover this site only, and the chat is not stored.',
     error: 'Could not reach the assistant. Try again in a moment.',
     greeting:
-      "Hi! I'm Hamvatan's AI assistant, and I'm online now. Ask about the site: news, jobs, classifieds, businesses and advertising. I answer in Persian, Swedish or English.",
+      "Hi! I'm Hamvatan's assistant, and I'm online now. Ask about the site: news, jobs, classifieds, businesses and advertising. I answer in Persian, Swedish or English.",
     suggestions: [
       { label: 'How do I post a job ad?', message: 'How do I post a job ad?' },
       { label: 'How do I advertise on the site?', message: 'How do I advertise on the site?' },

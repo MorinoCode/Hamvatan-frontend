@@ -19,10 +19,24 @@ import { usePageHead } from '@/hooks/usePageHead'
 import { useListUrlState } from '@/hooks/useListUrlState'
 import { useNextPagePrefetch } from '@/hooks/useNextPagePrefetch'
 import { listHead } from '@/lib/sectionCopy'
+import { hiddenEntryKey, useHiddenContent } from '@/lib/hiddenContent'
 import { fetchClassifieds } from '@/services/classifiedsService'
 import { useUiStore } from '@/store/uiStore'
 import type { ListQuery } from '@/types'
 import './ClassifiedsPage.css'
+
+const CLASSIFIED_PRICE_FILTERS = [
+  { slug: 'fixed', label: 'قیمت ثابت' },
+  { slug: 'negotiable', label: 'توافقی' },
+  { slug: 'free', label: 'رایگان' },
+  { slug: 'per_month', label: 'ماهانه' },
+] as const
+
+const CLASSIFIED_SORT_OPTIONS = [
+  { slug: '', label: 'جدیدترین' },
+  { slug: 'price_asc', label: 'ارزان‌ترین' },
+  { slug: 'price_desc', label: 'گران‌ترین' },
+] as const
 
 export default function ClassifiedsPage() {
   const paging = useListUrlState()
@@ -30,6 +44,10 @@ export default function ClassifiedsPage() {
   const [searchParams] = useSearchParams()
   const activeCategory = searchParams.get('category') ?? ''
   const activeCity = searchParams.get('city') ?? ''
+  const activePriceType = searchParams.get('priceType') ?? ''
+  const rawSort = searchParams.get('sort') ?? ''
+  const activeSort =
+    rawSort === 'price_asc' || rawSort === 'price_desc' ? rawSort : undefined
   const categories = useClassifiedCategories()
   const openPushModal = useUiStore((s) => s.openPushModal)
   const categoriesData: TaxonomyData = categories.data
@@ -48,12 +66,19 @@ export default function ClassifiedsPage() {
   const params: ListQuery = {
     category: activeCategory || undefined,
     city: activeCity || undefined,
+    priceType: activePriceType || undefined,
+    sort: activeSort,
     limit: paging.limit,
     cursor: paging.cursor ?? undefined,
     q: activeSearch.length >= 2 ? activeSearch : undefined,
   }
   const classifieds = useClassifiedsList(params)
-  const items = classifieds.data?.items ?? []
+  const hiddenEntries = useHiddenContent()
+  const hiddenKeys = new Set(hiddenEntries.map((entry) => entry.key))
+  const items = (classifieds.data?.items ?? []).filter(
+    (ad) => !hiddenKeys.has(hiddenEntryKey('classified', ad.id)),
+  )
+  const infeedAfterIndex = items.length > 5 ? 4 : items.length >= 3 ? 2 : -1
   const { isError, error, refetch } = classifieds
 
   // صفحهٔ بعدی در پس‌زمینه در کش آماده می‌شود؛ کلیک «بعدی» از همان کش فوری باز
@@ -67,7 +92,7 @@ export default function ClassifiedsPage() {
     !classifieds.isPlaceholderData,
   )
 
-  const filterHref = (key: 'category' | 'city', slug: string) => {
+  const filterHref = (key: 'category' | 'city' | 'priceType' | 'sort', slug: string) => {
     const rest = new URLSearchParams(search)
     if (slug) rest.set(key, slug)
     else rest.delete(key)
@@ -137,6 +162,27 @@ export default function ClassifiedsPage() {
             })),
           ]}
         />
+        <FilterDropdown
+          label="نوع قیمت"
+          items={[
+            { key: 'all', label: 'همه قیمت‌ها', to: filterHref('priceType', ''), active: !activePriceType },
+            ...CLASSIFIED_PRICE_FILTERS.map((item) => ({
+              key: item.slug,
+              label: item.label,
+              to: filterHref('priceType', item.slug),
+              active: activePriceType === item.slug,
+            })),
+          ]}
+        />
+        <FilterDropdown
+          label="مرتب‌سازی"
+          items={CLASSIFIED_SORT_OPTIONS.map((item) => ({
+            key: item.slug || 'newest',
+            label: item.label,
+            to: filterHref('sort', item.slug),
+            active: (activeSort ?? '') === item.slug,
+          }))}
+        />
       </ListSearch>
 
       <SavedSearchAlert
@@ -185,9 +231,9 @@ export default function ClassifiedsPage() {
             {items.map((item, index) => (
               <Fragment key={item.id}>
                 <ClassifiedCard item={item} highlight={activeSearch} />
-                {/* کارت میان فهرست، سر جای خودش: داخل شبکه و بعد از کارت پنجم؛
-                    بعد از صفحه‌بندی یا کنار بنر پایین رندر نمی‌شود. */}
-                {index === 4 && items.length > 5 && (
+                {/* کارت میان فهرست: برای فهرست بلند بعد از کارت پنجم و برای ۳ تا ۵
+                    آگهی بعد از ردیف اول (کارت سوم) داخل خود شبکه رندر می‌شود. */}
+                {index === infeedAfterIndex && (
                   <AdSlot placement={PLACEMENT.CLASSIFIEDS_INFEED} className="ad-slot--infeed" />
                 )}
               </Fragment>

@@ -12,18 +12,20 @@ import { AuthBrand } from '@/components/BrandLogo/BrandLogo'
 
 export default function ResetPasswordPage() {
   useDocumentTitle('بازیابی رمز عبور')
-  // توکن داخل URL است: noindex و no-referrer جلوی ایندکس و نشت آن در Referer را می‌گیرد.
-  usePageHead({ title: 'بازیابی رمز عبور', description: 'تعیین رمز عبور تازه برای حساب Hamvatan.se', path: null, noindex: true, referrerPolicy: 'no-referrer', type: 'website' })
+  // توکن داخل URL است: noindex/nofollow و no-referrer جلوی ایندکس و نشت آن در Referer را می‌گیرد.
+  usePageHead({ title: 'بازیابی رمز عبور', description: 'تعیین رمز عبور تازه برای حساب Hamvatan.se', path: null, robots: 'noindex, nofollow', referrerPolicy: 'no-referrer', type: 'website' })
 
   const { token: pathToken = '' } = useParams<{ token?: string }>()
   const [searchParams] = useSearchParams()
   const rawToken = pathToken || searchParams.get('token') || ''
   const [token, setToken] = useState(rawToken)
+  if (rawToken && rawToken !== token) {
+    setToken(rawToken)
+  }
   const navigate = useNavigate()
 
   useEffect(() => {
     if (!rawToken) return
-    setToken(rawToken)
     if (typeof window !== 'undefined' && window.history.replaceState) {
       const cleanPath = pathToken
         ? window.location.pathname.replace(/\/+$/, '').replace(/\/[^/]+$/, '') || '/'

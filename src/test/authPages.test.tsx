@@ -17,7 +17,10 @@ import { headTagsHtml } from '../../server/head.mjs'
 
 const api = vi.hoisted(() => ({
   fetchCurrentUser: vi.fn(),
+  fetchAuthProviders: vi.fn(),
   login: vi.fn(),
+  loginWithGoogle: vi.fn(),
+  loginWithApple: vi.fn(),
   signup: vi.fn(),
   verifyTwoFactor: vi.fn(),
   verifyEmail: vi.fn(),
@@ -28,7 +31,13 @@ const api = vi.hoisted(() => ({
   stepUp: vi.fn(),
 }))
 
+const socialClient = vi.hoisted(() => ({
+  requestGoogleIdToken: vi.fn(),
+  requestAppleIdToken: vi.fn(),
+}))
+
 vi.mock('@/services/authService', () => api)
+vi.mock('@/lib/socialAuthClient', () => socialClient)
 
 /** برچسب فیلد اجباری با «*» تمام می‌شود. */
 const lbl = (text: string) => new RegExp(`^${text}\\*?$`)
@@ -78,7 +87,12 @@ const guestLogin = (
 
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockReset()
+  for (const fn of Object.values(socialClient)) fn.mockReset()
   api.fetchCurrentUser.mockResolvedValue({ user: null })
+  api.fetchAuthProviders.mockResolvedValue({
+    google: { enabled: true, clientId: 'google-cid' },
+    apple: { enabled: true, clientId: 'se.hamvatan.web', redirectUri: 'https://hamvatan.se/login' },
+  })
 })
 
 afterEach(() => {
@@ -129,6 +143,19 @@ describe('RequireGuest / RequireAuth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ورود به سایت' }))
     expect(await screen.findByText('صفحهٔ حساب')).toBeInTheDocument()
   })
+
+  it('ثبت‌نام با state.from پس از موفقیت کاربر را به همان مسیر (مثلاً /post-ad) برمی‌گرداند', async () => {
+    api.signup.mockResolvedValue({ user: USER })
+    renderAt(
+      { pathname: '/signup', state: { from: '/post-ad' } },
+      <Route path="/signup" element={<SignupPage />} />,
+    )
+    fireEvent.change(await screen.findByLabelText(lbl('ایمیل')), { target: { value: 'sara@example.se' } })
+    fireEvent.change(screen.getByLabelText(lbl('رمز عبور')), { target: { value: 'StrongPass123!' } })
+    api.fetchCurrentUser.mockResolvedValue({ user: USER })
+    fireEvent.click(screen.getByRole('button', { name: 'ثبت‌نام' }))
+    expect(await screen.findByTestId('location')).toHaveTextContent('/post-ad')
+  })
 })
 
 describe('LoginPage', () => {
@@ -164,7 +191,7 @@ describe('LoginPage', () => {
 })
 
 describe('SignupPage', () => {
-  it('ثبت‌نام موفق به /account می‌رود', async () => {
+  it('ثبت‌نام موفق فقط با ایمیل و رمز عبور به /account می‌رود', async () => {
     api.signup.mockResolvedValue({ user: USER })
     renderAt(
       '/signup',
@@ -177,11 +204,53 @@ describe('SignupPage', () => {
         }
       />,
     )
-    fireEvent.change(await screen.findByLabelText(lbl('نام نمایشی')), { target: { value: 'Ali' } })
-    fireEvent.change(screen.getByLabelText(lbl('ایمیل')), { target: { value: 'a@example.test' } })
+    expect(screen.queryByLabelText(lbl('نام نمایشی'))).not.toBeInTheDocument()
+    fireEvent.change(await screen.findByLabelText(lbl('ایمیل')), { target: { value: 'a@example.test' } })
     fireEvent.change(screen.getByLabelText(lbl('رمز عبور')), { target: { value: 'Secret12345' } })
-    fireEvent.click(screen.getByRole('button', { name: /ثبت‌نام|ساخت حساب/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'ثبت‌نام' }))
     expect(await screen.findByTestId('location')).toHaveTextContent(/^\/account$/)
+  })
+
+  it('دکمه‌های ورود با اپل و گوگل جریان OAuth را اجرا و کاربر را هدایت می‌کنند', async () => {
+    socialClient.requestGoogleIdToken.mockResolvedValue({ idToken: 'g-tok', nonce: 'g-nonce' })
+    api.loginWithGoogle.mockResolvedValue({ user: USER })
+    renderAt({ pathname: '/login', state: { from: '/post-ad' } }, guestLogin)
+
+    const googleBtn = await screen.findByRole('button', { name: 'ورود با گوگل' })
+    expect(screen.getByRole('button', { name: 'ورود با اپل' })).toBeInTheDocument()
+    await waitFor(() => expect(api.fetchAuthProviders).toHaveBeenCalled())
+    fireEvent.click(googleBtn)
+
+    await waitFor(() =>
+      expect(api.loginWithGoogle).toHaveBeenCalledWith({ idToken: 'g-tok', nonce: 'g-nonce' }),
+    )
+    expect(await screen.findByTestId('location')).toHaveTextContent('/post-ad')
+  })
+
+  it('ورود با اپل نام اولین ورود و nonce را می‌فرستد و کاربر را هدایت می‌کند', async () => {
+    socialClient.requestAppleIdToken.mockResolvedValue({
+      idToken: 'a-tok',
+      nonce: 'a-nonce',
+      user: { firstName: 'مرتضی', lastName: 'رضایی' },
+    })
+    api.loginWithApple.mockResolvedValue({ user: USER })
+    renderAt(
+      { pathname: '/signup', state: { from: '/post-ad' } },
+      <Route path="/signup" element={<SignupPage />} />,
+    )
+
+    const appleBtn = await screen.findByRole('button', { name: 'ثبت‌نام با اپل' })
+    await waitFor(() => expect(api.fetchAuthProviders).toHaveBeenCalled())
+    fireEvent.click(appleBtn)
+
+    await waitFor(() =>
+      expect(api.loginWithApple).toHaveBeenCalledWith({
+        idToken: 'a-tok',
+        nonce: 'a-nonce',
+        user: { firstName: 'مرتضی', lastName: 'رضایی' },
+      }),
+    )
+    expect(await screen.findByTestId('location')).toHaveTextContent('/post-ad')
   })
 })
 

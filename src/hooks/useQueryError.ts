@@ -132,24 +132,3 @@ export function useQueryError<T>(
     actionLabel,
   }
 }
-
-/**
- * Hook ساده‌تر برای صفحات جزئیات (Detail pages) که نیاز به هندل کردن 404/410 جداگانه دارند.
- */
-export function useDetailError(
-  query: {
-    isError: boolean
-    error: Error | null
-    isPlaceholderData: boolean
-    refetch: () => void
-  }
-): QueryErrorState & { onNotFound: () => void } {
-  const base = useQueryError(query)
-
-  return {
-    ...base,
-    onNotFound: () => {
-      // برای صفحات جزئیات، 404/410 به EmptyState هدایت می‌شوند
-    },
-  }
-}

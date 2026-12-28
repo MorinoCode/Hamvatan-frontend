@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -88,5 +90,14 @@ describe('لینک نامرئی کل کارت', () => {
     expect(link.getAttribute('href')).toBe(
       container.querySelector('.news-card__title a')?.getAttribute('href'),
     )
+  })
+
+  it('قاب پایهٔ کارت خبر position: relative دارد تا .card-hit-area روی کل صفحه نشت نکند', () => {
+    const newsCardCss = readFileSync(
+      resolve(process.cwd(), 'src/components/NewsCard/NewsCard.css'),
+      'utf8',
+    )
+    const baseRule = newsCardCss.match(/\.news-card\s*\{[^}]*\}/)
+    expect(baseRule?.[0]).toMatch(/position\s*:\s*relative\s*;/)
   })
 })

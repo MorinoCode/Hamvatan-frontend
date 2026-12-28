@@ -62,9 +62,9 @@ describe('AdSlot', () => {
     expect(container.querySelector('.ad-slot')).toBeNull()
   })
 
-  it('آگهی‌های ناسازگار با فرمت جایگاه و بدون شناسه را دور می‌ریزد', () => {
+  it('آگهی‌های با نوع ناشناخته و بدون شناسه را دور می‌ریزد', () => {
     vi.mocked(useAds).mockReturnValue({
-      data: [ad({ id: '' }), ad({ type: 'text-link' })],
+      data: [ad({ id: '' }), ad({ type: 'unknown-type' })],
       isLoading: false,
     } as never)
     const { container } = render(
@@ -76,7 +76,7 @@ describe('AdSlot', () => {
     expect(screen.getByLabelText('جایگاه تبلیغات')).toBeInTheDocument()
   })
 
-  it('هر سه نوع آگهی را رندر می‌کند و نوع ناشناخته را نادیده می‌گیرد', () => {
+  it('هر سه نوع آگهی را در هر جایگاهی رندر می‌کند و نوع ناشناخته را نادیده می‌گیرد', () => {
     vi.mocked(useAds).mockReturnValue({
       data: [
         ad(),
@@ -86,8 +86,7 @@ describe('AdSlot', () => {
       ],
       isLoading: false,
     } as never)
-    // جایگاه ناشناخته محدودیت قالب ندارد؛ هر سه نوع باید رندر شوند.
-    const { container } = render(<AdSlot placement={"nope" as never} priority />)
+    const { container } = render(<AdSlot placement="news-top" priority />)
     expect(container.querySelectorAll('.ad-banner')).toHaveLength(1)
     expect(container.querySelector('.ad-card')).not.toBeNull()
     expect(container.querySelector('.ad-text-link')).not.toBeNull()

@@ -1,3 +1,5 @@
+import { hasControlChar } from '@/lib/url'
+
 /**
  * نشانی تازهٔ محتوایی که اسلاگش عوض شده است.
  *
@@ -22,6 +24,8 @@ export function movedListingPath(error: unknown): string | null {
 
   if (typeof movedTo !== 'string') return null
   if (!movedTo.startsWith('/') || movedTo.startsWith('//')) return null
-  if (movedTo.includes('\\') || movedTo.includes('://') || /[\x00-\x1f\x7f\s]/.test(movedTo)) return null
+  if (movedTo.includes('\\') || movedTo.includes('://') || hasControlChar(movedTo) || /\s/.test(movedTo)) {
+    return null
+  }
   return movedTo
 }

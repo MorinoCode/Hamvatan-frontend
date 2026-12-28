@@ -23,6 +23,12 @@ import { axe } from './a11y'
 // وابستگی‌های شبکه‌ای/پیش‌واکشی mock می‌شوند تا DOM همان چیزی باشد که کاربر
 // می‌بیند، بدون درخواست واقعی.
 
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({
+    user: { id: 'u-1', email: 'u@example.se', displayName: 'کاربر', role: 'user', emailVerified: true, createdAt: '2026-01-01' },
+    isLoading: false,
+  }),
+}))
 vi.mock('@/hooks/useNews', () => ({
   useNewsCategories: () => ({ data: [] }),
 }))

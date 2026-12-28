@@ -150,7 +150,7 @@ describe('NewsCard', () => {
     )
     expect(screen.getByAltText('تصویر خبر')).toBeInTheDocument()
     // ردیف آمار پایین کارت: منبع، تاریخ انتشار و زمان مطالعه
-    expect(screen.getByText('3 دقیقه مطالعه')).toBeInTheDocument()
+    expect(screen.getByText('۳ دقیقه مطالعه')).toBeInTheDocument()
     expect(screen.getByText('مطالعه')).toBeInTheDocument()
     expect(container.querySelector('.news-card__stat--source dd')).toHaveTextContent('منبع')
     expect(container.querySelector('.news-card__stat--reading')).not.toBeNull()
@@ -262,31 +262,22 @@ describe('ErrorBoundary', () => {
 
   it('خطای رندر را می‌گیرد و دکمهٔ بارگذاری مجدد می‌دهد', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const original = window.location
-    let hrefValue = 'http://localhost/'
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      value: {
-        get href() {
-          return hrefValue
-        },
-        set href(v: string) {
-          hrefValue = v
-        },
-      },
-    })
-    function Boom(): never {
-      throw new Error('boom')
+    const onReset = vi.fn()
+    let fail = true
+    function Boom() {
+      if (fail) throw new Error('boom')
+      return <p>بازیابی موفق</p>
     }
     render(
-      <ErrorBoundary>
+      <ErrorBoundary onReset={onReset}>
         <Boom />
       </ErrorBoundary>,
     )
     expect(screen.getByRole('alert')).toHaveTextContent('مشکلی پیش آمد')
+    fail = false
     fireEvent.click(screen.getByRole('button', { name: 'تلاش دوباره برای بارگذاری بخش' }))
-    expect(hrefValue).toContain('_cb=')
-    Object.defineProperty(window, 'location', { configurable: true, value: original })
+    expect(onReset).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('بازیابی موفق')).toBeInTheDocument()
     spy.mockRestore()
   })
 })

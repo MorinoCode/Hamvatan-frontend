@@ -74,41 +74,12 @@
   background: linear-gradient(to left, var(--accent-500) 0 60%, var(--brand-500) 60% 100%);
 }
 
-/* نشان بالای عنوان هم‌تراز با تم روشن و رنگ آبی سوئد */
-.home-hero .badge--accent {
-  padding: 5px 13px;
-  border-radius: 100px;
-  background: rgba(255, 255, 255, 0.85);
-  color: #005587;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  border: 1px solid rgba(0, 106, 167, 0.16);
-}
-
 .home-hero__text {
   max-width: 36ch;
   margin: 0;
   font-size: clamp(1rem, 0.95rem + 0.25vw, 1.12rem);
   line-height: 2;
   color: var(--text-700);
-}
-
-.home-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-1);
-}
-
-.home-hero__actions .btn--primary {
-  background-image: linear-gradient(145deg, #0a74b5, #005a92);
-  color: #ffffff;
-  border: none;
-  box-shadow: 0 10px 22px -12px rgba(0, 74, 122, 0.55);
-}
-
-.home-hero__actions .btn--primary:hover {
-  background-image: linear-gradient(145deg, #0c82ca, #006aa7);
 }
 
 @media (max-width: 960px) and (min-width: 701px) {
@@ -213,4 +184,27 @@
     justify-content: center;
     text-align: center;
   }
+}
+
+.home-hero__search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  width: 100%;
+  max-width: 520px;
+}
+
+.home-hero__search-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--text-900);
+  font: inherit;
+  font-size: 0.92rem;
 }

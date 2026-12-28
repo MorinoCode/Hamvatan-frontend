@@ -1,12 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createQueryClient } from '@/lib/queryClient'
 
 vi.mock('@/services/listingsService', () => ({
   fetchListingStatus: vi.fn(),
   updateListing: vi.fn(),
   renewListing: vi.fn(),
   closeListing: vi.fn(),
+  uploadClassifiedImage: vi.fn(),
 }))
 vi.mock('@/components/AdSlot/AdSlot', () => ({ default: () => null }))
 vi.mock('@/hooks/useDocumentTitle', () => ({ useDocumentTitle: vi.fn() }))
@@ -76,11 +79,13 @@ const job = {
 
 function renderAt(kind = 'classified', token = 'tok') {
   return render(
-    <MemoryRouter initialEntries={[`/status/${kind}/${token}`]}>
-      <Routes>
-        <Route path="/status/:kind/:token" element={<ListingStatusPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter initialEntries={[`/status/${kind}/${token}`]}>
+        <Routes>
+          <Route path="/status/:kind/:token" element={<ListingStatusPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -347,6 +352,28 @@ describe('edit form', () => {
         applyUrl: null,
         salaryMax: null,
         salaryMin: 30000,
+      }),
+    )
+  })
+
+  it('امکان حذف تصویر آگهی متفرقه در فرم ویرایش وجود دارد', async () => {
+    vi.mocked(fetchListingStatus).mockResolvedValue({
+      ...classified,
+      content: { ...baseContent, imageUrl: '/uploads/old.webp' },
+    } as never)
+    renderAt('classified')
+    fireEvent.click(await screen.findByRole('button', { name: 'ویرایش آگهی' }))
+    expect(screen.getByAltText('تصویر فعلی آگهی')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'حذف تصویر' }))
+    fireEvent.submit(document.querySelector('.listing-status__form')!)
+    await waitFor(() => expect(updateListing).toHaveBeenCalled())
+    expect(updateListing).toHaveBeenCalledWith(
+      'classified',
+      'tok',
+      expect.objectContaining({
+        imageUrl: null,
+        imageWidth: null,
+        imageHeight: null,
       }),
     )
   })

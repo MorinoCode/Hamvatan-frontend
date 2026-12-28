@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import AdSlot from '@/components/AdSlot/AdSlot'
 import BusinessCard from '@/components/BusinessCard/BusinessCard'
 import ClassifiedCard from '@/components/ClassifiedCard/ClassifiedCard'
@@ -18,6 +19,7 @@ import { usePageHead } from '@/hooks/usePageHead'
 import { useJobsList } from '@/hooks/useJobs'
 import { useNewsList } from '@/hooks/useNews'
 import { homeHead } from '@/lib/sectionCopy'
+import { organizationNode, websiteNode } from '@/lib/structuredData'
 import './HomePage.css'
 
 // چهار بخش سایت؛ هر کدام با همان کامپوننت HubCard ساخته می‌شود.
@@ -30,9 +32,11 @@ const HUBS: { to: string; title: string; hint: string; tone: 'blue' | 'yellow' }
 
 export default function HomePage() {
   const head = homeHead()
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const jsonLd = useMemo(() => [websiteNode(origin), organizationNode(origin)], [origin])
   useDocumentTitle(head.title)
-  // canonical/og صفحهٔ اصلی؛ همان عنوان/توضیحی که سرور برای `/` می‌سازد.
-  usePageHead({ ...head, type: 'website' })
+  // canonical/og و JSON-LD صفحهٔ اصلی؛ هم‌تراز با خروجی SSR برای `/`.
+  usePageHead({ ...head, type: 'website', jsonLd })
 
   // هر بخش دقیقاً به اندازه کارت‌هایی که رندر می‌شود درخواست می‌فرستد؛
   // پیش‌تر ۶۰ ردیف گرفته می‌شد و فقط ۷ کارت نشان داده می‌شد.
@@ -122,16 +126,16 @@ export default function HomePage() {
           {jobs.isLoading && <ListSkeleton variant="job" count={3} label="در حال دریافت آگهی‌های کاری…" />}
         </ListErrorBoundary>
 
-        {!jobs.isLoading && !jobs.isError && !jobs.data?.items.length && (
+        {!jobs.isLoading && !jobs.isError && !jobs.data?.items?.length && (
           <EmptyState
             title="آگهی کاری فعالی نیست"
             description="اولین آگهی خودتان را ثبت کنید و دیده شوید."
           />
         )}
 
-        {Boolean(jobs.data?.items.length) && (
+        {Boolean(jobs.data?.items?.length) && (
           <div className="card-grid">
-            {jobs.data?.items.slice(0, 3).map((job) => (
+            {jobs.data?.items?.slice(0, 3).map((job) => (
               <JobCard key={job.id} job={job} />
             ))}
           </div>
@@ -157,16 +161,16 @@ export default function HomePage() {
           {classifieds.isLoading && <ListSkeleton variant="classified" count={3} label="در حال دریافت آگهی‌ها…" />}
         </ListErrorBoundary>
 
-        {!classifieds.isLoading && !classifieds.isError && !classifieds.data?.items.length && (
+        {!classifieds.isLoading && !classifieds.isError && !classifieds.data?.items?.length && (
           <EmptyState
             title="آگهی‌ای ثبت نشده"
             description="اولین آگهی متفرقه را شما ثبت کنید."
           />
         )}
 
-        {Boolean(classifieds.data?.items.length) && (
+        {Boolean(classifieds.data?.items?.length) && (
           <div className="card-grid">
-            {classifieds.data?.items.slice(0, 3).map((item) => (
+            {classifieds.data?.items?.slice(0, 3).map((item) => (
               <ClassifiedCard key={item.id} item={item} />
             ))}
           </div>
@@ -194,16 +198,16 @@ export default function HomePage() {
           )}
         </ListErrorBoundary>
 
-        {!businesses.isLoading && !businesses.isError && !businesses.data?.items.length && (
+        {!businesses.isLoading && !businesses.isError && !businesses.data?.items?.length && (
           <EmptyState
             title="کسب‌وکاری برای نمایش نیست"
             description="به‌زودی کسب‌وکارهای ایرانی در این بخش معرفی می‌شوند."
           />
         )}
 
-        {Boolean(businesses.data?.items.length) && (
+        {Boolean(businesses.data?.items?.length) && (
           <div className="card-grid home__businesses-grid">
-            {businesses.data?.items.slice(0, 4).map((business) => (
+            {businesses.data?.items?.slice(0, 4).map((business) => (
               <BusinessCard key={business.id} business={business} />
             ))}
           </div>

@@ -269,27 +269,29 @@ describe('ErrorBoundary reporting and retry', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('retry reloads the page with a cache-busting parameter, keeping the existing query', async () => {
-    let href = 'http://localhost/news?q=x'
+  it('retry reloads once with a cache-busting parameter for chunk load errors and keeps existing query', async () => {
+    let replaced = ''
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: {
-        get href() {
-          return href
+        href: 'http://localhost/news?q=x',
+        replace(url: string) {
+          replaced = url
         },
-        set href(v: string) {
-          href = v
-        },
+        reload: vi.fn(),
       },
     })
+    function ChunkBoom(): never {
+      throw new Error('Failed to fetch dynamically imported module /chunk.js')
+    }
     vi.spyOn(Date, 'now').mockReturnValue(12345)
     render(
       <ErrorBoundary>
-        <Boom />
+        <ChunkBoom />
       </ErrorBoundary>,
     )
     await userEvent.setup().click(screen.getByRole('button', { name: 'تلاش دوباره برای بارگذاری بخش' }))
-    expect(href).toBe('http://localhost/news?q=x&_cb=12345')
+    expect(replaced).toBe('http://localhost/news?q=x&_cb=12345')
     vi.mocked(Date.now).mockRestore()
   })
 })

@@ -93,7 +93,7 @@ export default function ChatPanel({ open, onClose }: ChatPanelProps) {
           <span className="chat__title">{copy.title}</span>
           <span className="chat__meta">
             <span className="chat__online" aria-hidden="true" />
-            {copy.online} · {copy.agent}
+            {copy.online}
           </span>
         </div>
         <button type="button" className="chat__close" aria-label={copy.close} onClick={onClose}>

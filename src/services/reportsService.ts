@@ -1,6 +1,6 @@
 import { apiClient } from '@/services/apiClient'
 
-export type ContentReportTargetType = 'classified' | 'job' | 'news'
+export type ContentReportTargetType = 'classified' | 'job' | 'news' | 'business'
 
 export type ContentReportReason = 'scam' | 'spam' | 'copyright' | 'inappropriate' | 'other'
 

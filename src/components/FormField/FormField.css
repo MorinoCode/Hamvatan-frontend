@@ -56,7 +56,7 @@
 }
 
 .form-field__control--with-adornment .form-field__input {
-  padding-inline-end: 72px;
+  padding-inline-end: 46px;
 }
 
 .form-field__adornment {
@@ -65,6 +65,31 @@
   top: 50%;
   transform: translateY(-50%);
   display: flex;
+}
+
+.password-adornment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-500);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.password-adornment:hover {
+  color: var(--brand-700);
+  background: var(--brand-50);
+}
+
+.password-adornment:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
 }
 
 .form-field__hint {

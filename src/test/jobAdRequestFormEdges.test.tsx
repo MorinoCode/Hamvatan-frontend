@@ -4,6 +4,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({
+    user: { id: 'u-1', email: 'u@example.se', displayName: 'کاربر', role: 'user', emailVerified: true, createdAt: '2026-01-01' },
+    isLoading: false,
+  }),
+}))
 vi.mock('@/services/listingsService', () => ({ createJobAd: vi.fn() }))
 vi.mock('@/services/taxonomyService', () => ({ fetchTaxonomy: vi.fn() }))
 

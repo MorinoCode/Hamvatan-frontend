@@ -52,6 +52,18 @@ describe('canonicalPath', () => {
       expect(canonicalPath(`/news?category=economy&cursor=${cursor}`)).toBe(firstPage)
     }
   })
+
+  it('پارامترهای ردیابی و cache-buster (utm_*, fbclid, gclid, _cb) در سرور و کلاینت حذف می‌شوند', () => {
+    const cases: Array<[string, string]> = [
+      ['/news?utm_source=telegram&utm_medium=social', '/news'],
+      ['/jobs?category=it&fbclid=abc123&gclid=xyz&_cb=1700000000', '/jobs?category=it'],
+      ['/classifieds?priceType=fixed&msclkid=99&mc_cid=1&mc_eid=2', '/classifieds?priceType=fixed'],
+    ]
+    for (const [input, expected] of cases) {
+      expect(canonicalPath(input)).toBe(expected)
+      expect(cleanPagePath(input)).toBe(expected)
+    }
+  })
 })
 
 /**

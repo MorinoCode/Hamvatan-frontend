@@ -14,11 +14,12 @@ export const jobKeys = {
   taxonomy: ['jobs', 'taxonomy'] as const,
 }
 
-export function useJobsList(params: ListQuery = {}) {
+export function useJobsList(params: ListQuery = {}, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: jobKeys.list(params),
     queryFn: ({ signal }) => fetchJobs(params, { signal }),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

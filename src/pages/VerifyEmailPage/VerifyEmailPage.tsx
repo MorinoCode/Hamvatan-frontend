@@ -33,30 +33,33 @@ export default function VerifyEmailPage() {
   }, [rawToken, pathToken])
 
   const [verified, setVerified] = useState(false)
-  const [verifying, setVerifying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [verifying, setVerifying] = useState(() => Boolean(rawToken))
+  const [fetchError, setFetchError] = useState<string | null>(null)
   const [resending, setResending] = useState(false)
   const [resendMessage, setResendMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!token) {
-      setError('توکن تأیید نامعتبر است')
-      return
-    }
-    setVerifying(true)
-    setError(null)
+    if (!token) return
+    let active = true
     verifyEmail({ token })
       .then(() => {
+        if (!active) return
         setVerifying(false)
         setVerified(true)
         // emailVerified کاربر واردشده در کش /me کهنه است.
         void queryClient.invalidateQueries({ queryKey: authKeys.me })
       })
       .catch((err) => {
+        if (!active) return
         setVerifying(false)
-        setError(err.message || 'تأیید ایمیل با خطا مواجه شد')
+        setFetchError(err.message || 'تأیید ایمیل با خطا مواجه شد')
       })
+    return () => {
+      active = false
+    }
   }, [token, queryClient])
+
+  const error = !token ? 'توکن تأیید نامعتبر است' : fetchError
 
   const handleResend = () => {
     setResending(true)

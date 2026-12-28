@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 
+const authState = vi.hoisted(() => ({
+  user: { id: 'u-1', email: 'u@example.se', displayName: 'کاربر', role: 'user', emailVerified: true, createdAt: '2026-01-01' } as Record<string, unknown> | null,
+  isLoading: false,
+}))
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => authState }))
 vi.mock('@/services/listingsService', () => ({ createClassifiedAd: vi.fn() }))
 
 import { createClassifiedAd } from '@/services/listingsService'
@@ -13,10 +18,20 @@ import ClassifiedAdRequestForm from '@/components/ClassifiedAdRequestForm/Classi
 
 let client: QueryClient
 
+function LocationProbe() {
+  const loc = useLocation()
+  return <div data-testid="location">{loc.pathname}</div>
+}
+
 function wrapper({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
-      <MemoryRouter>{children}</MemoryRouter>
+      <MemoryRouter initialEntries={['/classifieds']}>
+        <Routes>
+          <Route path="/classifieds" element={children} />
+          <Route path="*" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>
     </QueryClientProvider>
   )
 }
@@ -42,8 +57,20 @@ const receipt = { message: 'ثبت شد', statusToken: 'tok-1', duplicate: false
 
 beforeEach(() => {
   vi.clearAllMocks()
+  authState.user = { id: 'u-1', email: 'u@example.se', displayName: 'کاربر', role: 'user', emailVerified: true, createdAt: '2026-01-01' }
+  authState.isLoading = false
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   vi.mocked(createClassifiedAd).mockResolvedValue(receipt as never)
+})
+
+describe('auth gate', () => {
+  it('redirects guests to /login instead of opening the dialog', async () => {
+    authState.user = null
+    renderForm()
+    await userEvent.click(screen.getByRole('button', { name: 'درخواست ثبت آگهی' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent('/login')
+  })
 })
 
 describe('open and close', () => {

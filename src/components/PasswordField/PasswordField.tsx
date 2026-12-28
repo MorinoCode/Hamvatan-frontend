@@ -1,4 +1,5 @@
 import { useState, type ChangeEventHandler, type FocusEventHandler } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import FormField from '@/components/FormField/FormField'
 
 interface PasswordFieldProps {
@@ -49,7 +50,7 @@ export default function PasswordField({
           aria-label={show ? 'پنهان کردن رمز' : 'نمایش رمز'}
           aria-pressed={show}
         >
-          {show ? '🙈' : '👁'}
+          {show ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
         </button>
       }
     />

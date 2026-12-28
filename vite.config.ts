@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
@@ -8,6 +8,9 @@ import { renderAtomFeed, type FeedNewsItem } from './server/feed.mjs'
 import { LIST_PAGE_SECTIONS, SITEMAP_FILES, SITEMAP_SECTIONS, renderSitemapIndex, renderUrlset, robotsTxt, sectionEntries, sectionLatest, staticEntries } from './server/sitemap.mjs'
 import { siteOriginFor } from './server/siteOrigin.mjs'
 import { APP_NAME } from './src/config/brand.ts'
+
+const PROJECT_ROOT = realpathSync.native(fileURLToPath(new URL('.', import.meta.url)))
+const SRC_DIR = realpathSync.native(fileURLToPath(new URL('./src', import.meta.url)))
 
 const API_PROXY_TARGET = process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3000'
 const DEV_FALLBACK_ORIGIN = 'http://localhost:5180'
@@ -257,12 +260,14 @@ function compactManifest(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({
+  root: PROJECT_ROOT,
   plugins: [react(), brandHtml(), seoDevRoutes(), compactManifest(), skipInlinedSsrCss()],
   resolve: {
     // ایمپورت مطلق: import HomePage from '@/pages/HomePage/HomePage'
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@': SRC_DIR,
     },
+    dedupe: ['react', 'react-dom'],
   },
   server: {
     // پورت ۵۱۷۳/۵۱۷۴ در این ماشین به پروژه‌های دیگری تعلق دارند؛ سایت روی ۵۱۸۰ می‌آید.
@@ -272,9 +277,7 @@ export default defineConfig(({ isSsrBuild }) => ({
     host: true,
     // پیکربندی دسترسی فایل‌سیستم سرور توسعه
     fs: {
-      allow: [
-        fileURLToPath(new URL('.', import.meta.url)),
-      ],
+      allow: [PROJECT_ROOT],
     },
     // درخواست‌های /api به بک‌اند می‌رسد؛ همین‌طور کوکی نشست same-origin می‌ماند.
     proxy: {

@@ -8,7 +8,8 @@ import {
   JOB_CATEGORIES,
   NEWS_CATEGORIES,
 } from '@/constants/categories'
-import { BRAND_WORDMARK, BrandMark } from '@/components/BrandLogo/BrandLogo'
+import { BrandMark } from '@/components/BrandLogo/BrandLogo'
+import { BRAND_WORDMARK } from '@/components/BrandLogo/brandWordmark'
 import { env } from '@/config/env'
 import { useNewsCategories } from '@/hooks/useNews'
 import './Footer.css'
@@ -146,6 +147,31 @@ export default function Footer() {
             <li>
               <Link to={ROUTE_PATTERNS.advertise} className="footer__link">
                 درخواست تبلیغات
+              </Link>
+            </li>
+            <li>
+              <Link to={ROUTE_PATTERNS.about} className="footer__link">
+                درباره ما و شناسنامه رسانه
+              </Link>
+            </li>
+            <li>
+              <Link to={ROUTE_PATTERNS.support} className="footer__link">
+                پشتیبانی و تماس با ما
+              </Link>
+            </li>
+            <li>
+              <Link to={ROUTE_PATTERNS.privacy} className="footer__link">
+                حریم خصوصی
+              </Link>
+            </li>
+            <li>
+              <Link to={ROUTE_PATTERNS.terms} className="footer__link">
+                قوانین و مقررات
+              </Link>
+            </li>
+            <li>
+              <Link to={ROUTE_PATTERNS.deleteAccount} className="footer__link">
+                حذف حساب کاربری
               </Link>
             </li>
           </ul>
