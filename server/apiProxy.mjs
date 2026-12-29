@@ -27,6 +27,7 @@ export function createApiProxy({
   trustProxy,
   trustProxyHops,
   maxBodyBytes = 4 * 1024 * 1024,
+  maxUpstreamBytes = 16 * 1024 * 1024,
   bodyReadTimeoutMs = 15_000,
   upstreamTimeoutMs = 20_000,
 }) {
@@ -34,19 +35,41 @@ export function createApiProxy({
   const apiInflight = new Map()
   let apiCacheBytes = 0
 
-  function rememberApiEntry(key, entry) {
-    const previous = apiCache.get(key)
-    if (previous) apiCacheBytes -= previous.body.length
-    apiCache.set(key, entry)
-    apiCacheBytes += entry.body.length
+  function entryTotalBytes(entry) {
+    let total = entry?.body?.length ?? 0
+    if (entry?.compressed) {
+      for (const buf of Object.values(entry.compressed)) {
+        if (buf?.length) total += buf.length
+      }
+    }
+    return total
+  }
 
+  function evictIfOverBudget() {
     while (apiCacheBytes > cacheMaxBytes) {
       const oldestKey = apiCache.keys().next().value
       if (oldestKey === undefined) break
       const oldest = apiCache.get(oldestKey)
-      apiCacheBytes -= oldest?.body.length ?? 0
+      apiCacheBytes -= entryTotalBytes(oldest)
       apiCache.delete(oldestKey)
     }
+    if (apiCacheBytes < 0) apiCacheBytes = 0
+  }
+
+  function rememberApiEntry(key, entry) {
+    const previous = apiCache.get(key)
+    if (previous) {
+      apiCacheBytes -= entryTotalBytes(previous)
+      apiCache.delete(key)
+    }
+    apiCache.set(key, entry)
+    apiCacheBytes += entryTotalBytes(entry)
+    evictIfOverBudget()
+  }
+
+  function touchLru(key, entry) {
+    apiCache.delete(key)
+    apiCache.set(key, entry)
   }
 
   function readBody(req) {
@@ -61,7 +84,15 @@ export function createApiProxy({
       redirect: 'manual',
       signal: AbortSignal.timeout(upstreamTimeoutMs),
     })
+    const declaredLen = Number(response.headers.get('content-length') || 0)
+    if (declaredLen > maxUpstreamBytes) {
+      await response.body?.cancel?.().catch(() => {})
+      throw new Error('upstream_payload_too_large')
+    }
     const payload = Buffer.from(await response.arrayBuffer())
+    if (payload.length > maxUpstreamBytes) {
+      throw new Error('upstream_payload_too_large')
+    }
     return { response, payload }
   }
 
@@ -123,6 +154,7 @@ export function createApiProxy({
     if (entry.etag) headers.ETag = entry.etag
     if (entry.robotsTag) headers['X-Robots-Tag'] = entry.robotsTag
     if (entry.corp) headers['Cross-Origin-Resource-Policy'] = entry.corp
+    const beforeBytes = entryTotalBytes(entry)
     sendBuffer(req, res, {
       status: entry.status,
       headers,
@@ -130,6 +162,11 @@ export function createApiProxy({
       compressed: entry.compressed,
       compress: true,
     })
+    const addedBytes = entryTotalBytes(entry) - beforeBytes
+    if (addedBytes > 0) {
+      apiCacheBytes += addedBytes
+      evictIfOverBudget()
+    }
   }
 
   function sendPlainApi(req, res, upstream, payload) {
@@ -194,6 +231,7 @@ export function createApiProxy({
 
     const cached = apiCache.get(key)
     if (cached) {
+      touchLru(key, cached)
       if (Date.now() < cached.freshUntil) return sendApi(req, res, cached, 'hit')
       if (Date.now() < cached.staleUntil) {
         void singleFlight(`revalidate ${key}`, () => fetchAndCache(req, undefined, key, targetPath))

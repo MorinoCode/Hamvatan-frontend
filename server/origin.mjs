@@ -210,9 +210,33 @@ server.listen(PORT, HOST, () => {
   }
 })
 
-for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.on(signal, () => {
-    logLine({ msg: 'shutting down', signal })
-    server.close(() => process.exit(0))
+let shuttingDown = false
+function gracefulShutdown(reason, exitCode = 0) {
+  if (shuttingDown) return
+  shuttingDown = true
+  logLine({ msg: 'shutting down', reason })
+  // بستن اتصالات keep-alive بیکار (مثل pool nginx) تا server.close() معلق نماند.
+  server.closeIdleConnections?.()
+  const forceTimer = setTimeout(() => {
+    logLine({ msg: 'forced shutdown after timeout', reason })
+    server.closeAllConnections?.()
+    process.exit(exitCode || 1)
+  }, 10_000)
+  forceTimer.unref?.()
+  server.close(() => {
+    clearTimeout(forceTimer)
+    process.exit(exitCode)
   })
 }
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => gracefulShutdown(signal, 0))
+}
+process.on('unhandledRejection', (reason) => {
+  logLine({ msg: 'unhandled rejection', error: String(reason?.message ?? reason) })
+  gracefulShutdown('unhandledRejection', 1)
+})
+process.on('uncaughtException', (error) => {
+  logLine({ msg: 'uncaught exception', error: String(error?.message ?? error) })
+  gracefulShutdown('uncaughtException', 1)
+})

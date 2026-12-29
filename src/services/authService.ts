@@ -148,6 +148,7 @@ export function updateProfile(payload: { displayName: string }): Promise<AuthRes
 export function changePassword(payload: {
   currentPassword?: string
   newPassword: string
+  code?: string
 }): Promise<{ ok: boolean; revokedOtherSessions: number; user: AuthResponse['user'] }> {
   return apiClient.post('/auth/change-password', payload)
 }

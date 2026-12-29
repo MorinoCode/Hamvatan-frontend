@@ -9,6 +9,7 @@ import {
   readNativeAppInfo,
   type AppConfigResponse,
 } from '@/lib/appVersion'
+import { openExternalUrl } from '@/lib/nativeBrowser'
 import { setAppGateHandler, setNativeHeadersProvider, type AppGateNotice } from '@/services/apiClient'
 import './AppUpdateGate.css'
 
@@ -96,6 +97,7 @@ export default function AppUpdateGate() {
 
     let removeStateListener = () => {}
     let removeUrlListener = () => {}
+    let removeBackListener = () => {}
 
     void import('@capacitor/app')
       .then(async ({ App }) => {
@@ -121,6 +123,21 @@ export default function AppUpdateGate() {
         removeUrlListener = () => {
           void urlHandle.remove()
         }
+
+        const backHandle = await App.addListener('backButton', ({ canGoBack }) => {
+          if (!canGoBack && window.location.pathname === '/') {
+            void App.exitApp()
+            return
+          }
+          navigate(-1)
+        })
+        if (disposed) {
+          void backHandle.remove()
+          return
+        }
+        removeBackListener = () => {
+          void backHandle.remove()
+        }
       })
       .catch(() => {
         // در محیط‌های فاقد پلاگین native نادیده گرفته می‌شود.
@@ -131,6 +148,7 @@ export default function AppUpdateGate() {
       setAppGateHandler(null)
       removeStateListener()
       removeUrlListener()
+      removeBackListener()
     }
   }, [fetchAndApplyConfig, navigate])
 
@@ -157,7 +175,16 @@ export default function AppUpdateGate() {
                 : 'سرویس موقتاً در حال ارتقاست. چند لحظهٔ دیگر دوباره تلاش کنید.')}
           </p>
           {isForce && storeUrl && (
-            <a className="btn btn--primary btn--block" href={storeUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              className="btn btn--primary btn--block"
+              href={storeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => {
+                event.preventDefault()
+                void openExternalUrl(storeUrl)
+              }}
+            >
               دریافت نسخهٔ جدید
             </a>
           )}
@@ -192,7 +219,16 @@ export default function AppUpdateGate() {
         </div>
         <div className="app-update-banner__actions">
           {storeUrl && (
-            <a className="btn btn--gold btn--sm" href={storeUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              className="btn btn--gold btn--sm"
+              href={storeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(event) => {
+                event.preventDefault()
+                void openExternalUrl(storeUrl)
+              }}
+            >
               آپدیت
             </a>
           )}

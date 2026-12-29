@@ -249,6 +249,7 @@ export default function AccountPage() {
             <ProfileSettingsSection
               displayName={user.displayName}
               hasPassword={hasPassword}
+              twoFactorEnabled={twoFactorEnabled}
             />
 
             <TwoFactorSection

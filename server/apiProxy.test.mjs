@@ -254,6 +254,52 @@ test('createApiProxy bypasses shared cache on Vary: Accept / Origin and keeps ro
     assert.equal(r304.status, 304)
     assert.equal(r304.headers['X-Robots-Tag'], 'noindex, nofollow')
     assert.equal(r304.headers['Cross-Origin-Resource-Policy'], 'same-site')
+    assert.ok(String(r304.headers['Content-Security-Policy'] ?? '').includes("default-src 'self'"))
+  } finally {
+    await new Promise((resolve) => upstream.close(resolve))
+  }
+})
+
+test('apiProxy: کش از LRU واقعی پیروی می‌کند و کلید داغ را هنگام پرشدن سقف نگه می‌دارد', async () => {
+  const payload = JSON.stringify({ data: 'x'.repeat(180) })
+  const upstream = http.createServer((_req, res) => {
+    res.writeHead(200, {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'public, max-age=60',
+    })
+    res.end(payload)
+  })
+  await new Promise((resolve) => upstream.listen(0, '127.0.0.1', resolve))
+  const { port } = upstream.address()
+
+  try {
+    const { proxyApi } = createApiProxy({
+      apiOrigin: `http://127.0.0.1:${port}`,
+      // ظرفیت دقیقاً برای ۲ ورودی، نه ۳ ورودی
+      cacheMaxBytes: Buffer.byteLength(payload) * 2 + 10,
+      trustProxy: false,
+      trustProxyHops: 1,
+    })
+
+    const hit = async (path) => {
+      const res = mockRes()
+      await proxyApi(
+        { method: 'GET', headers: { 'accept-encoding': 'identity' }, socket: { remoteAddress: '127.0.0.1' } },
+        res,
+        undefined,
+        new URL(path, 'http://localhost'),
+      )
+      return res
+    }
+
+    assert.equal((await hit('/api/news?p=hot')).headers['X-Origin-Cache'], 'miss')
+    assert.equal((await hit('/api/news?p=cold')).headers['X-Origin-Cache'], 'miss')
+    // لمس کلید داغ تا به انتهای LRU منتقل شود
+    assert.equal((await hit('/api/news?p=hot')).headers['X-Origin-Cache'], 'hit')
+    // ورود کلید سوم باید کلید سرد را بیرون بیندازد، نه کلید داغ را
+    assert.equal((await hit('/api/news?p=new')).headers['X-Origin-Cache'], 'miss')
+    assert.equal((await hit('/api/news?p=hot')).headers['X-Origin-Cache'], 'hit')
+    assert.equal((await hit('/api/news?p=cold')).headers['X-Origin-Cache'], 'miss')
   } finally {
     await new Promise((resolve) => upstream.close(resolve))
   }

@@ -10,11 +10,13 @@ import type { MeResponse } from '@/types'
 interface ProfileSettingsSectionProps {
   displayName: string
   hasPassword: boolean
+  twoFactorEnabled?: boolean
 }
 
 export default function ProfileSettingsSection({
   displayName,
   hasPassword,
+  twoFactorEnabled = false,
 }: ProfileSettingsSectionProps) {
   const queryClient = useQueryClient()
 
@@ -26,6 +28,7 @@ export default function ProfileSettingsSection({
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [twoFactorCode, setTwoFactorCode] = useState('')
   const [pwBusy, setPwBusy] = useState(false)
   const [pwErrors, setPwErrors] = useState<Record<string, string>>({})
   const [pwNotice, setPwNotice] = useState('')
@@ -67,6 +70,9 @@ export default function ProfileSettingsSection({
     if (hasPassword && !currentPassword) nextErrors.currentPassword = 'رمز عبور فعلی را وارد کنید'
     if (newPassword.length < 10) nextErrors.newPassword = 'رمز عبور جدید باید حداقل ۱۰ نویسه باشد'
     if (newPassword !== confirmPassword) nextErrors.confirmPassword = 'تکرار رمز عبور مطابقت ندارد'
+    if (twoFactorEnabled && twoFactorCode.trim().length < 6) {
+      nextErrors.code = 'کد تأیید دو مرحله‌ای را وارد کنید'
+    }
     setPwErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
@@ -76,6 +82,7 @@ export default function ProfileSettingsSection({
       const res = await changePassword({
         ...(hasPassword ? { currentPassword } : {}),
         newPassword,
+        ...(twoFactorCode.trim() ? { code: twoFactorCode.trim() } : {}),
       })
       queryClient.setQueryData<MeResponse>(authKeys.me, (prev) =>
         prev ? { ...prev, user: res.user } : { user: res.user },
@@ -83,6 +90,7 @@ export default function ProfileSettingsSection({
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
+      setTwoFactorCode('')
       setPwNotice(
         res.revokedOtherSessions > 0
           ? `رمز عبور ذخیره شد و ${res.revokedOtherSessions} نشست دیگر بسته شد.`
@@ -93,8 +101,9 @@ export default function ProfileSettingsSection({
       setPwErrors({
         currentPassword: fields.currentPassword || '',
         newPassword: fields.newPassword || '',
+        code: fields.code || '',
         form:
-          !fields.currentPassword && !fields.newPassword
+          !fields.currentPassword && !fields.newPassword && !fields.code
             ? caught instanceof Error
               ? caught.message
               : 'تغییر رمز عبور ممکن نشد'
@@ -196,6 +205,18 @@ export default function ProfileSettingsSection({
             autoComplete="new-password"
             required
           />
+          {twoFactorEnabled && (
+            <FormField
+              id="account-password-2fa-code"
+              label="کد ۶ رقمی یا کد بازیابی ۲FA"
+              value={twoFactorCode}
+              onChange={(event) => setTwoFactorCode(event.target.value)}
+              error={pwErrors.code}
+              autoComplete="one-time-code"
+              dir="ltr"
+              required
+            />
+          )}
           <button type="submit" className="btn btn--ghost btn--block" disabled={pwBusy}>
             {pwBusy ? 'در حال ذخیره…' : hasPassword ? 'تغییر رمز عبور' : 'ثبت رمز عبور'}
           </button>

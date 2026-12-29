@@ -1,5 +1,12 @@
+import { isNativeMobileApp } from '@/lib/hiddenContent'
+
 // بارگذاری تنبل SDKهای رسمی Google Identity Services و Sign in with Apple JS.
 // هیچ اسکریپتی تا لحظهٔ نیاز دانلود نمی‌شود تا باندل اولیه و LCP صفحه سبک بماند.
+// در اپلیکیشن بومی (Capacitor iOS/Android) به‌جای popup وب (که توسط Google/Apple
+// در WebView مسدود یا رد می‌شود)، از SDK بومی `@capgo/capacitor-social-login` استفاده می‌شود.
+
+const ENABLE_NATIVE_SOCIAL_LOGIN =
+  import.meta.env.MODE === 'app' || import.meta.env.MODE === 'test'
 
 const GOOGLE_GIS_URL = 'https://accounts.google.com/gsi/client'
 const APPLE_JS_URL = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js'
@@ -92,17 +99,33 @@ export async function sha256Hex(value: string): Promise<string> {
 }
 
 /**
- * اجرای جریان Sign In with Google (GIS) و دریافت `idToken` امضاشده برای تأیید در سرور.
+ * اجرای جریان Sign In with Google:
+ * - در اپ بومی (Capacitor): SDK بومی گوگل از طریق `@capgo/capacitor-social-login`
+ * - در وب: Google Identity Services (GIS)
  */
 export async function requestGoogleIdToken(clientId: string): Promise<{ idToken: string; nonce: string }> {
+  const rawNonce = generateNonce()
+  const hashedNonce = await sha256Hex(rawNonce)
+
+  if (ENABLE_NATIVE_SOCIAL_LOGIN && isNativeMobileApp()) {
+    const { SocialLogin } = await import('@capgo/capacitor-social-login')
+    await SocialLogin.initialize({ google: { webClientId: clientId } })
+    const res = await SocialLogin.login({
+      provider: 'google',
+      options: { scopes: ['email', 'profile'], nonce: hashedNonce },
+    })
+    const idToken = (res?.result as { idToken?: string | null } | undefined)?.idToken
+    if (!idToken) {
+      throw new Error('تأیید ورود با گوگل تکمیل نشد.')
+    }
+    return { idToken, nonce: rawNonce }
+  }
+
   await loadExternalScript(GOOGLE_GIS_URL)
   const gis = window.google?.accounts?.id
   if (!gis) {
     throw new Error('سرویس ورود گوگل بارگذاری نشد؛ لطفاً دوباره تلاش کنید.')
   }
-
-  const rawNonce = generateNonce()
-  const hashedNonce = await sha256Hex(rawNonce)
 
   return new Promise((resolve, reject) => {
     let settled = false
@@ -157,7 +180,9 @@ export async function requestGoogleIdToken(clientId: string): Promise<{ idToken:
 }
 
 /**
- * اجرای جریان Sign in with Apple JS (popup + SHA-256 nonce) و دریافت `idToken` و نام اولین ورود.
+ * اجرای جریان Sign in with Apple:
+ * - در اپ بومی (Capacitor): ASAuthorizationController بومی از طریق `@capgo/capacitor-social-login`
+ * - در وب: Apple JS popup + SHA-256 nonce
  */
 export async function requestAppleIdToken(
   clientId: string,
@@ -167,14 +192,46 @@ export async function requestAppleIdToken(
   nonce: string
   user?: { firstName?: string; lastName?: string }
 }> {
+  const rawNonce = generateNonce()
+  const hashedNonce = await sha256Hex(rawNonce)
+
+  if (ENABLE_NATIVE_SOCIAL_LOGIN && isNativeMobileApp()) {
+    const { SocialLogin } = await import('@capgo/capacitor-social-login')
+    await SocialLogin.initialize({
+      apple: {
+        clientId,
+        redirectUrl: redirectUri || 'https://hamvatan.se/login',
+      },
+    })
+    const res = await SocialLogin.login({
+      provider: 'apple',
+      options: { scopes: ['email', 'name'], nonce: hashedNonce },
+    })
+    const payload = res?.result as
+      | {
+          idToken?: string | null
+          profile?: { givenName?: string | null; familyName?: string | null }
+        }
+      | undefined
+    const idToken = payload?.idToken
+    if (!idToken) {
+      throw new Error('نشانهٔ ورود اپل دریافت نشد؛ لطفاً دوباره تلاش کنید.')
+    }
+    const firstName = payload?.profile?.givenName?.trim()
+    const lastName = payload?.profile?.familyName?.trim()
+    return {
+      idToken,
+      nonce: rawNonce,
+      ...(firstName || lastName ? { user: { firstName, lastName } } : {}),
+    }
+  }
+
   await loadExternalScript(APPLE_JS_URL)
   const appleAuth = window.AppleID?.auth
   if (!appleAuth) {
     throw new Error('سرویس ورود اپل بارگذاری نشد؛ لطفاً دوباره تلاش کنید.')
   }
 
-  const rawNonce = generateNonce()
-  const hashedNonce = await sha256Hex(rawNonce)
   const state = generateNonce(16)
 
   appleAuth.init({
