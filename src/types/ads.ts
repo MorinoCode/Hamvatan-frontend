@@ -56,8 +56,8 @@ export interface AdPackageItem {
   code: string
   label: string
   tier: AdPackageTier
-  weeklyPriceSek: number
-  monthlyPriceSek: number
+  weeklyPriceSek: number | null
+  monthlyPriceSek: number | null
   maxItems: number
   liveAds: number
   availableSlots: number

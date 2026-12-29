@@ -150,7 +150,10 @@ export default function AdRequestForm({
           <div className="advertise__selected-package" role="status">
             <span>
               جایگاه انتخاب‌شده: <strong>{selectedPackage.label}</strong> (
-              {selectedPackage.weeklyPriceSek.toLocaleString('fa-IR')} کرون/هفته)
+              {selectedPackage.weeklyPriceSek !== null
+                ? `${selectedPackage.weeklyPriceSek.toLocaleString('fa-IR')} کرون/هفته`
+                : 'قیمت توافقی'}
+              )
             </span>
             {onClearPackage && (
               <button type="button" className="btn btn--ghost" onClick={onClearPackage}>

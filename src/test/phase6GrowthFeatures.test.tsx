@@ -153,10 +153,22 @@ describe('Phase 6 — Listing Views & Advertise Packages', () => {
 
     renderWithProviders(<AdvertisePage />)
 
-    expect(await screen.findByText('بنر ویژه صفحه اول')).toBeInTheDocument()
-    expect(screen.getByText('بالای صفحه اخبار')).toBeInTheDocument()
-    expect(screen.getByText('تکمیل ظرفیت')).toBeInTheDocument()
+    // عنوان بخش جایگاه‌ها بدون آیکون اضافه است و جایگاه‌ها بر اساس صفحه در کشویی دسته‌بندی شده‌اند.
+    const heading = screen.getByRole('heading', { name: 'جایگاه‌ها و تعرفهٔ تبلیغات' })
+    expect(heading.querySelector('svg')).toBeNull()
 
+    // گروه اول (صفحهٔ اصلی) به‌صورت پیش‌فرض باز است و گروه اخبار بسته است تا صفحه شلوغ نشود.
+    expect(await screen.findByText('بنر ویژه صفحه اول')).toBeVisible()
+    const newsGroupTrigger = screen.getByRole('button', { name: /صفحهٔ اخبار و جزئیات خبر/ })
+    expect(newsGroupTrigger).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(newsGroupTrigger)
+    expect(newsGroupTrigger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('بالای صفحه اخبار')).toBeVisible()
+    expect(screen.getByText(/تکمیل ظرفیت \(.*از.*پر\)/)).toBeVisible()
+
+    // بازگشت به گروه صفحهٔ اصلی و انتخاب جایگاه
+    await user.click(screen.getByRole('button', { name: /صفحهٔ اصلی/ }))
     await user.click(screen.getByRole('button', { name: 'انتخاب این جایگاه' }))
     expect(screen.getByText(/جایگاه انتخاب‌شده:/)).toBeInTheDocument()
 
